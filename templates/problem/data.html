@@ -11,6 +11,22 @@
         window.testcase_limit = {{testcase_limit}};
         window.testcase_soft_limit = {{testcase_soft_limit}};
 
+        window.chunkedUploadConfig = {
+            uploadUrl: "{{ url('problem_data_chunked_upload', problem.code) }}",
+            completeUrl: "{{ url('problem_data_chunked_upload_complete', problem.code) }}",
+            statusUrl: "{{ url('task_status_ajax') }}",
+            chunkSize: {{ chunk_size }},
+            maxBytes: {{ max_bytes or 0 }},
+            csrfToken: "{{ csrf_token }}",
+            i18n: {
+                uploading: {{ _('Uploading test data...')|htmltojs }},
+                processing: {{ _('Upload complete, processing on server...')|htmltojs }},
+                done: {{ _('Test data uploaded, saving...')|htmltojs }},
+                failed: {{ _('Upload failed:')|htmltojs }},
+                tooLarge: {{ _('This package exceeds the maximum upload size.')|htmltojs }},
+            },
+        };
+
         $(function () {
             function autofill_if_exists($select, file) {
                 if (!$select.val() && ~window.valid_files.indexOf(file))
@@ -60,7 +76,7 @@
                 $table.find('tbody:first tr').each(function () {
                     switch ($(this).attr('data-type')) {
                         case 'C':
-                            $(this).find('input[id$=points], input[id$=pretest]').toggle(!in_batch);
+                            $(this).find('input[id$=points]').toggle(!in_batch);
                             break;
                         case 'S':
                             in_batch = true;
@@ -68,6 +84,25 @@
                         case 'E':
                             in_batch = false;
                     }
+                });
+                update_batch_toggles();
+            }
+
+            function batch_case_rows($start) {
+                return $start.nextUntil('tr[data-type=S], tr[data-type=E], tr[data-type=""]').filter('tr[data-type=C]');
+            }
+
+            function update_batch_toggles() {
+                $table.find('tbody:first').find('tr[data-type=S]').each(function () {
+                    var $cases = batch_case_rows($(this));
+                    $(this).find('input.batch-toggle').each(function () {
+                        var $boxes = $cases.find('input[id$=' + $(this).data('field') + ']');
+                        var checked = $boxes.filter(':checked').length;
+                        $(this).prop({
+                            checked: checked > 0 && checked == $boxes.length,
+                            indeterminate: checked > 0 && checked < $boxes.length,
+                        });
+                    });
                 });
             }
 
@@ -294,6 +329,15 @@
                 var $files = $tr.find('select').slice(1, 3);
                 var $checker = $files.end().last();
                 var $batch_dependencies = $tr.find('input[id$=batch_dependencies]');
+                var $case_boxes = $tr.find('input[type=checkbox]').filter('[id$=is_pretest], [id$=is_example]');
+                var $batch_toggles = $case_boxes.change(update_batch_toggles).map(function () {
+                    var field = this.id.endsWith('is_pretest') ? 'is_pretest' : 'is_example';
+                    return $('<input>', {type: 'checkbox', 'class': 'batch-toggle', 'data-field': field})
+                        .insertAfter(this).change(function () {
+                            batch_case_rows($tr).find('input[id$=' + field + ']').prop('checked', this.checked);
+                            update_batch_toggles();
+                        }).get(0);
+                });
                 $tr.find('select[id$=type]').change(function () {
                     var $this = $(this), val = $this.val(), disabled;
                     switch (val) {
@@ -312,11 +356,14 @@
                             $batch_dependencies.hide();
                             var $prevs = $tr.prevAll('tr[data-type=S], tr[data-type=E]');
                             disabled = $prevs.length && $prevs.get(0).getAttribute('data-type') == 'S';
-                            $tr.find('input[id$=points], input[id$=pretest]').toggle(val == 'C' && !disabled);
+                            $tr.find('input[id$=points]').toggle(val == 'C' && !disabled);
                     }
+                    $case_boxes.toggle(val == 'C');
+                    $batch_toggles.toggle(val == 'S');
                     $tr.attr('data-type', val).nextUntil('tr[data-type=S], tr[data-type=E], tr[data-type=""]')
-                        .find('input[id$=points], input[id$=pretest]').toggle(!disabled);
+                        .find('input[id$=points]').toggle(!disabled);
                     update_batch_dependencies_column();
+                    update_batch_toggles();
                 }).change();
 
                 var tooltip_classes = 'tooltipped tooltipped-s';
@@ -632,15 +679,6 @@
 
             $("#id_problem-data-zipfile").change((event) => {
                 let fileInput = event.target.files[0];
-
-                // 100 MB limit (Cloudflare's request body size limit)
-                if (fileInput && fileInput.size > 100 * 1024 * 1024) {
-                    alert({{ _('File too large!')|htmltojs }} + ' ' +
-                        {{ _('Your file is')|htmltojs }} + ' ' + (fileInput.size / (1024 * 1024)).toFixed(2) + ' MB. ' +
-                        {{ _('Maximum allowed is 100 MB.')|htmltojs }});
-                    event.target.value = "";
-                    return;
-                }
 
                 var reader = new FileReader();
                 reader.onload = function(ev) {
@@ -1074,16 +1112,18 @@
     </style>
 {% endblock %}
 
+{% block title_row %}
+    <div class="title-row">
+        <h2 style="display: inline-block">
+            {% if content_title %}{{ content_title }}{% else %}{{ title }}{% endif %}
+        </h2>
+        {% if problem.is_organization_private and problem.organization %}
+            {% with organization=problem.organization %}{% include "organization-badge.html" %}{% endwith %}
+        {% endif %}
+    </div>
+{% endblock %}
+
 {% block header %}
-    {% if problem.is_organization_private and problem.organization %}
-        <span class="organization-tags">
-            <span class="organization-tag">
-                <a href="{{ problem.organization.get_absolute_url() }}">
-                    <i class="fa fa-lock"></i> {{ problem.organization.name }}
-                </a>
-            </span>
-        </span>
-    {% endif %}
     {% if data_form.instance.has_yml() %}
         <div class="title-line-action">
             [<a href="{{ url('problem_data_init', problem.code) }}">{{ _('View YAML') }}</a>]
@@ -1139,6 +1179,7 @@
                 {% if request.user.is_staff %}
                 <th>{{ _('Pretest?') }}</th>
                 {% endif %}
+                <th>{{ _('Example?') }}</th>
                 <th class="batch-dependencies-column">{{ _('Batch dependencies') }}</th>
                 <!-- <th class="generator-args">{{ _('Generator args') }}</th> -->
                 {% if cases_formset.can_delete %}
@@ -1153,7 +1194,7 @@
             {% for form in all_case_forms %}
                 {% if form.non_field_errors() %}
                     <tr>
-                        <td colspan="{{ 9 + cases_formset.can_delete }}">{{ form.non_field_errors() }}</td>
+                        <td colspan="{{ 10 + cases_formset.can_delete }}">{{ form.non_field_errors() }}</td>
                     </tr>
                 {% endif %}
                 {% if form.prefix and '__prefix__' in form.prefix %}
@@ -1176,6 +1217,7 @@
                     {% if request.user.is_staff %}
                         <td>{{ form.is_pretest.errors }}{{ form.is_pretest }}</td>
                     {% endif %}
+                    <td>{{ form.is_example.errors }}{{ form.is_example }}</td>
                     <td class="batch-dependencies-column">{{ form.batch_dependencies.errors }}{{ form.batch_dependencies }}</td>
                     <!-- <td class="generator-args">{{ form.generator_args.errors }}{{ form.generator_args }}
                         <a href="javascript:void(0)" class="edit-generator-args">

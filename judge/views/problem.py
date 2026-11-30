@@ -29,15 +29,16 @@ from reversion import revisions
 from judge.comments import CommentedDetailView
 from judge.forms import LanguageLimitFormSet, ProblemCloneForm, ProblemEditForm, ProblemEditTypeGroupForm, \
     ProblemImportPolygonForm, ProblemImportPolygonStatementFormSet, ProblemSubmitForm, ProposeProblemSolutionFormSet
-from judge.models import Contest, ContestSubmission, Judge, Language, Problem, ProblemGroup, \
+from judge.models import Contest, ContestProblem, ContestSubmission, Judge, Language, Problem, ProblemGroup, \
     ProblemTranslation, ProblemType, RuntimeVersion, Solution, Submission, SubmissionSource
+from judge.tasks import import_polygon_package, import_polygon_package_from_api
 from judge.template_context import misc_config
-from judge.utils.codeforces_polygon import ImportPolygonError, PolygonImporter
+from judge.utils.celery import redirect_to_task_status
 from judge.utils.infinite_paginator import InfinitePaginationMixin
 from judge.utils.opengraph import generate_opengraph
 from judge.utils.pdfoid import PDF_RENDERING_ENABLED, render_pdf
-from judge.utils.problems import hot_problems, user_attempted_ids, \
-    user_completed_ids
+from judge.utils.problems import blocked_editorial_problem_ids, hot_problems, is_editorial_blocked_by_contest, \
+    user_attempted_ids, user_completed_ids
 from judge.utils.strings import safe_float_or_none, safe_int_or_none
 from judge.utils.tickets import own_ticket_filter
 from judge.utils.views import QueryStringSortMixin, SingleObjectFormView, TitleMixin, add_file_response, generic_message
@@ -59,6 +60,10 @@ def get_contest_submission_count(problem, profile, virtual):
                   .filter(problem__problem=problem, participation__virtual=virtual).count()
 
 
+class ContestEditorialBlocked(Http404):
+    pass
+
+
 def get_accessible_solution(problem, request):
     """Fetch the editorial for `problem`, or 404 if the requesting user can't see it.
 
@@ -66,8 +71,11 @@ def get_accessible_solution(problem, request):
     endpoint can't leak editorial comments to someone who can't see the editorial.
     """
     solution = get_object_or_404(Solution, problem=problem)
-    if not solution.is_accessible_by(request.user) or request.in_contest:
+    if not solution.is_accessible_by(request.user):
         raise Http404()
+    profile = request.profile if request.user.is_authenticated else None
+    if is_editorial_blocked_by_contest(problem, profile):
+        raise ContestEditorialBlocked()
     return solution
 
 
@@ -94,9 +102,14 @@ class ProblemMixin(object):
         return generic_message(self.request, _('No such problem'),
                                _('Could not find a problem with the code "%s".') % code, status=404)
 
+    def editorial_blocked(self):
+        return self.no_such_problem()
+
     def get(self, request, *args, **kwargs):
         try:
             return super(ProblemMixin, self).get(request, *args, **kwargs)
+        except ContestEditorialBlocked:
+            return self.editorial_blocked()
         except Http404:
             return self.no_such_problem()
 
@@ -155,6 +168,21 @@ class ProblemSolution(SolvedProblemMixin, ProblemMixin, TitleMixin, CommentedDet
         code = self.kwargs.get(self.slug_url_kwarg, None)
         return generic_message(self.request, _('No such editorial'),
                                _('Could not find an editorial with the code "%s".') % code, status=404)
+
+    def editorial_blocked(self):
+        return generic_message(self.request, _('Editorial unavailable'),
+                               _('This editorial is hidden while a contest containing this problem '
+                                 'is in progress.'), status=403)
+
+    def post(self, request, *args, **kwargs):
+        try:
+            self.object = self.get_object()
+            get_accessible_solution(self.object, request)
+        except ContestEditorialBlocked:
+            return self.editorial_blocked()
+        except Http404:
+            return self.no_such_problem()
+        return super(ProblemSolution, self).post(request, *args, **kwargs)
 
 
 class ProblemSolutionComments(ProblemMixin, CommentedDetailView):
@@ -278,6 +306,12 @@ class ProblemSubmitMixin:
         # If old_submission exists (for resubmit), use its language
         if hasattr(self, 'old_submission') and self.old_submission is not None:
             return self.old_submission.language
+        last_submission = Submission.objects.filter(
+            user=self.request.profile,
+            problem=self.object,
+        ).order_by('-id').first()
+        if last_submission:
+            return last_submission.language
         return self.request.profile.language
 
     def get_submit_form(self, **kwargs):
@@ -342,6 +376,7 @@ class ProblemSubmitMixin:
             'submissions_left': self.remaining_submission_count,
             'ACE_URL': settings.ACE_URL,
             'default_lang': self.default_language,
+            'language_limits': {limit.language_id: limit for limit in self.object.language_limits.all()},
         }
 
     def handle_submission_post(self, request):
@@ -499,9 +534,13 @@ class ProblemDetail(ProblemMixin, ProblemClarificationsMixin, SolvedProblemMixin
             context['num_open_tickets'] = tickets.filter(is_open=True).values('id').distinct().count()
 
         try:
-            context['editorial'] = Solution.objects.get(problem=self.object)
+            editorial = Solution.objects.get(problem=self.object)
         except ObjectDoesNotExist:
             pass
+        else:
+            context['editorial'] = editorial
+            context['editorial_blocked'] = editorial.is_accessible_by(user) and is_editorial_blocked_by_contest(
+                self.object, user.profile if authed else None)
         try:
             translation = self.object.translations.get(language=self.request.LANGUAGE_CODE)
         except ProblemTranslation.DoesNotExist:
@@ -525,6 +564,22 @@ class ProblemDetail(ProblemMixin, ProblemClarificationsMixin, SolvedProblemMixin
             submit_context = self.get_submit_context()
             context.update(submit_context)
             context['no_judges'] = not context['form'].fields['language'].queryset if context.get('form') else True
+
+        from_contests = (
+            ContestProblem.objects
+            .filter(problem=self.object)
+            .select_related('contest')
+            .order_by('-contest__start_time', 'contest__key')
+        )
+
+        accessible_contests = []
+        for c in from_contests:
+            contest = c.contest
+            if contest.is_accessible_by(user):
+                accessible_contests.append(contest)
+
+        context['from_contests'] = accessible_contests[:3]
+        context['from_contests_more_count'] = max(len(accessible_contests) - 3, 0)
 
         return context
 
@@ -733,6 +788,9 @@ class ProblemList(QueryStringSortMixin, TitleMixin, SolvedProblemMixin, Infinite
 
     def get_context_data(self, **kwargs):
         context = super(ProblemList, self).get_context_data(**kwargs)
+        context['blocked_editorial_problem_ids'] = blocked_editorial_problem_ids(
+            self.request.profile if self.request.user.is_authenticated else None,
+        )
         context['hide_solved'] = int(self.hide_solved)
         context['show_types'] = int(self.show_types)
         context['has_public_editorial'] = int(self.has_public_editorial)
@@ -1005,15 +1063,43 @@ class ProblemImportPolygon(PermissionRequiredMixin, TitleMixin, FormView):
         context = super().get_context_data(**kwargs)
         context['formset'] = self.get_formset()
         context['site_languages_json'] = mark_safe(json.dumps({code: str(name) for code, name in settings.LANGUAGES}))
+        context['chunk_size'] = settings.VNOJ_PROBLEM_DATA_CHUNK_SIZE
+        context['max_bytes'] = settings.CHUNKED_UPLOAD_MAX_BYTES
         return context
 
     def post(self, request, *args, **kwargs):
+        from chunked_upload.constants import COMPLETE
+        from chunked_upload.models import ChunkedUpload
+
         form = self.get_form()
         formset = self.get_formset()
         if form.is_valid() and formset.is_valid():
-            package = form.cleaned_data['package'].file
             code = form.cleaned_data['code']
             do_update = form.cleaned_data['do_update']
+            problem_id = form.cleaned_data['problem_id']
+
+            if problem_id:
+                config = {
+                    'ignore_zero_point_batches': form.cleaned_data['ignore_zero_point_batches'],
+                    'ignore_zero_point_cases': form.cleaned_data['ignore_zero_point_cases'],
+                    'append_main_solution_to_tutorial': form.cleaned_data['append_main_solution_to_tutorial'],
+                }
+                result = import_polygon_package_from_api.delay(
+                    problem_id, code, request.profile.id, do_update, config,
+                )
+                return redirect_to_task_status(
+                    result, message=_('Importing problem %s...') % code,
+                    redirect=reverse('problem_detail', args=[code]),
+                )
+
+            upload = ChunkedUpload.objects.filter(
+                upload_id=form.cleaned_data['upload_id'], user=request.user, status=COMPLETE,
+            ).first()
+            if upload is None:
+                field = 'problem_id' if request.POST.get('import_method') == 'polygon' else 'package'
+                form.add_error(field, _('Please upload a package or enter a problem ID.'))
+                return self.render_to_response(self.get_context_data(form=form))
+
             config = {
                 'ignore_zero_point_batches': form.cleaned_data['ignore_zero_point_batches'],
                 'ignore_zero_point_cases': form.cleaned_data['ignore_zero_point_cases'],
@@ -1032,21 +1118,11 @@ class ProblemImportPolygon(PermissionRequiredMixin, TitleMixin, FormView):
                     else:
                         config['polygon_to_site_language_map'][polygon_language] = site_language
 
-            try:
-                importer = PolygonImporter(
-                    package=package,
-                    code=code,
-                    authors=[self.request.profile],
-                    curators=[],
-                    do_update=do_update,
-                    interactive=False,
-                    config=config,
-                )
-                importer.run()
-            except ImportPolygonError as e:
-                return generic_message(request, _('Failed to import problem'), str(e), status=400)
-
-            return HttpResponseRedirect(reverse('problem_detail', args=[code]))
+            result = import_polygon_package.delay(upload.upload_id, code, request.profile.id, do_update, config)
+            return redirect_to_task_status(
+                result, message=_('Importing problem %s...') % code,
+                redirect=reverse('problem_detail', args=[code]),
+            )
 
         return self.render_to_response(self.get_context_data())
 

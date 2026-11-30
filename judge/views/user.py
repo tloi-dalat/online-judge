@@ -4,7 +4,6 @@ import json
 import os
 from operator import attrgetter, itemgetter
 
-import pytz
 from django.conf import settings
 from django.contrib.auth import logout as auth_logout
 from django.contrib.auth.decorators import login_required
@@ -34,7 +33,7 @@ from reversion import revisions
 
 from judge.forms import CustomAuthenticationForm, ProfileForm, UserBanForm, UserDownloadDataForm, UserForm, \
     newsletter_id
-from judge.models import BlogPost, Organization, Profile, Submission
+from judge.models import BlogPost, Organization, Problem, Profile, Submission
 from judge.models import Comment
 from judge.performance_points import get_pp_breakdown
 from judge.ratings import rating_class, rating_progress
@@ -204,10 +203,7 @@ class UserAboutPage(UserPage):
             'height': '%.3fem' % rating_progress(rating.rating),
         } for rating in ratings]))
 
-        user_timezone = settings.DEFAULT_USER_TIME_ZONE
-        if self.request is not None and self.request.profile is not None:
-            user_timezone = user_timezone or self.request.profile.timezone
-        timezone_offset = pytz.timezone(user_timezone).utcoffset(datetime.datetime.utcnow()).seconds
+        timezone_offset = timezone.localtime().utcoffset()
 
         submissions_count = self.object.submission_set.count()
         if settings.VNOJ_LOW_POWER_MODE and submissions_count > settings.VNOJ_LOW_POWER_MODE_CONFIG['heat_map_limit']:
@@ -215,7 +211,7 @@ class UserAboutPage(UserPage):
         else:
             submissions = (
                 self.object.submission_set
-                .annotate(date_only=Cast(F('date') + datetime.timedelta(seconds=timezone_offset), DateField()))
+                .annotate(date_only=Cast(F('date') + timezone_offset, DateField()))
                 .values('date_only').annotate(cnt=Count('id'))
             )
 
@@ -334,9 +330,23 @@ class UserProblemsPage(UserPage):
     def get_context_data(self, **kwargs):
         context = super(UserProblemsPage, self).get_context_data(**kwargs)
 
+        hidden_problem_ids = frozenset()
+        if not (self.request.user.has_perm('judge.see_private_contest') or
+                self.request.user.has_perm('judge.edit_all_contest')):
+            from judge.contest_format import hidden_result_contest_ids
+            viewer = self.request.profile if self.request.user.is_authenticated else None
+            hidden_contests = hidden_result_contest_ids(viewer)
+            if hidden_contests:
+                hidden_problem_ids = frozenset(
+                    Problem.objects.filter(
+                        contests__contest__in=hidden_contests,
+                    ).values_list('id', flat=True).distinct(),
+                )
+
         result = Submission.objects.filter(user=self.object, points__gt=0, problem__is_public=True,
                                            problem__is_organization_private=False) \
             .exclude(problem__in=self.get_completed_problems() if self.hide_solved else []) \
+            .exclude(problem__id__in=hidden_problem_ids) \
             .values('problem__id', 'problem__code', 'problem__name', 'problem__points', 'problem__group__full_name') \
             .distinct().annotate(points=Max('points')).order_by('problem__group__full_name', 'problem__code')
 
@@ -352,7 +362,8 @@ class UserProblemsPage(UserPage):
                     'problem__group__full_name': 'group',
                 }), itemgetter('group'))
         ]
-        breakdown, has_more = get_pp_breakdown(self.object, start=0, end=10)
+        breakdown, has_more = get_pp_breakdown(self.object, start=0, end=10,
+                                               exclude_problem_ids=hidden_problem_ids or None)
         context['pp_breakdown'] = breakdown
         context['pp_has_more'] = has_more
 
@@ -371,7 +382,20 @@ class UserPerformancePointsAjax(UserProblemsPage):
                 raise ValueError
         except ValueError:
             start, end = 0, 100
-        breakdown, self.has_more = get_pp_breakdown(self.object, start=start, end=end)
+        hidden_problem_ids = frozenset()
+        if not (self.request.user.has_perm('judge.see_private_contest') or
+                self.request.user.has_perm('judge.edit_all_contest')):
+            from judge.contest_format import hidden_result_contest_ids
+            viewer = self.request.profile if self.request.user.is_authenticated else None
+            hidden_contests = hidden_result_contest_ids(viewer)
+            if hidden_contests:
+                hidden_problem_ids = frozenset(
+                    Problem.objects.filter(
+                        contests__contest__in=hidden_contests,
+                    ).values_list('id', flat=True).distinct(),
+                )
+        breakdown, self.has_more = get_pp_breakdown(self.object, start=start, end=end,
+                                                    exclude_problem_ids=hidden_problem_ids or None)
         context['pp_breakdown'] = breakdown
         return context
 
@@ -527,6 +551,12 @@ def edit_profile(request):
         'can_download_data': bool(settings.DMOJ_USER_DATA_DOWNLOAD),
         'has_math_config': bool(settings.MATHOID_URL),
         'ignore_user_script': True,
+        'ACE_URL': settings.ACE_URL,
+        'ace_default_themes': settings.DMOJ_THEME_DEFAULT_ACE_THEME,
+        'preview_languages': {
+            language_id: {'ace': ace, 'template': template}
+            for language_id, ace, template in form.fields['language'].queryset.values_list('id', 'ace', 'template')
+        },
         'TIMEZONE_MAP': settings.TIMEZONE_MAP,
     })
 
