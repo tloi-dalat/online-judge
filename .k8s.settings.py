@@ -111,7 +111,6 @@ CELERY_RESULT_BACKEND = CELERY_BROKER_URL
 LANGUAGE_CODE = 'vi'
 DEFAULT_USER_TIME_ZONE = 'Asia/Ho_Chi_Minh'
 USE_I18N = True
-USE_L10N = True
 USE_TZ = True
 
 
@@ -121,7 +120,10 @@ USE_TZ = True
 
 STATIC_ROOT = _env('STATIC_ROOT', os.path.join(BASE_DIR, 'static'))
 STATIC_URL = '/static/'
-STATICFILES_STORAGE = 'django.contrib.staticfiles.storage.ManifestStaticFilesStorage'
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.ManifestStaticFilesStorage'},
+}
 
 # Files served at the site root (robots.txt, favicon.ico, ...).
 WHITENOISE_ROOT = os.path.join(BASE_DIR, 'rootfiles')
@@ -164,6 +166,9 @@ TERMS_OF_SERVICE_URL = '//%s/tos/' % _DOMAIN
 DMOJ_CANONICAL = _env('DMOJ_CANONICAL', _DOMAIN)
 
 DMOJ_PROBLEM_DATA_ROOT = _env('DMOJ_PROBLEM_DATA_ROOT', '/problems')
+VNOJ_TESTCASE_VISIBLE_LENGTH = _env('VNOJ_TESTCASE_VISIBLE_LENGTH', 1024, cast=int)
+
+VNOJ_ORGANIZATION_DEFAULT_MAX_STORAGE = _env('VNOJ_ORGANIZATION_DEFAULT_MAX_STORAGE', 10 * 1024 * 1024 * 1024, cast=int)
 
 ## Bridge: host:port, several separated by commas.
 BRIDGED_JUDGE_ADDRESS = [_address(a) for a in _env('BRIDGED_JUDGE_ADDRESS', ['0.0.0.0:9999'], cast=list)]

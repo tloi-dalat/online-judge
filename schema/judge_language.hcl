@@ -57,6 +57,11 @@ table "judge_language" {
     null = false
     type = bool
   }
+  column "is_disabled" {
+    null    = false
+    type    = bool
+    default = false
+  }
   primary_key {
     columns = [column.id]
   }
