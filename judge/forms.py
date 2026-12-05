@@ -7,7 +7,7 @@ import pyotp
 import webauthn
 from django import forms
 from django.conf import settings
-from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator, RegexValidator
@@ -26,6 +26,7 @@ from judge.contest_format import formats as contest_formats
 from judge.models import BlogPost, Contest, ContestAnnouncement, ContestParticipation, ContestProblem, Language, \
     LanguageLimit, Organization, OrganizationProblemTag, Problem, Profile, Solution, Submission, WebAuthnCredential
 from judge.utils.subscription import newsletter_id
+from judge.utils.turnstile import TurnstileMixin
 from judge.widgets import AceWidget, ChunkedFileUploadWidget, HeavySelect2MultipleWidget, MartorWidget, \
     Select2MultipleWidget, Select2Widget
 
@@ -556,13 +557,15 @@ class SocialAuthMixin:
         return self._has_social_auth('GITHUB_SECURE')
 
 
-class CustomAuthenticationForm(AuthenticationForm, SocialAuthMixin):
+class CustomAuthenticationForm(TurnstileMixin, AuthenticationForm, SocialAuthMixin):
     def __init__(self, *args, **kwargs):
         super(CustomAuthenticationForm, self).__init__(*args, **kwargs)
         self.fields['username'].widget.attrs.update({'placeholder': _('Username')})
         self.fields['password'].widget.attrs.update({'placeholder': _('Password')})
 
     def clean(self):
+        if self.has_error('turnstile'):
+            return self.cleaned_data
         username = self.cleaned_data.get('username')
         try:
             user = User.objects.get(username=username)
@@ -585,6 +588,12 @@ class CustomAuthenticationForm(AuthenticationForm, SocialAuthMixin):
                 code='banned',
             )
         super(CustomAuthenticationForm, self).confirm_login_allowed(user)
+
+
+class CustomPasswordResetForm(TurnstileMixin, PasswordResetForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['email'].widget.attrs.update({'placeholder': _('Email')})
 
 
 class UserBanForm(Form):

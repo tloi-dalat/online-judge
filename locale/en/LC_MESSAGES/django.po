@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 10:08+0000\n"
+"POT-Creation-Date: 2026-12-05 15:10+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -122,7 +122,7 @@ msgstr ""
 msgid "Included contests"
 msgstr ""
 
-#: judge/admin/contest.py:68 judge/forms.py:731
+#: judge/admin/contest.py:68 judge/forms.py:740
 #: templates/contest/contest.html:213 templates/contest/contest.html:333
 #: templates/contest/moss.html:40 templates/problem/list.html:175
 #: templates/user/user-problems.html:58 templates/user/user-problems.html:102
@@ -850,64 +850,64 @@ msgstr ""
 msgid "The latest blog posts from %(site_name)s"
 msgstr ""
 
-#: judge/forms.py:38
+#: judge/forms.py:39
 #, python-brace-format
 msgid "Two-factor authentication tokens must be {count} decimal digit."
 msgid_plural "Two-factor authentication tokens must be {count} decimal digits."
 msgstr[0] ""
 msgstr[1] ""
 
-#: judge/forms.py:43
+#: judge/forms.py:44
 msgid "Invalid two-factor authentication token."
 msgstr ""
 
-#: judge/forms.py:46
+#: judge/forms.py:47
 msgid "Scratch codes must be 16 Base32 characters."
 msgstr ""
 
-#: judge/forms.py:48 judge/forms.py:687
+#: judge/forms.py:49 judge/forms.py:696
 msgid "Invalid scratch code."
 msgstr ""
 
-#: judge/forms.py:55
+#: judge/forms.py:56
 msgid "Subscribe to contest updates"
 msgstr ""
 
-#: judge/forms.py:56
+#: judge/forms.py:57
 msgid "Enable experimental features"
 msgstr ""
 
-#: judge/forms.py:85
+#: judge/forms.py:86
 #, python-format
 msgid "You must solve at least %d problems before you can update your profile."
 msgstr ""
 
-#: judge/forms.py:94 judge/views/organization.py:289 judge/views/register.py:62
+#: judge/forms.py:95 judge/views/organization.py:289 judge/views/register.py:63
 #, python-brace-format
 msgid "You may not be part of more than {count} public organization."
 msgid_plural "You may not be part of more than {count} public organizations."
 msgstr[0] ""
 msgstr[1] ""
 
-#: judge/forms.py:131
+#: judge/forms.py:132
 msgid "Your full name is too long!"
 msgstr ""
 
-#: judge/forms.py:155 judge/forms.py:241
+#: judge/forms.py:156 judge/forms.py:242
 #, python-format
 msgid "You cannot set time limit higher than %d seconds"
 msgstr ""
 
-#: judge/forms.py:178
+#: judge/forms.py:179
 #, python-format
 msgid "Maximum file size is %s."
 msgstr ""
 
-#: judge/forms.py:180
+#: judge/forms.py:181
 msgid "Statement file"
 msgstr ""
 
-#: judge/forms.py:191 templates/admin/judge/app_index.html:23
+#: judge/forms.py:192 templates/admin/judge/app_index.html:23
 #: templates/blog/edit.html:55 templates/contest/edit.html:457
 #: templates/organization/problem-table.html:35
 #: templates/organization/problem-table.html:115
@@ -921,159 +921,159 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
-#: judge/forms.py:201
+#: judge/forms.py:202
 msgid "Private users"
 msgstr ""
 
-#: judge/forms.py:202
+#: judge/forms.py:203
 msgid "If private, only these users may see the problem."
 msgstr ""
 
-#: judge/forms.py:209 judge/forms.py:833
+#: judge/forms.py:210 judge/forms.py:842
 msgid "You can paste a list of usernames into this box."
 msgstr ""
 
-#: judge/forms.py:218
+#: judge/forms.py:219
 #, python-format
 msgid "Problem id code must starts with `%s`"
 msgstr ""
 
-#: judge/forms.py:228 judge/forms.py:426
+#: judge/forms.py:229 judge/forms.py:427
 #, python-format
 msgid "File size is too big! Maximum file size is %s"
 msgstr ""
 
-#: judge/forms.py:232
+#: judge/forms.py:233
 msgid "You don't have permission to upload file-type statement."
 msgstr ""
 
-#: judge/forms.py:265
+#: judge/forms.py:266
 msgid ""
 "If public, all members in organization can view it. <strong>Set it as "
 "private if you want to use it in a contest, otherwise, users can see the "
 "problem even if they do not join the contest!</strong>"
 msgstr ""
 
-#: judge/forms.py:268
+#: judge/forms.py:269
 msgid "Problem code, e.g: voi19_post"
 msgstr ""
 
-#: judge/forms.py:269
+#: judge/forms.py:270
 msgid ""
 "The full name of the problem, as shown in the problem list. For example: "
 "VOI19 - A cong B"
 msgstr ""
 
-#: judge/forms.py:271
+#: judge/forms.py:272
 msgid ""
 "Points awarded for problem completion. From 0.01 to 2. You can approximate: "
 "0.5 is as hard as Problem 1 of VOI; 1 = Problem 2 of VOI; 1.5 = Problem 3 of "
 "VOI."
 msgstr ""
 
-#: judge/forms.py:277 judge/forms.py:912
+#: judge/forms.py:278 judge/forms.py:921
 msgid "Only accept alphanumeric characters (a-z, 0-9) and underscore (_)"
 msgstr ""
 
-#: judge/forms.py:293 judge/forms.py:693 judge/models/problem.py:170
+#: judge/forms.py:294 judge/forms.py:702 judge/models/problem.py:170
 msgid "Problem code must be ^[a-z0-9_]+$"
 msgstr ""
 
-#: judge/forms.py:294
+#: judge/forms.py:295
 msgid "Package"
 msgstr ""
 
-#: judge/forms.py:296
+#: judge/forms.py:297
 msgid "Problem ID"
 msgstr ""
 
-#: judge/forms.py:297
+#: judge/forms.py:298
 msgid "Ignore zero-point batches"
 msgstr ""
 
-#: judge/forms.py:298
+#: judge/forms.py:299
 msgid "Ignore zero-point cases"
 msgstr ""
 
-#: judge/forms.py:300
+#: judge/forms.py:301
 msgid "Append main solution to tutorial"
 msgstr ""
 
-#: judge/forms.py:307
+#: judge/forms.py:308
 #, python-brace-format
 msgid "Please share the problem to user <strong>{}</strong> first"
 msgstr ""
 
-#: judge/forms.py:334
+#: judge/forms.py:335
 msgid "Download comments?"
 msgstr ""
 
-#: judge/forms.py:335 judge/forms.py:364
+#: judge/forms.py:336 judge/forms.py:365
 msgid "Download submissions?"
 msgstr ""
 
-#: judge/forms.py:336 judge/forms.py:365
+#: judge/forms.py:337 judge/forms.py:366
 msgid "Filter by problem code glob:"
 msgstr ""
 
-#: judge/forms.py:340 judge/forms.py:369
+#: judge/forms.py:341 judge/forms.py:370
 msgid "Leave empty to include all submissions"
 msgstr ""
 
-#: judge/forms.py:343 judge/forms.py:372
+#: judge/forms.py:344 judge/forms.py:373
 #: templates/problem/manage_submission.html:158
 msgid "Filter by result:"
 msgstr ""
 
-#: judge/forms.py:349 judge/forms.py:379
+#: judge/forms.py:350 judge/forms.py:380
 msgid "Please select at least one thing to download."
 msgstr ""
 
-#: judge/forms.py:396
+#: judge/forms.py:397
 msgid "Source file"
 msgstr ""
 
-#: judge/forms.py:414
+#: judge/forms.py:415
 msgid "Source code/file is missing or redundant. Please try again"
 msgstr ""
 
-#: judge/forms.py:421
+#: judge/forms.py:422
 #, python-format
 msgid ""
 "Wrong file type for language %(lang)s, expected %(lang_ext)s, found %(ext)s"
 msgstr ""
 
-#: judge/forms.py:434
+#: judge/forms.py:435
 #, python-format
 msgid "project.json is too big! Maximum file size is %s"
 msgstr ""
 
-#: judge/forms.py:449
+#: judge/forms.py:450
 msgid "Any judge"
 msgstr ""
 
-#: judge/forms.py:515
+#: judge/forms.py:516
 msgid "Start date"
 msgstr ""
 
-#: judge/forms.py:521
+#: judge/forms.py:522
 msgid "Number of packages"
 msgstr ""
 
-#: judge/forms.py:522
+#: judge/forms.py:523
 #, python-format
 msgid "Each package adds %(storage)s and %(problems)d problems."
 msgstr ""
 
-#: judge/forms.py:529
+#: judge/forms.py:530
 msgid "End date"
 msgstr ""
 
-#: judge/forms.py:537
+#: judge/forms.py:538
 msgid "End date must be after start date."
 msgstr ""
 
-#: judge/forms.py:562 judge/views/register.py:28
+#: judge/forms.py:563 judge/views/register.py:29
 #: templates/blog/top-contrib.html:8 templates/blog/top-rating.html:8
 #: templates/contest/official-ranking-table.html:5
 #: templates/contest/ranking.html:475
@@ -1083,102 +1083,106 @@ msgstr ""
 msgid "Username"
 msgstr ""
 
-#: judge/forms.py:563 templates/registration/registration_form.html:181
+#: judge/forms.py:564 templates/registration/registration_form.html:181
 #: templates/registration/registration_form.html:195
 msgid "Password"
 msgstr ""
 
-#: judge/forms.py:584
+#: judge/forms.py:587
 #, python-format
 msgid "This account has been banned. Reason: %s"
 msgstr ""
 
-#: judge/forms.py:615
+#: judge/forms.py:596 templates/registration/registration_form.html:175
+msgid "Email"
+msgstr ""
+
+#: judge/forms.py:624
 msgid "Invalid code length."
 msgstr ""
 
-#: judge/forms.py:646
+#: judge/forms.py:655
 msgid "Invalid WebAuthn response."
 msgstr ""
 
-#: judge/forms.py:649
+#: judge/forms.py:658
 msgid "No WebAuthn challenge issued."
 msgstr ""
 
-#: judge/forms.py:655
+#: judge/forms.py:664
 msgid "Invalid WebAuthn credential ID."
 msgstr ""
 
-#: judge/forms.py:685
+#: judge/forms.py:694
 msgid "Invalid two-factor authentication token or scratch code."
 msgstr ""
 
-#: judge/forms.py:689
+#: judge/forms.py:698
 msgid "Must specify either totp_token or webauthn_response."
 msgstr ""
 
-#: judge/forms.py:698
+#: judge/forms.py:707
 msgid "Problem with code already exists."
 msgstr ""
 
-#: judge/forms.py:712 judge/models/contest.py:78
+#: judge/forms.py:721 judge/models/contest.py:78
 msgid "Contest id must be ^[a-z0-9_]+$"
 msgstr ""
 
-#: judge/forms.py:713 templates/contest/clone.html:39
+#: judge/forms.py:722 templates/contest/clone.html:39
 msgid "Copy problems"
 msgstr ""
 
-#: judge/forms.py:718
+#: judge/forms.py:727
 msgid "Contest with key already exists."
 msgstr ""
 
-#: judge/forms.py:738
+#: judge/forms.py:747
 msgid "No such problem."
 msgstr ""
 
-#: judge/forms.py:759
+#: judge/forms.py:768
 #, python-format
 msgid "Contest cannot have more than %(limit)d problems."
 msgstr ""
 
-#: judge/forms.py:774
+#: judge/forms.py:783
 msgid "Problems must have distinct order."
 msgstr ""
 
-#: judge/forms.py:809
+#: judge/forms.py:818
 msgid ""
 "Select one or more authors for this post. If left empty, you will be set as "
 "the author."
 msgstr ""
 
-#: judge/forms.py:810
+#: judge/forms.py:819
 msgid ""
 "A short summary of the post to show in the list, preferably not more than 50 "
 "words."
 msgstr ""
 
-#: judge/forms.py:846
+#: judge/forms.py:855
 msgid "Frozen time cannot be negative."
 msgstr ""
 
-#: judge/forms.py:855
+#: judge/forms.py:864
 #, python-format
 msgid "Contest duration cannot be longer than %d days"
 msgstr ""
 
-#: judge/forms.py:867
+#: judge/forms.py:876
 #, python-format
 msgid "Contest id must starts with `%s`"
 msgstr ""
 
-#: judge/forms.py:905
+#: judge/forms.py:914
 msgid ""
 "Users are able to pratice contest problems even if the contest has ended, so "
 "don't set the contest time too high if you don't really need it."
 msgstr ""
 
-#: judge/forms.py:907
+#: judge/forms.py:916
 msgid ""
 "If set, the scoreboard will be frozen for the last X minutes. Set it to 0 to "
 "unfreeze and reveal the actual ranking."
@@ -4509,6 +4513,14 @@ msgctxt "hours and minutes"
 msgid "%h:%m"
 msgstr ""
 
+#: judge/utils/turnstile.py:28
+msgid "Please complete the verification."
+msgstr ""
+
+#: judge/utils/turnstile.py:29
+msgid "Verification failed. Please try again."
+msgstr ""
+
 #: judge/views/blog.py:35 judge/views/comment.py:30
 msgid "Messing around, are we?"
 msgstr ""
@@ -5023,7 +5035,7 @@ msgstr ""
 msgid "You are not allowed to edit this organization."
 msgstr ""
 
-#: judge/views/organization.py:167 judge/views/register.py:37
+#: judge/views/organization.py:167 judge/views/register.py:38
 #: templates/blog/top-rating.html:32 templates/user/user-list-tabs.html:6
 msgid "Organizations"
 msgstr ""
@@ -5542,50 +5554,50 @@ msgstr ""
 msgid "Best solutions for problem %(number)s in %(contest)s"
 msgstr ""
 
-#: judge/views/register.py:29
+#: judge/views/register.py:30
 msgid "A username must contain letters, numbers, or underscores."
 msgstr ""
 
-#: judge/views/register.py:31 templates/registration/registration_form.html:162
+#: judge/views/register.py:32 templates/registration/registration_form.html:162
 #: templates/user/edit-profile.html:305
 msgid "Full name"
 msgstr ""
 
-#: judge/views/register.py:32 templates/registration/registration_form.html:203
+#: judge/views/register.py:33 templates/registration/registration_form.html:203
 msgid "Timezone"
 msgstr ""
 
-#: judge/views/register.py:34
+#: judge/views/register.py:35
 msgid "Preferred language"
 msgstr ""
 
-#: judge/views/register.py:41
+#: judge/views/register.py:42
 msgid "Subscribe to newsletter?"
 msgstr ""
 
-#: judge/views/register.py:48
+#: judge/views/register.py:49
 #, python-format
 msgid ""
 "The email address \"%s\" is already taken. Only one registration is allowed "
 "per address."
 msgstr ""
 
-#: judge/views/register.py:54
+#: judge/views/register.py:55
 msgid ""
 "Your email provider is not allowed due to history of abuse. Please use a "
 "reputable email provider."
 msgstr ""
 
-#: judge/views/register.py:69 templates/contest/contest-tabs.html:85
+#: judge/views/register.py:70 templates/contest/contest-tabs.html:85
 #: templates/contest/list.html:217
 msgid "Register"
 msgstr ""
 
-#: judge/views/register.py:123
+#: judge/views/register.py:124
 msgid "Activation Key Invalid"
 msgstr ""
 
-#: judge/views/register.py:134
+#: judge/views/register.py:135
 msgid "Authentication failure"
 msgstr ""
 
@@ -5880,7 +5892,7 @@ msgstr ""
 msgid "Password reset"
 msgstr ""
 
-#: judge/views/user.py:722
+#: judge/views/user.py:723
 msgid "You have sent too many password reset requests. Please try again later."
 msgstr ""
 
@@ -9034,25 +9046,25 @@ msgstr ""
 msgid "Activate your %(SITE_NAME)s account"
 msgstr ""
 
-#: templates/registration/login.html:9
+#: templates/registration/login.html:39
 msgid "Invalid username or password."
 msgstr ""
 
-#: templates/registration/login.html:14
+#: templates/registration/login.html:45
 msgid "Disqualified contests:"
 msgstr ""
 
-#: templates/registration/login.html:22
+#: templates/registration/login.html:53
 msgid ""
 "If you have problems with your account, feel free to shoot us a message at: "
 msgstr ""
 
-#: templates/registration/login.html:41
+#: templates/registration/login.html:75
 #: templates/registration/two_factor_auth.html:92
 msgid "Login!"
 msgstr ""
 
-#: templates/registration/login.html:44
+#: templates/registration/login.html:78
 msgid "Forgot your password?"
 msgstr ""
 
@@ -9086,7 +9098,7 @@ msgstr ""
 msgid "Change Password"
 msgstr ""
 
-#: templates/registration/password_reset.html:5
+#: templates/registration/password_reset.html:30
 msgid ""
 "If your account was created with Google sign-in, you do not need to reset a "
 "password. Please continue by signing in with Google."
@@ -9094,7 +9106,7 @@ msgstr ""
 "If your account was created with Google sign-in, you do not need to reset a "
 "password. Please continue by signing in with Google."
 
-#: templates/registration/password_reset.html:10
+#: templates/registration/password_reset.html:46
 msgid "Send Reset Email"
 msgstr ""
 
@@ -9197,10 +9209,6 @@ msgid "can be blank"
 msgstr ""
 
 #: templates/registration/registration_form.html:175
-msgid "Email"
-msgstr ""
-
-#: templates/registration/registration_form.html:175
 msgid "please choose a popular email provider, e.g. gmail"
 msgstr ""
 
@@ -9230,12 +9238,12 @@ msgstr ""
 msgid "Notify me about upcoming contests"
 msgstr ""
 
-#: templates/registration/registration_form.html:237
+#: templates/registration/registration_form.html:244
 #: templates/registration/username_select.html:156
 msgid "Register!"
 msgstr ""
 
-#: templates/registration/registration_form.html:243
+#: templates/registration/registration_form.html:250
 msgid "By registering, you agree to our [Terms & Conditions][0]."
 msgstr ""
 
