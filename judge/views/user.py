@@ -31,8 +31,8 @@ from django.views.decorators.http import require_POST
 from django.views.generic import DetailView, FormView, ListView, TemplateView, View
 from reversion import revisions
 
-from judge.forms import CustomAuthenticationForm, ProfileForm, UserBanForm, UserDownloadDataForm, UserForm, \
-    newsletter_id
+from judge.forms import CustomAuthenticationForm, CustomPasswordResetForm, ProfileForm, UserBanForm, \
+    UserDownloadDataForm, UserForm, newsletter_id
 from judge.models import BlogPost, Organization, Problem, Profile, Submission
 from judge.models import Comment
 from judge.performance_points import get_pp_breakdown
@@ -712,6 +712,7 @@ class CustomPasswordResetView(PasswordResetView):
     title = gettext_lazy('Password reset')
     from_email = settings.SERVER_EMAIL
     template_name = 'registration/password_reset.html'
+    form_class = CustomPasswordResetForm
     html_email_template_name = 'registration/password_reset_email.html'
     email_template_name = 'registration/password_reset_email.txt'
 

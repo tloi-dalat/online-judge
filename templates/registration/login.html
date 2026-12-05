@@ -1,12 +1,43 @@
 {% extends "base.html" %}
 
+{% block media %}
+    <style>
+        .auth-flow-form table {
+            width: 100%;
+            min-width: 300px;
+            border-spacing: 0 2px;
+        }
+
+        .auth-flow-form table th {
+            width: 0;
+            white-space: nowrap;
+            padding-left: 0;
+            padding-right: 3px;
+        }
+
+        .auth-flow-form table td {
+            padding-right: 0;
+        }
+
+        .auth-flow-form table input {
+            width: 100%;
+        }
+    </style>
+{% endblock %}
+
 {% block body %}
     <div class="auth-flow-form">
         <form action="" method="post" class="form-area">
             {% csrf_token %}
             {% if form.errors %}
                 <div id="form-errors" style="max-width: fit-content;">
-                    <p class="error">{{ _('Invalid username or password.') }}</p>
+                    {% if form.turnstile and form.turnstile.errors %}
+                        {% for error in form.turnstile.errors %}
+                            <p class="error">{{ error }}</p>
+                        {% endfor %}
+                    {% else %}
+                        <p class="error">{{ _('Invalid username or password.') }}</p>
+                    {% endif %}
                     {% for error in form.non_field_errors() %}
                         <p class="error">{{error}}</p>
                     {% endfor %}
@@ -37,6 +68,9 @@
                     </td>
                 </tr>
             </table>
+            {% if form.turnstile %}
+                <div style="margin-top: 0.5em">{{ form.turnstile }}</div>
+            {% endif %}
             <hr>
             <button style="float:right;" type="submit">{{ _('Login!') }}</button>
             <input type="hidden" name="next" value="{{ next }}">
