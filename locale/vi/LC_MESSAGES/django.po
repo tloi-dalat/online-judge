@@ -4639,11 +4639,11 @@ msgctxt "hours and minutes"
 msgid "%h:%m"
 msgstr "%h giờ, %m phút"
 
-#: judge/utils/turnstile.py:30
+#: judge/utils/turnstile.py:28
 msgid "Please complete the verification."
 msgstr "Vui lòng hoàn thành bước xác minh."
 
-#: judge/utils/turnstile.py:31
+#: judge/utils/turnstile.py:29
 msgid "Verification failed. Please try again."
 msgstr "Xác minh thất bại. Vui lòng thử lại."
 

@@ -8,8 +8,6 @@ from django.utils.translation import gettext_lazy as _
 
 logger = logging.getLogger('judge.turnstile')
 
-SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
-
 
 def turnstile_enabled():
     return bool(settings.TURNSTILE_SITE_KEY and settings.TURNSTILE_SECRET_KEY)
@@ -38,7 +36,7 @@ class TurnstileField(forms.Field):
     def validate(self, value):
         super().validate(value)
         try:
-            response = requests.post(SITEVERIFY_URL, data={
+            response = requests.post(settings.TURNSTILE_VERIFY_URL, data={
                 'secret': settings.TURNSTILE_SECRET_KEY,
                 'response': value,
             }, timeout=settings.OJ_REQUESTS_TIMEOUT)

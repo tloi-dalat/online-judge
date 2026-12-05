@@ -4513,11 +4513,11 @@ msgctxt "hours and minutes"
 msgid "%h:%m"
 msgstr ""
 
-#: judge/utils/turnstile.py:30
+#: judge/utils/turnstile.py:28
 msgid "Please complete the verification."
 msgstr ""
 
-#: judge/utils/turnstile.py:31
+#: judge/utils/turnstile.py:29
 msgid "Verification failed. Please try again."
 msgstr ""
 
