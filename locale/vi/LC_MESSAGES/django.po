@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dmoj\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 10:08+0000\n"
+"POT-Creation-Date: 2026-12-05 15:10+0000\n"
 "PO-Revision-Date: 2020-08-23 18:59\n"
 "Last-Translator: \n"
 "Language-Team: Vietnamese\n"
@@ -127,7 +127,7 @@ msgstr "trang liên kết"
 msgid "Included contests"
 msgstr "Các kỳ thi"
 
-#: judge/admin/contest.py:68 judge/forms.py:731
+#: judge/admin/contest.py:68 judge/forms.py:740
 #: templates/contest/contest.html:213 templates/contest/contest.html:333
 #: templates/contest/moss.html:40 templates/problem/list.html:175
 #: templates/user/user-problems.html:58 templates/user/user-problems.html:102
@@ -890,40 +890,40 @@ msgstr "Bài blog mới nhất trên %(site_name)s"
 msgid "The latest blog posts from %(site_name)s"
 msgstr "Các bài blog mới nhất từ %(site_name)s"
 
-#: judge/forms.py:38
+#: judge/forms.py:39
 #, python-brace-format
 msgid "Two-factor authentication tokens must be {count} decimal digit."
 msgid_plural "Two-factor authentication tokens must be {count} decimal digits."
 msgstr[0] "Mã xác thực hai yếu tố phải có {count} chữ số thập phân."
 msgstr[1] "Mã xác thực hai yếu tố phải có {count} chữ số thập phân."
 
-#: judge/forms.py:43
+#: judge/forms.py:44
 msgid "Invalid two-factor authentication token."
 msgstr "Mã xác thực hai yếu tố không hợp lệ."
 
-#: judge/forms.py:46
+#: judge/forms.py:47
 msgid "Scratch codes must be 16 Base32 characters."
 msgstr "Mã dự phòng phải có 16 ký tự Base32."
 
-#: judge/forms.py:48 judge/forms.py:687
+#: judge/forms.py:49 judge/forms.py:696
 msgid "Invalid scratch code."
 msgstr "Mã dự phòng không hợp lệ."
 
-#: judge/forms.py:55
+#: judge/forms.py:56
 msgid "Subscribe to contest updates"
 msgstr "Đăng ký để nhận các cập nhật về kỳ thi"
 
-#: judge/forms.py:56
+#: judge/forms.py:57
 msgid "Enable experimental features"
 msgstr "Bật các tính năng đang thử nghiệm"
 
-#: judge/forms.py:85
+#: judge/forms.py:86
 #, python-format
 msgid "You must solve at least %d problems before you can update your profile."
 msgstr ""
 "Bạn phải giải ít nhất %d bài trước khi có thể thay đổi thông tin người dùng"
 
-#: judge/forms.py:94 judge/views/organization.py:289 judge/views/register.py:62
+#: judge/forms.py:95 judge/views/organization.py:289 judge/views/register.py:63
 #, python-brace-format
 msgid "You may not be part of more than {count} public organization."
 msgid_plural "You may not be part of more than {count} public organizations."
@@ -932,25 +932,25 @@ msgstr[0] ""
 msgstr[1] ""
 "Bạn không thể là thành viên của nhiều hơn {count} tổ chức công khai."
 
-#: judge/forms.py:131
+#: judge/forms.py:132
 msgid "Your full name is too long!"
 msgstr "Họ và tên của bạn quá dài!"
 
-#: judge/forms.py:155 judge/forms.py:241
+#: judge/forms.py:156 judge/forms.py:242
 #, python-format
 msgid "You cannot set time limit higher than %d seconds"
 msgstr "Bạn không được đặt giới hạn thời gian lớn hơn %d giây"
 
-#: judge/forms.py:178
+#: judge/forms.py:179
 #, python-format
 msgid "Maximum file size is %s."
 msgstr "Độ lớn tối đa của file là %s."
 
-#: judge/forms.py:180
+#: judge/forms.py:181
 msgid "Statement file"
 msgstr "File đề bài"
 
-#: judge/forms.py:191 templates/admin/judge/app_index.html:23
+#: judge/forms.py:192 templates/admin/judge/app_index.html:23
 #: templates/blog/edit.html:55 templates/contest/edit.html:457
 #: templates/organization/problem-table.html:35
 #: templates/organization/problem-table.html:115
@@ -964,37 +964,37 @@ msgstr "File đề bài"
 msgid "Delete"
 msgstr "Xoá"
 
-#: judge/forms.py:201
+#: judge/forms.py:202
 msgid "Private users"
 msgstr "Các thành viên riêng tư"
 
-#: judge/forms.py:202
+#: judge/forms.py:203
 msgid "If private, only these users may see the problem."
 msgstr ""
 "Nếu bài tập này không công khai, chỉ những thành viên này có thể thấy được "
 "bài tập."
 
-#: judge/forms.py:209 judge/forms.py:833
+#: judge/forms.py:210 judge/forms.py:842
 msgid "You can paste a list of usernames into this box."
 msgstr ""
 "Có thể dán một danh sách các username vào đây thay vì gõ tay (phân cách bằng "
 "khoảng trắng hoặc dấu phẩy)."
 
-#: judge/forms.py:218
+#: judge/forms.py:219
 #, python-format
 msgid "Problem id code must starts with `%s`"
 msgstr "Mã bài tập phải bắt đầu bằng `%s`"
 
-#: judge/forms.py:228 judge/forms.py:426
+#: judge/forms.py:229 judge/forms.py:427
 #, python-format
 msgid "File size is too big! Maximum file size is %s"
 msgstr "File quá lớn! Độ lớn tối đa của file là %s."
 
-#: judge/forms.py:232
+#: judge/forms.py:233
 msgid "You don't have permission to upload file-type statement."
 msgstr "Bạn không có quyền đăng file đề"
 
-#: judge/forms.py:265
+#: judge/forms.py:266
 msgid ""
 "If public, all members in organization can view it. <strong>Set it as "
 "private if you want to use it in a contest, otherwise, users can see the "
@@ -1005,11 +1005,11 @@ msgstr ""
 "không, các thành viên có thể xem bài tập này kể cả khi họ không tham gia kỳ "
 "thi!</strong>"
 
-#: judge/forms.py:268
+#: judge/forms.py:269
 msgid "Problem code, e.g: voi19_post"
 msgstr "Mã bài, ví dụ: voi19_post"
 
-#: judge/forms.py:269
+#: judge/forms.py:270
 msgid ""
 "The full name of the problem, as shown in the problem list. For example: "
 "VOI19 - A cong B"
@@ -1017,7 +1017,7 @@ msgstr ""
 "Tên đầy đủ của bài, được hiển thị trong danh sách bài. Ví dụ: VOI19 - A cộng "
 "B"
 
-#: judge/forms.py:271
+#: judge/forms.py:272
 msgid ""
 "Points awarded for problem completion. From 0.01 to 2. You can approximate: "
 "0.5 is as hard as Problem 1 of VOI; 1 = Problem 2 of VOI; 1.5 = Problem 3 of "
@@ -1026,74 +1026,74 @@ msgstr ""
 "Điểm của bài, từ 0.01 tới 2. Có thể xấp xỉ điểm như sau: bài có điểm 0.5 sẽ "
 "khó như bài 1 thi HSG QG; 1 điểm = bài 2; 1.5 điểm = bài 3."
 
-#: judge/forms.py:277 judge/forms.py:912
+#: judge/forms.py:278 judge/forms.py:921
 msgid "Only accept alphanumeric characters (a-z, 0-9) and underscore (_)"
 msgstr ""
 "Chỉ có thể chứa các ký tự viết thường (a-z), số (0-9) và dấu gạch dưới (_)"
 
-#: judge/forms.py:293 judge/forms.py:693 judge/models/problem.py:170
+#: judge/forms.py:294 judge/forms.py:702 judge/models/problem.py:170
 msgid "Problem code must be ^[a-z0-9_]+$"
 msgstr "Mã bài phải khớp regex ^[a-z0-9_]+$"
 
-#: judge/forms.py:294
+#: judge/forms.py:295
 msgid "Package"
 msgstr "Gói"
 
-#: judge/forms.py:296
+#: judge/forms.py:297
 msgid "Problem ID"
 msgstr "ID của bài"
 
-#: judge/forms.py:297
+#: judge/forms.py:298
 msgid "Ignore zero-point batches"
 msgstr "Bỏ qua các batch không có điểm"
 
-#: judge/forms.py:298
+#: judge/forms.py:299
 msgid "Ignore zero-point cases"
 msgstr "Bỏ qua các test case không có điểm"
 
-#: judge/forms.py:300
+#: judge/forms.py:301
 msgid "Append main solution to tutorial"
 msgstr "Thêm lời giải vào hướng dẫn"
 
-#: judge/forms.py:307
+#: judge/forms.py:308
 #, python-brace-format
 msgid "Please share the problem to user <strong>{}</strong> first"
 msgstr "Vui lòng chia sẻ bài cho người dùng <strong>{}</strong> trước"
 
-#: judge/forms.py:334
+#: judge/forms.py:335
 msgid "Download comments?"
 msgstr "Tải bình luận?"
 
-#: judge/forms.py:335 judge/forms.py:364
+#: judge/forms.py:336 judge/forms.py:365
 msgid "Download submissions?"
 msgstr "Tải bài nộp?"
 
-#: judge/forms.py:336 judge/forms.py:365
+#: judge/forms.py:337 judge/forms.py:366
 msgid "Filter by problem code glob:"
 msgstr "Lọc theo mã bài (hỗ trợ glob):"
 
-#: judge/forms.py:340 judge/forms.py:369
+#: judge/forms.py:341 judge/forms.py:370
 msgid "Leave empty to include all submissions"
 msgstr "Bỏ trống để tải tất cả bài nộp"
 
-#: judge/forms.py:343 judge/forms.py:372
+#: judge/forms.py:344 judge/forms.py:373
 #: templates/problem/manage_submission.html:158
 msgid "Filter by result:"
 msgstr "Lọc theo kết quả:"
 
-#: judge/forms.py:349 judge/forms.py:379
+#: judge/forms.py:350 judge/forms.py:380
 msgid "Please select at least one thing to download."
 msgstr "Vui lòng chọn ít nhất một mục để tải."
 
-#: judge/forms.py:396
+#: judge/forms.py:397
 msgid "Source file"
 msgstr "File nộp"
 
-#: judge/forms.py:414
+#: judge/forms.py:415
 msgid "Source code/file is missing or redundant. Please try again"
 msgstr "Mã nguồn/file mã nguồn đang thiếu hoặc bị thừa. Xin hãy thử lại"
 
-#: judge/forms.py:421
+#: judge/forms.py:422
 #, python-format
 msgid ""
 "Wrong file type for language %(lang)s, expected %(lang_ext)s, found %(ext)s"
@@ -1101,37 +1101,37 @@ msgstr ""
 "Sai loại file cho ngôn ngữ %(lang)s, chỉ chấp nhận: %(lang_ext)s, file nộp: "
 "%(ext)s"
 
-#: judge/forms.py:434
+#: judge/forms.py:435
 #, python-format
 msgid "project.json is too big! Maximum file size is %s"
 msgstr "project.json quá lớn! Dung lượng tối đa là %s."
 
-#: judge/forms.py:449
+#: judge/forms.py:450
 msgid "Any judge"
 msgstr "Bất kỳ máy chấm nào"
 
-#: judge/forms.py:515
+#: judge/forms.py:516
 msgid "Start date"
 msgstr "Ngày bắt đầu"
 
-#: judge/forms.py:521
+#: judge/forms.py:522
 msgid "Number of packages"
 msgstr "Số lượng gói"
 
-#: judge/forms.py:522
+#: judge/forms.py:523
 #, python-format
 msgid "Each package adds %(storage)s and %(problems)d problems."
 msgstr "Mỗi gói thêm %(storage)s và %(problems)d bài tập."
 
-#: judge/forms.py:529
+#: judge/forms.py:530
 msgid "End date"
 msgstr "Ngày kết thúc"
 
-#: judge/forms.py:537
+#: judge/forms.py:538
 msgid "End date must be after start date."
 msgstr "Ngày kết thúc phải sau ngày bắt đầu."
 
-#: judge/forms.py:562 judge/views/register.py:28
+#: judge/forms.py:563 judge/views/register.py:29
 #: templates/blog/top-contrib.html:8 templates/blog/top-rating.html:8
 #: templates/contest/official-ranking-table.html:5
 #: templates/contest/ranking.html:475
@@ -1141,70 +1141,74 @@ msgstr "Ngày kết thúc phải sau ngày bắt đầu."
 msgid "Username"
 msgstr "Tên truy cập"
 
-#: judge/forms.py:563 templates/registration/registration_form.html:181
+#: judge/forms.py:564 templates/registration/registration_form.html:181
 #: templates/registration/registration_form.html:195
 msgid "Password"
 msgstr "Mật khẩu"
 
-#: judge/forms.py:584
+#: judge/forms.py:587
 #, python-format
 msgid "This account has been banned. Reason: %s"
 msgstr "Tài khoản này đã bị cấm vì lý do: %s"
 
-#: judge/forms.py:615
+#: judge/forms.py:596 templates/registration/registration_form.html:175
+msgid "Email"
+msgstr "Địa chỉ email"
+
+#: judge/forms.py:624
 msgid "Invalid code length."
 msgstr "Độ dài mã không hợp lệ."
 
-#: judge/forms.py:646
+#: judge/forms.py:655
 msgid "Invalid WebAuthn response."
 msgstr "Phản hồi WebAuthn không hợp lệ."
 
-#: judge/forms.py:649
+#: judge/forms.py:658
 msgid "No WebAuthn challenge issued."
 msgstr "Không có thách thức WebAuthn nào được phát hành."
 
-#: judge/forms.py:655
+#: judge/forms.py:664
 msgid "Invalid WebAuthn credential ID."
 msgstr "ID thông tin xác thực WebAuthn không hợp lệ."
 
-#: judge/forms.py:685
+#: judge/forms.py:694
 msgid "Invalid two-factor authentication token or scratch code."
 msgstr "Mã xác thực hai yếu tố hoặc mã dự phòng không hợp lệ."
 
-#: judge/forms.py:689
+#: judge/forms.py:698
 msgid "Must specify either totp_token or webauthn_response."
 msgstr "Phải chỉ định totp_token hoặc webauthn_response."
 
-#: judge/forms.py:698
+#: judge/forms.py:707
 msgid "Problem with code already exists."
 msgstr "Mã bài tập đã tồn tại."
 
-#: judge/forms.py:712 judge/models/contest.py:78
+#: judge/forms.py:721 judge/models/contest.py:78
 msgid "Contest id must be ^[a-z0-9_]+$"
 msgstr "id kỳ thi phải khớp regex ^[a-z0-9_]+$"
 
-#: judge/forms.py:713 templates/contest/clone.html:39
+#: judge/forms.py:722 templates/contest/clone.html:39
 msgid "Copy problems"
 msgstr "Sao chép bài tập"
 
-#: judge/forms.py:718
+#: judge/forms.py:727
 msgid "Contest with key already exists."
 msgstr "Mã kỳ thi đã tồn tại."
 
-#: judge/forms.py:738
+#: judge/forms.py:747
 msgid "No such problem."
 msgstr "Không tìm thấy bài."
 
-#: judge/forms.py:759
+#: judge/forms.py:768
 #, python-format
 msgid "Contest cannot have more than %(limit)d problems."
 msgstr "Kỳ thi không thể có nhiều hơn %(limit)d bài."
 
-#: judge/forms.py:774
+#: judge/forms.py:783
 msgid "Problems must have distinct order."
 msgstr "Các bài tập phải có thứ tự khác nhau."
 
-#: judge/forms.py:809
+#: judge/forms.py:818
 msgid ""
 "Select one or more authors for this post. If left empty, you will be set as "
 "the author."
@@ -1212,7 +1216,7 @@ msgstr ""
 "Chọn một hoặc nhiều tác giả cho bài viết. Nếu để trống, bạn sẽ được đặt làm "
 "tác giả."
 
-#: judge/forms.py:810
+#: judge/forms.py:819
 msgid ""
 "A short summary of the post to show in the list, preferably not more than 50 "
 "words."
@@ -1220,21 +1224,21 @@ msgstr ""
 "Tóm tắt ngắn của bài viết để hiển thị trong danh sách, tốt nhất không quá 50 "
 "từ."
 
-#: judge/forms.py:846
+#: judge/forms.py:855
 msgid "Frozen time cannot be negative."
 msgstr "Thời gian đóng băng không được âm."
 
-#: judge/forms.py:855
+#: judge/forms.py:864
 #, python-format
 msgid "Contest duration cannot be longer than %d days"
 msgstr "Thời gian diễn ra kỳ thi không được kéo dài quá %d ngày"
 
-#: judge/forms.py:867
+#: judge/forms.py:876
 #, python-format
 msgid "Contest id must starts with `%s`"
 msgstr "Mã kỳ thi phải bắt đầu bằng `%s`"
 
-#: judge/forms.py:905
+#: judge/forms.py:914
 msgid ""
 "Users are able to pratice contest problems even if the contest has ended, so "
 "don't set the contest time too high if you don't really need it."
@@ -1242,7 +1246,7 @@ msgstr ""
 "Người dùng vẫn có thể làm bài sau khi kỳ thi đã kết thúc, do đó đừng để thời "
 "gian diễn ra kỳ thi quá dài nếu không cần thiết."
 
-#: judge/forms.py:907
+#: judge/forms.py:916
 msgid ""
 "If set, the scoreboard will be frozen for the last X minutes. Set it to 0 to "
 "unfreeze and reveal the actual ranking."
@@ -4635,6 +4639,14 @@ msgctxt "hours and minutes"
 msgid "%h:%m"
 msgstr "%h giờ, %m phút"
 
+#: judge/utils/turnstile.py:28
+msgid "Please complete the verification."
+msgstr "Vui lòng hoàn thành bước xác minh."
+
+#: judge/utils/turnstile.py:29
+msgid "Verification failed. Please try again."
+msgstr "Xác minh thất bại. Vui lòng thử lại."
+
 #: judge/views/blog.py:35 judge/views/comment.py:30
 msgid "Messing around, are we?"
 msgstr "Bạn đang nghịch ngợm phải không?"
@@ -5156,7 +5168,7 @@ msgstr "Không thể chỉnh sửa tổ chức"
 msgid "You are not allowed to edit this organization."
 msgstr "Bạn không có quyền chỉnh sửa tổ chức này."
 
-#: judge/views/organization.py:167 judge/views/register.py:37
+#: judge/views/organization.py:167 judge/views/register.py:38
 #: templates/blog/top-rating.html:32 templates/user/user-list-tabs.html:6
 msgid "Organizations"
 msgstr "Tổ chức"
@@ -5686,28 +5698,28 @@ msgstr "Các bài giải tốt nhất cho %(problem)s trong %(contest)s"
 msgid "Best solutions for problem %(number)s in %(contest)s"
 msgstr "Các bài giải tốt nhất cho bài %(number)s trong %(contest)s"
 
-#: judge/views/register.py:29
+#: judge/views/register.py:30
 msgid "A username must contain letters, numbers, or underscores."
 msgstr "Tên người dùng phải chứa chữ cái, số hoặc dấu gạch chân"
 
-#: judge/views/register.py:31 templates/registration/registration_form.html:162
+#: judge/views/register.py:32 templates/registration/registration_form.html:162
 #: templates/user/edit-profile.html:305
 msgid "Full name"
 msgstr "Họ và tên"
 
-#: judge/views/register.py:32 templates/registration/registration_form.html:203
+#: judge/views/register.py:33 templates/registration/registration_form.html:203
 msgid "Timezone"
 msgstr "Múi giờ"
 
-#: judge/views/register.py:34
+#: judge/views/register.py:35
 msgid "Preferred language"
 msgstr "Ngôn ngữ ưa thích"
 
-#: judge/views/register.py:41
+#: judge/views/register.py:42
 msgid "Subscribe to newsletter?"
 msgstr "Đăng ký nhận bản tin?"
 
-#: judge/views/register.py:48
+#: judge/views/register.py:49
 #, python-format
 msgid ""
 "The email address \"%s\" is already taken. Only one registration is allowed "
@@ -5716,7 +5728,7 @@ msgstr ""
 "Địa chỉ email \"%s\" đã được sử dụng. Chỉ có một đăng ký được cho phép cho "
 "mỗi địa chỉ mail."
 
-#: judge/views/register.py:54
+#: judge/views/register.py:55
 msgid ""
 "Your email provider is not allowed due to history of abuse. Please use a "
 "reputable email provider."
@@ -5724,16 +5736,16 @@ msgstr ""
 "Nhà cung cấp email của bạn không được phép do phát tán thư rác. Xin vui lòng "
 "sử dụng một nhà cung cấp email có uy tín."
 
-#: judge/views/register.py:69 templates/contest/contest-tabs.html:85
+#: judge/views/register.py:70 templates/contest/contest-tabs.html:85
 #: templates/contest/list.html:217
 msgid "Register"
 msgstr "Đăng ký"
 
-#: judge/views/register.py:123
+#: judge/views/register.py:124
 msgid "Activation Key Invalid"
 msgstr "Mã kích hoạt không hợp lệ"
 
-#: judge/views/register.py:134
+#: judge/views/register.py:135
 msgid "Authentication failure"
 msgstr "Xác thực không thành công"
 
@@ -6028,7 +6040,7 @@ msgstr "Bạn đã đăng xuất thành công."
 msgid "Password reset"
 msgstr "Đặt lại mật khẩu"
 
-#: judge/views/user.py:722
+#: judge/views/user.py:723
 msgid "You have sent too many password reset requests. Please try again later."
 msgstr "Bạn đã gửi quá nhiều yêu cầu đặt lại mật khẩu. Vui lòng thử lại sau."
 
@@ -9286,25 +9298,25 @@ msgstr ""
 msgid "Activate your %(SITE_NAME)s account"
 msgstr "Kích hoạt tài khoản %(SITE_NAME)s"
 
-#: templates/registration/login.html:9
+#: templates/registration/login.html:39
 msgid "Invalid username or password."
 msgstr "Tên người dùng hoặc mật khẩu không hợp lệ."
 
-#: templates/registration/login.html:14
+#: templates/registration/login.html:45
 msgid "Disqualified contests:"
 msgstr "Các kỳ thi bị truất quyền:"
 
-#: templates/registration/login.html:22
+#: templates/registration/login.html:53
 msgid ""
 "If you have problems with your account, feel free to shoot us a message at: "
 msgstr "Nếu bạn có vấn đề về tài khoản, hãy liên hệ với chúng mình qua: "
 
-#: templates/registration/login.html:41
+#: templates/registration/login.html:75
 #: templates/registration/two_factor_auth.html:92
 msgid "Login!"
 msgstr "Đăng nhập!"
 
-#: templates/registration/login.html:44
+#: templates/registration/login.html:78
 msgid "Forgot your password?"
 msgstr "Quên mật khẩu?"
 
@@ -9339,7 +9351,7 @@ msgstr "Để bảo vệ tài khoản của bạn, bạn cần đổi mật kh�
 msgid "Change Password"
 msgstr "Đổi mật khẩu"
 
-#: templates/registration/password_reset.html:5
+#: templates/registration/password_reset.html:30
 msgid ""
 "If your account was created with Google sign-in, you do not need to reset a "
 "password. Please continue by signing in with Google."
@@ -9347,7 +9359,7 @@ msgstr ""
 "Nếu tài khoản của bạn được tạo bằng đăng nhập Google, bạn không cần đặt lại "
 "mật khẩu. Vui lòng tiếp tục đăng nhập bằng Google."
 
-#: templates/registration/password_reset.html:10
+#: templates/registration/password_reset.html:46
 msgid "Send Reset Email"
 msgstr "Gửi email đặt lại mật khẩu"
 
@@ -9463,10 +9475,6 @@ msgid "can be blank"
 msgstr "có thể bỏ trống"
 
 #: templates/registration/registration_form.html:175
-msgid "Email"
-msgstr "Địa chỉ email"
-
-#: templates/registration/registration_form.html:175
 msgid "please choose a popular email provider, e.g. gmail"
 msgstr "hãy chọn một địa chỉ mail thông dụng, ví dụ như gmail"
 
@@ -9496,12 +9504,12 @@ msgstr "Tổ chức đại diện"
 msgid "Notify me about upcoming contests"
 msgstr "Thông báo cho tôi về các kỳ thi sắp tới"
 
-#: templates/registration/registration_form.html:237
+#: templates/registration/registration_form.html:244
 #: templates/registration/username_select.html:156
 msgid "Register!"
 msgstr "Đăng ký!"
 
-#: templates/registration/registration_form.html:243
+#: templates/registration/registration_form.html:250
 msgid "By registering, you agree to our [Terms & Conditions][0]."
 msgstr ""
 "Với việc đăng ký tài khoản, bạn đã đồng ý với [Điều khoản & Điều kiện][0]."

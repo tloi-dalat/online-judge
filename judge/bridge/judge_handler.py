@@ -58,6 +58,7 @@ class JudgeHandler(ZlibPacketHandler):
             'ping-response': self.on_ping_response,
             'executors': self.on_executors,
             'handshake': self.on_handshake,
+            'drain': self.on_drain,
         }
         self._working = False
         self._no_response_job = None
@@ -601,6 +602,11 @@ class JudgeHandler(ZlibPacketHandler):
         if do_post:
             event.post('sub_%s' % Submission.get_id_secret(id), {'type': 'test-case'})
             self._post_update_submission(id, state='test-case')
+
+    def on_drain(self, packet):
+        logger.info('Judge draining, no new submissions: %s', self.name)
+        self.judges.update_disable_judge(self.name, True)
+        self.send({'name': 'drain-acknowledged'})
 
     def on_malformed(self, packet):
         logger.error('%s: Malformed packet: %s', self.name, packet)

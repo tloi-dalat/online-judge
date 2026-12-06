@@ -254,6 +254,11 @@ VNOJ_CONTEST_DURATION_LIMIT = 365
 # Log in with Google only.
 OAUTH_ONLY = _env('OAUTH_ONLY', False, cast=bool)
 
+# Cloudflare Turnstile.
+TURNSTILE_VERIFY_URL = _env('TURNSTILE_VERIFY_URL', 'https://challenges.cloudflare.com/turnstile/v0/siteverify')
+TURNSTILE_SITE_KEY = _env('TURNSTILE_SITE_KEY')
+TURNSTILE_SECRET_KEY = _env('TURNSTILE_SECRET_KEY')
+
 # Codeforces Polygon import.
 VNOJ_POLYGON_API_KEY = _env('VNOJ_POLYGON_API_KEY')
 VNOJ_POLYGON_API_SECRET = _env('VNOJ_POLYGON_API_SECRET')
