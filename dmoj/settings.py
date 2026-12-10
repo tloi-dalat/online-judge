@@ -256,6 +256,9 @@ VNOJ_PROBLEM_ARCHIVE_RETENTION = datetime.timedelta(days=180)
 VNOJ_PROBLEM_GARBAGE_COLLECTOR_TIME_LIMIT = datetime.timedelta(hours=1)
 VNOJ_PROBLEM_GARBAGE_COLLECTOR_CRONTAB_KWARGS = {'minute': 0, 'hour': 0}
 
+# Daily queue time report schedule
+VNOJ_QUEUE_TIME_STATS_CRONTAB_KWARGS = {'minute': 0, 'hour': 0}
+
 DMOJ_PROBLEM_STATEMENT_DISALLOWED_CHARACTERS = {'“', '”', '‘', '’', '−', 'ﬀ', 'ﬁ', 'ﬂ', 'ﬃ', 'ﬄ'}
 DMOJ_RATING_COLORS = True
 DMOJ_EMAIL_THROTTLING = (10, 60)

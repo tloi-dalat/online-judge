@@ -1,6 +1,8 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from celery import shared_task
+from django.conf import settings
 
 from judge.models import Organization, OrganizationMonthlyUsage
 from judge.utils.celery import Progress
@@ -34,9 +36,8 @@ def restore_organization_archived_problems(self, organization_id):
 @shared_task
 def organization_monthly_reset():
     # Get first day of last month
-    current_time = datetime.now(timezone.utc)
-    month_start = (current_time.replace(day=1, hour=0, minute=0, second=0, microsecond=0) -
-                   timedelta(days=1)).replace(day=1)
+    current_date = datetime.now(ZoneInfo(settings.CELERY_TIMEZONE)).date()
+    month_start = (current_date.replace(day=1) - timedelta(days=1)).replace(day=1)
 
     organizations = Organization.objects.filter(current_consumed_credit__gt=0)
 
