@@ -1,6 +1,7 @@
 # Settings for the container image, copied to dmoj/local_settings.py.
 # Every environment variable has the name of the setting it sets.
 
+import json
 from urllib.parse import urlsplit
 
 _DISCORD_EVENTS = ('default', 'on_new_ticket', 'on_new_comment', 'on_new_problem', 'on_new_suggested_problem',
@@ -102,6 +103,7 @@ CACHES = {
 
 CELERY_BROKER_URL = '%s/%s' % (_redis_base, _env('REDIS_CELERY_DB', 2, cast=int))
 CELERY_RESULT_BACKEND = CELERY_BROKER_URL
+CELERY_TIMEZONE = 'Asia/Ho_Chi_Minh'
 
 
 #############################################
@@ -167,6 +169,10 @@ DMOJ_CANONICAL = _env('DMOJ_CANONICAL', _DOMAIN)
 
 DMOJ_PROBLEM_DATA_ROOT = _env('DMOJ_PROBLEM_DATA_ROOT', '/problems')
 VNOJ_TESTCASE_VISIBLE_LENGTH = _env('VNOJ_TESTCASE_VISIBLE_LENGTH', 1024, cast=int)
+
+# Daily queue time report
+VNOJ_QUEUE_TIME_STATS_CRONTAB_KWARGS = _env('VNOJ_QUEUE_TIME_STATS_CRONTAB_KWARGS', {'minute': 0, 'hour': 0},
+                                            cast=json.loads)
 
 VNOJ_ORGANIZATION_DEFAULT_MAX_STORAGE = _env('VNOJ_ORGANIZATION_DEFAULT_MAX_STORAGE', 10 * 1024 * 1024 * 1024, cast=int)
 

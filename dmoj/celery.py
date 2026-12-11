@@ -25,7 +25,7 @@ logger = logging.getLogger('judge.celery')
 app.conf.beat_schedule = {
     'daily-queue-time-stats': {
         'task': 'judge.tasks.webhook.queue_time_stats',
-        'schedule': crontab(minute=0, hour=0),
+        'schedule': crontab(**settings.VNOJ_QUEUE_TIME_STATS_CRONTAB_KWARGS),
         'options': {
             'expires': 60 * 60 * 24,
         },
