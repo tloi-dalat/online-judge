@@ -246,6 +246,13 @@ msgid_plural "%d submissions were successfully scheduled for rejudging."
 msgstr[0] "%d bài nộp đã được lên lịch để chấm lại."
 msgstr[1] "%d bài nộp đã được lên lịch để chấm lại."
 
+#: judge/views/widgets.py:71
+#, python-format
+msgid "%d submission was scheduled for rejudging."
+msgid_plural "%d submissions were scheduled for rejudging."
+msgstr[0] "%d bài nộp đã được lên lịch để chấm lại."
+msgstr[1] "%d bài nộp đã được lên lịch để chấm lại."
+
 #: judge/admin/contest.py:351 judge/admin/submission.py:221
 #: judge/views/problem_manage.py:131
 #, python-format
@@ -9828,6 +9835,15 @@ msgstr "chấm lại"
 #: templates/submission/row.html:123
 msgid "This submission has been locked, and cannot be rejudged."
 msgstr "Bài nộp này đã bị khoá, không thể chấm lại."
+
+#: templates/submission/rejudge-panel.html:21
+msgid "selected"
+msgstr "đã chọn"
+
+#: templates/submission/rejudge-panel.html:9
+#, python-brace-format
+msgid "{count} selected submissions were skipped."
+msgstr "{count} bài nộp đã chọn đã bị bỏ qua."
 
 #: templates/submission/row.html:124
 msgid "locked"

@@ -53,7 +53,7 @@ def judge_request(packet, reply=True):
         return result
 
 
-def judge_submission(submission, rejudge=False, batch_rejudge=False, judge_id=None):
+def judge_submission(submission, rejudge=False, batch_rejudge=False, judge_id=None, skip_in_progress=False):
     from .models import ContestSubmission, Submission, SubmissionTestCase
 
     updates = {'time': None, 'memory': None, 'points': None, 'result': None, 'case_points': 0, 'case_total': 0,
@@ -76,7 +76,10 @@ def judge_submission(submission, rejudge=False, batch_rejudge=False, judge_id=No
     # as that would prevent people from knowing a submission is being scheduled for rejudging.
     # It is worth noting that this mechanism does not prevent a new rejudge from being scheduled
     # while already queued, but that does not lead to data corruption.
-    if not Submission.objects.filter(id=submission.id).exclude(status__in=('P', 'G')).update(**updates):
+    queryset = Submission.objects.filter(id=submission.id).exclude(status__in=('P', 'G'))
+    if skip_in_progress:
+        queryset = queryset.exclude(status='QU').exclude(locked_after__lt=timezone.now())
+    if not queryset.update(**updates):
         return False
 
     SubmissionTestCase.objects.filter(submission_id=submission.id).delete()
@@ -107,10 +110,11 @@ def judge_submission(submission, rejudge=False, batch_rejudge=False, judge_id=No
         Submission.objects.filter(id=submission.id).update(status='IE', result='IE')
         success = False
     else:
-        if response['name'] != 'submission-received' or response['submission-id'] != submission.id:
+        success = (isinstance(response, dict) and response.get('name') == 'submission-received' and
+                   response.get('submission-id') == submission.id)
+        if not success:
             Submission.objects.filter(id=submission.id).update(status='IE', result='IE')
         _post_update_submission(submission)
-        success = True
     return success
 
 

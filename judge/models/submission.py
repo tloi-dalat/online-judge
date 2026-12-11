@@ -136,7 +136,7 @@ class Submission(models.Model):
                         revisions.set_user(rejudge_user)
                     revisions.set_comment('Rejudged')
                     revisions.add_to_revision(self)
-            judge_submission(self, *args, rejudge=rejudge, **kwargs)
+            return judge_submission(self, *args, rejudge=rejudge, **kwargs)
 
     judge.alters_data = True
 

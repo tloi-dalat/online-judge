@@ -7,11 +7,12 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.files.storage import default_storage
 from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest, HttpResponseForbidden, \
-    HttpResponseRedirect
-from django.utils.translation import gettext_lazy as _
+    HttpResponseRedirect, JsonResponse
+from django.utils.translation import gettext as _, ngettext
 from django.views.decorators.http import require_POST
 
 from judge.models import Submission
+from judge.tasks import apply_submission_filter
 
 __all__ = ['rejudge_submission']
 
@@ -40,6 +41,36 @@ def rejudge_submission(request):
     redirect = request.POST.get('path', None)
 
     return HttpResponseRedirect(redirect) if redirect else HttpResponse('success', content_type='text/plain')
+
+
+@login_required
+@require_POST
+def bulk_rejudge_submissions(request):
+    if not request.user.has_perms(('judge.rejudge_submission', 'judge.edit_own_problem')):
+        return HttpResponseForbidden()
+
+    ids = set(request.POST.getlist('ids'))
+    if any(not id.isascii() or not id.isdecimal() or len(id) > 19 or
+           not 0 < int(id) < 2**63 for id in ids):
+        return JsonResponse({'error': _('Invalid submission ID.')}, status=400)
+    ids = set(map(int, ids))
+    if len(ids) > settings.DMOJ_SUBMISSIONS_REJUDGE_LIMIT:
+        return JsonResponse({'error': _('The selection is too large.')}, status=400)
+
+    queryset = apply_submission_filter(Submission.objects.filter(pk__in=ids), None, None, None)
+    scheduled = []
+    for submission in queryset.select_related('problem', 'language', 'source').order_by('pk'):
+        if submission.problem.is_rejudgeable_by(request.user) and submission.judge(
+            rejudge=True, batch_rejudge=len(ids) > 1, rejudge_user=request.user, skip_in_progress=True,
+        ):
+            scheduled.append(str(submission.pk))
+
+    count = len(scheduled)
+    return JsonResponse({
+        'scheduled': scheduled,
+        'message': ngettext('%d submission was scheduled for rejudging.',
+                            '%d submissions were scheduled for rejudging.', count) % count,
+    })
 
 
 def django_uploader(image):

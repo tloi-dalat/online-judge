@@ -1,0 +1,63 @@
+.top-pagination-bar.submission-rejudge-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    width: 100%;
+    gap: 12px;
+}
+
+.submission-rejudge-selection-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-inline-start: auto;
+}
+
+#submission-rejudge-panel {
+    margin-bottom: 12px;
+}
+
+#submission-rejudge-panel .filter-form-group label {
+    display: block;
+    margin-bottom: 6px;
+}
+
+#submission-rejudge-panel .form-submit-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#submissions-table .rejudge-selectable {
+    cursor: pointer;
+}
+
+#submissions-table .submission-row.rejudge-selected,
+#submissions-table .submission-row.rejudge-selected > div {
+    background-color: var(--rejudge-selection-background, #e4f5e6);
+}
+
+#submissions-table .submission-row.rejudge-selected {
+    position: relative;
+}
+
+#submissions-table .submission-row.rejudge-selected::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--rejudge-selection-border, #28743b);
+    pointer-events: none;
+}
+
+body[data-theme="dark"] {
+    --rejudge-selection-background: #39784f;
+    --rejudge-selection-border: #174229;
+}
+
+@media (prefers-color-scheme: dark) {
+    body[data-theme="auto"] {
+        --rejudge-selection-background: #39784f;
+        --rejudge-selection-border: #174229;
+    }
+}

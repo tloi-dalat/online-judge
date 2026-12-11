@@ -790,6 +790,7 @@ def single_submission(request):
         'problem_name': show_problem and submission.problem.translated_name(request.LANGUAGE_CODE),
         'profile_id': request.profile.id if authenticated else 0,
         'result_hidden': result_hidden,
+        'bulk_rejudge': request.user.has_perms(('judge.rejudge_submission', 'judge.edit_own_problem')),
     })
 
 
@@ -808,6 +809,10 @@ class AllSubmissions(InfinitePaginationMixin, SubmissionsListBase):
         context = super(AllSubmissions, self).get_context_data(**kwargs)
         context['dynamic_update'] = context['page_obj'].number == 1
         context['stats_update_interval'] = self.stats_update_interval
+        context['bulk_rejudge'] = not self.is_contest_scoped and self.request.user.has_perms(
+            ('judge.rejudge_submission', 'judge.edit_own_problem'),
+        )
+        context['rejudge_limit'] = settings.DMOJ_SUBMISSIONS_REJUDGE_LIMIT
         return context
 
     def _get_result_data(self, queryset=None):
