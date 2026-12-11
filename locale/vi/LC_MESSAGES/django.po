@@ -6046,14 +6046,12 @@ msgid "You have sent too many password reset requests. Please try again later."
 msgstr "Bạn đã gửi quá nhiều yêu cầu đặt lại mật khẩu. Vui lòng thử lại sau."
 
 #: judge/views/widgets.py:55
-#, fuzzy
-#| msgid "Max submission"
 msgid "Invalid submission ID."
-msgstr "Số lần nộp tối đa"
+msgstr "ID bài nộp không hợp lệ."
 
 #: judge/views/widgets.py:58
 msgid "The selection is too large."
-msgstr ""
+msgstr "Bạn đã chọn quá nhiều bài nộp."
 
 #: judge/views/widgets.py:71
 #, python-format
@@ -9818,16 +9816,12 @@ msgid "Total:"
 msgstr "Tổng:"
 
 #: templates/submission/list.html:397
-#, fuzzy
-#| msgid "Select a filter"
 msgid "Select all"
-msgstr "Chọn bộ lọc"
+msgstr "Chọn tất cả"
 
 #: templates/submission/list.html:398
-#, fuzzy
-#| msgid "selected"
 msgid "Deselect all"
-msgstr "đã chọn"
+msgstr "Bỏ chọn tất cả"
 
 #: templates/submission/list.html:403
 msgid "You were disconnected. Refresh to show latest updates."
@@ -9836,21 +9830,18 @@ msgstr ""
 "nhất."
 
 #: templates/submission/rejudge-panel.html:6
-#, fuzzy, python-brace-format
-#| msgid "Rejudge the selected submissions"
+#, python-brace-format
 msgid "Rejudge {count} selected submissions?"
-msgstr "Chấm lại các bài đã chọn"
+msgstr "Chấm lại {count} bài nộp đã chọn?"
 
 #: templates/submission/rejudge-panel.html:7
 #, python-brace-format
 msgid "The selection is too large. Select at most {limit} submissions."
-msgstr ""
+msgstr "Bạn đã chọn quá nhiều bài nộp. Chỉ được chọn tối đa {limit} bài nộp."
 
 #: templates/submission/rejudge-panel.html:8
-#, fuzzy
-#| msgid "Rejudge the selected submissions"
 msgid "Could not rejudge the selected submissions."
-msgstr "Chấm lại các bài đã chọn"
+msgstr "Không thể chấm lại các bài nộp đã chọn."
 
 #: templates/submission/rejudge-panel.html:9
 #, python-brace-format
@@ -9859,8 +9850,6 @@ msgstr "{count} bài nộp đã chọn đã bị bỏ qua."
 
 #: templates/submission/rejudge-panel.html:10
 #: templates/submission/rejudge-panel.html:14
-#, fuzzy
-#| msgid "Actions"
 msgid "Action"
 msgstr "Hành động"
 

@@ -12,6 +12,9 @@
     flex-wrap: wrap;
     gap: 12px;
     margin-inline-start: auto;
+    margin-top:0.5em;
+    padding-top:0.8em;
+    padding-bottom:0.8em;
 }
 
 #submission-rejudge-panel {
@@ -21,12 +24,20 @@
 #submission-rejudge-panel .filter-form-group label {
     display: block;
     margin-bottom: 6px;
+    padding-top: 10px;
 }
 
 #submission-rejudge-panel .form-submit-group {
     display: flex;
     align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 5px;
     gap: 8px;
+}
+
+#submission-rejudge-go {
+  padding: 3px 10px;
+  margin-right:5px;
 }
 
 #submissions-table .rejudge-selectable {

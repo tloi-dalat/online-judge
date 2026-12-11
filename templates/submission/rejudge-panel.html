@@ -6,9 +6,11 @@
      data-confirm="{{ _('Rejudge {count} selected submissions?') }}"
      data-too-large="{{ _('The selection is too large. Select at most {limit} submissions.') }}"
      data-error="{{ _('Could not rejudge the selected submissions.') }}"
-     data-skipped="{{ _('{count} selected submissions were skipped.') }}">
+     data-skipped="{{ _('{count} selected submissions were skipped.') }}"
+     >
+
     <h3>{{ _('Action') }}</h3>
-    <div class="sidebox-content">
+    <div class="sidebox-content" >
         {% csrf_token %}
         <div class="filter-form-group">
             <label for="submission-rejudge-action"><i>{{ _('Action') }}</i></label>
@@ -16,9 +18,9 @@
                 <option value="rejudge">{{ _('Rejudge') }}</option>
             </select>
         </div>
-        <div class="form-submit-group">
-            <button type="button" class="button" id="submission-rejudge-go" disabled>{{ _('Go') }}</button>
+        <div class="form-submit-group" style="">
             <span role="status"><span id="submission-rejudge-count">0</span> {{ _('selected') }}</span>
+            <button type="button" class="button" id="submission-rejudge-go" disabled>{{ _('Go') }}</button>
         </div>
         <div id="submission-rejudge-message" role="status"></div>
     </div>
