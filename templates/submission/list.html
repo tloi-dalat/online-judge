@@ -319,12 +319,13 @@
     {% endif %}
 
     <div id="common-content">
-        {% if not hide_sidebar %}
+        {% if not hide_sidebar or bulk_rejudge %}
         <div id="content-right" class="submission">
             <div class="info-float">
                 {% if bulk_rejudge %}
                     {% include "submission/rejudge-panel.html" %}
                 {% endif %}
+                {% if not hide_sidebar %}
                 <div class="sidebox">
                     <h3>{{ _('Filter submissions') }} <i class="fa fa-search"></i></h3>
                     <div class="sidebox-content">
@@ -385,6 +386,7 @@
                         </div>
                     </div>
                 </div>
+                {% endif %}
             </div>
         </div>
         {% endif %}
