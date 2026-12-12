@@ -38,6 +38,7 @@ SECRET_KEY = _env('SECRET_KEY', 'build-only-not-a-real-key', required=True)
 # Encrypts with SECRET_KEY; FERNET_KEYS adds older keys so data encrypted with them stays readable.
 FERNET_KEYS = [SECRET_KEY] + _env('FERNET_KEYS', [], cast=list)
 DEBUG = _env('DEBUG', False, cast=bool)
+ENVIRONMENT = _env('ENVIRONMENT', '')
 ALLOWED_HOSTS = _env('ALLOWED_HOSTS', [_DOMAIN], cast=list)
 
 REGISTRATION_OPEN = _env('REGISTRATION_OPEN', True, cast=bool)
