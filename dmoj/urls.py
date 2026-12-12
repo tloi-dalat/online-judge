@@ -93,10 +93,11 @@ def exception(request):
     raise RuntimeError('@Xyene asked me to cause this')
 
 
-def paged_list_view(view, name):
+def paged_list_view(view, name, **view_options):
+    paginated_view = view.as_view(**view_options)
     return include([
-        path('', view.as_view(), name=name),
-        path('<int:page>', view.as_view(), name=name),
+        path('', paginated_view, name=name),
+        path('<int:page>', paginated_view, name=name),
     ])
 
 
@@ -139,8 +140,10 @@ urlpatterns = [
         path('/resubmit/<int:submission>', problem.ProblemSubmit.as_view(), name='problem_submit'),
         path('/update-polygon', problem.ProblemUpdatePolygon.as_view(), name='problem_update_polygon'),
 
-        path('/rank/', paged_list_view(ranked_submission.RankedSubmissions, 'ranked_submissions')),
-        path('/submissions/', paged_list_view(submission.ProblemSubmissions, 'chronological_submissions')),
+        path('/rank/',
+             paged_list_view(ranked_submission.RankedSubmissions, 'ranked_submissions', allow_bulk_rejudge=True)),
+        path('/submissions/',
+             paged_list_view(submission.ProblemSubmissions, 'chronological_submissions', allow_bulk_rejudge=True)),
         path('/submissions/<str:user>/', paged_list_view(submission.UserProblemSubmissions, 'user_submissions')),
 
         path('/', lambda _, problem: HttpResponsePermanentRedirect(reverse('problem_detail', args=[problem]))),
@@ -270,7 +273,8 @@ urlpatterns = [
              name='contest_problems_set_source'),
 
         path('/rank/<str:problem>/',
-             paged_list_view(ranked_submission.ContestRankedSubmission, 'contest_ranked_submissions')),
+             paged_list_view(ranked_submission.ContestRankedSubmission, 'contest_ranked_submissions',
+                             allow_bulk_rejudge=True)),
 
         path('/submissions/',
              paged_list_view(submission.AllContestSubmissions, 'contest_all_submissions')),
@@ -380,6 +384,7 @@ urlpatterns = [
 
     path('widgets/', include([
         path('rejudge', widgets.rejudge_submission, name='submission_rejudge'),
+        path('bulk-rejudge', widgets.bulk_rejudge_submissions, name='submission_bulk_rejudge'),
         path('single_submission', submission.single_submission, name='submission_single_query'),
         path('submission_testcases', submission.SubmissionTestCaseQuery.as_view(), name='submission_testcases_query'),
         path('status-table', status.status_table, name='status_table'),

@@ -415,6 +415,12 @@ class SubmissionsListBase(DiggPaginatorMixin, TitleMixin, ListView):
     def contest(self):
         return self.request.profile.current_contest.contest
 
+    def contest_submissions_visible_for_rejudge(self):
+        return (
+            self.contest.can_see_full_submission_list(self.request.user) and
+            not self.contest.should_hide_result(self.request.user, self.request.participation)
+        )
+
     def _get_queryset(self):
         queryset = Submission.objects.all()
         use_straight_join(queryset)
@@ -700,6 +706,16 @@ class ProblemSubmissionsBase(SubmissionsListBase):
 
 
 class ProblemSubmissions(InfinitePaginationMixin, ProblemSubmissionsBase):
+    allow_bulk_rejudge = False
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if (self.allow_bulk_rejudge and self.problem.is_rejudgeable_by(self.request.user) and
+                (not self.is_contest_scoped or self.contest_submissions_visible_for_rejudge())):
+            context['bulk_rejudge'] = True
+            context['rejudge_limit'] = settings.DMOJ_SUBMISSIONS_REJUDGE_LIMIT
+        return context
+
     def get_my_submissions_page(self):
         if self.request.user.is_authenticated:
             if hasattr(self, 'contest'):
@@ -790,6 +806,7 @@ def single_submission(request):
         'problem_name': show_problem and submission.problem.translated_name(request.LANGUAGE_CODE),
         'profile_id': request.profile.id if authenticated else 0,
         'result_hidden': result_hidden,
+        'bulk_rejudge': request.user.has_perms(('judge.rejudge_submission', 'judge.edit_own_problem')),
     })
 
 
@@ -808,6 +825,10 @@ class AllSubmissions(InfinitePaginationMixin, SubmissionsListBase):
         context = super(AllSubmissions, self).get_context_data(**kwargs)
         context['dynamic_update'] = context['page_obj'].number == 1
         context['stats_update_interval'] = self.stats_update_interval
+        context['bulk_rejudge'] = not self.is_contest_scoped and self.request.user.has_perms(
+            ('judge.rejudge_submission', 'judge.edit_own_problem'),
+        )
+        context['rejudge_limit'] = settings.DMOJ_SUBMISSIONS_REJUDGE_LIMIT
         return context
 
     def _get_result_data(self, queryset=None):
@@ -864,6 +885,16 @@ class ForceContestMixin(object):
 class AllContestSubmissions(ForceContestMixin, AllSubmissions):
     def is_in_low_power_mode(self):
         return False
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        context['bulk_rejudge'] = (
+            user.has_perm('judge.rejudge_submission') and
+            self.contest_submissions_visible_for_rejudge() and
+            self.contest.problems.filter(pk__in=Problem.get_editable_problems(user)).exists()
+        )
+        return context
 
     def get_content_title(self):
         return format_html(_('All submissions in <a href="{1}">{0}</a>'),

@@ -19,7 +19,8 @@ def apply_submission_filter(queryset, id_range, languages, results):
     if results:
         queryset = queryset.filter(result__in=results)
     queryset = queryset.exclude(locked_after__lt=timezone.now()) \
-                       .exclude(language__is_disabled=True) \
+                       .filter(language__is_disabled=False, source__isnull=False,
+                               problem__archived_at__isnull=True, problem__deleted_at__isnull=True) \
                        .exclude(status__in=Submission.IN_PROGRESS_GRADING_STATUS)
     return queryset
 
@@ -32,11 +33,11 @@ def rejudge_problem_filter(self, problem_id, id_range=None, languages=None, resu
 
     rejudged = 0
     with Progress(self, queryset.count()) as p:
-        for submission in queryset.iterator():
-            submission.judge(rejudge=True, batch_rejudge=True, rejudge_user=user)
-            rejudged += 1
-            if rejudged % 10 == 0:
-                p.done = rejudged
+        for index, submission in enumerate(queryset.select_related('problem', 'language').iterator(), 1):
+            if submission.judge(rejudge=True, batch_rejudge=True, rejudge_user=user, skip_in_progress=True):
+                rejudged += 1
+            if index % 10 == 0:
+                p.done = index
     return rejudged
 
 
