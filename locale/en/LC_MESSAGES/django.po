@@ -5896,6 +5896,21 @@ msgstr ""
 msgid "You have sent too many password reset requests. Please try again later."
 msgstr ""
 
+#: judge/views/widgets.py:55
+msgid "Invalid submission ID."
+msgstr ""
+
+#: judge/views/widgets.py:58
+msgid "The selection is too large."
+msgstr ""
+
+#: judge/views/widgets.py:71
+#, python-format
+msgid "%d submission was scheduled for rejudging."
+msgid_plural "%d submissions were scheduled for rejudging."
+msgstr[0] ""
+msgstr[1] ""
+
 #: judge/views/widgets.py:92
 msgid "You do not have permission to upload images"
 msgstr ""
@@ -9514,8 +9529,44 @@ msgstr ""
 msgid "Total:"
 msgstr ""
 
+#: templates/submission/list.html:397
+msgid "Select all"
+msgstr ""
+
+#: templates/submission/list.html:398
+msgid "Deselect all"
+msgstr ""
+
 #: templates/submission/list.html:385
 msgid "You were disconnected. Refresh to show latest updates."
+msgstr ""
+
+#: templates/submission/rejudge-panel.html:6
+#, python-brace-format
+msgid "Rejudge {count} selected submissions?"
+msgstr ""
+
+#: templates/submission/rejudge-panel.html:7
+#, python-brace-format
+msgid "The selection is too large. Select at most {limit} submissions."
+msgstr ""
+
+#: templates/submission/rejudge-panel.html:8
+msgid "Could not rejudge the selected submissions."
+msgstr ""
+
+#: templates/submission/rejudge-panel.html:9
+#, python-brace-format
+msgid "{count} selected submissions were skipped."
+msgstr ""
+
+#: templates/submission/rejudge-panel.html:10
+#: templates/submission/rejudge-panel.html:14
+msgid "Action"
+msgstr ""
+
+#: templates/submission/rejudge-panel.html:21
+msgid "selected"
 msgstr ""
 
 #: templates/submission/row.html:33 templates/submission/row.html:104

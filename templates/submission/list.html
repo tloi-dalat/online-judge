@@ -1,5 +1,8 @@
 {% extends "common-content.html" %}
 {% block js_media %}
+    {% if bulk_rejudge %}
+        <script src="{{ static('submission-rejudge.js') }}" defer></script>
+    {% endif %}
     <script type="text/javascript">
         {% if dynamic_update and EVENT_LAST_MSG %}
             {% if dynamic_contest_id %}
@@ -274,6 +277,9 @@
 {% endblock %}
 
 {% block media %}
+    {% if bulk_rejudge %}
+        <link rel="stylesheet" href="{{ static('submission-rejudge.css') }}">
+    {% endif %}
     {% if perms.judge.change_submission and perms.judge.rejudge_submission %}
         <style>
             td.sub-prop, col.sub-prop {
@@ -308,14 +314,18 @@
 {% endblock %}
 
 {% block body %}
-    {% if page_obj.has_other_pages() %}
+    {% if page_obj.has_other_pages() and not bulk_rejudge %}
         <div class="top-pagination-bar">{% include "list-pages.html" %}</div>
     {% endif %}
 
     <div id="common-content">
-        {% if not hide_sidebar %}
+        {% if not hide_sidebar or bulk_rejudge %}
         <div id="content-right" class="submission">
             <div class="info-float">
+                {% if bulk_rejudge %}
+                    {% include "submission/rejudge-panel.html" %}
+                {% endif %}
+                {% if not hide_sidebar %}
                 <div class="sidebox">
                     <h3>{{ _('Filter submissions') }} <i class="fa fa-search"></i></h3>
                     <div class="sidebox-content">
@@ -376,11 +386,21 @@
                         </div>
                     </div>
                 </div>
+                {% endif %}
             </div>
         </div>
         {% endif %}
 
         <div id="content-left" class="submission">
+            {% if bulk_rejudge %}
+                <div class="top-pagination-bar submission-rejudge-toolbar">
+                    {% if page_obj.has_other_pages() %}{% include "list-pages.html" %}{% endif %}
+                    <div class="submission-rejudge-selection-buttons">
+                        <button type="button" class="button" id="submission-rejudge-select">{{ _('Select all') }}</button>
+                        <button type="button" class="button" id="submission-rejudge-clear">{{ _('Deselect all') }}</button>
+                    </div>
+                </div>
+            {% endif %}
             <div class="ws-closed">
                 <a href="javascript:void(0)">{{ _('You were disconnected. Refresh to show latest updates.') }}</a>
             </div>

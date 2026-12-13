@@ -73,7 +73,7 @@ class BaseRejudgeSubmissionsView(PermissionRequiredMixin, ManageProblemSubmissio
             try:
                 start = int(self.request.POST.get('start'))
                 end = int(self.request.POST.get('end'))
-            except (KeyError, ValueError):
+            except (TypeError, ValueError):
                 return HttpResponseBadRequest()
             id_range = (start, end)
         else:

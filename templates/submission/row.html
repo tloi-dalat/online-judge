@@ -1,7 +1,7 @@
 {% set can_view, can_edit = submission_layout(submission, profile_id, request.user, completed_problem_ids, editable_problem_ids, tester_problem_ids) %}
 {% set _result_hidden = result_hidden if result_hidden is defined else submission_result_hidden(submission, request.user) %}
 {% if _result_hidden %}
-<div class="sub-result">
+<div class="sub-result"{% if bulk_rejudge and can_edit and not submission.is_locked %} data-rejudge-pending="{{ 0 if submission.is_graded else 1 }}"{% endif %}>
     <div class="score">---</div>
     <div class="state">
         <span class="status">HD</span> |
@@ -49,7 +49,7 @@
     <div class="memory">---</div>
 </div>
 {% else %}
-<div class="sub-result {{ submission.result_class }}">
+<div class="sub-result {{ submission.result_class }}"{% if bulk_rejudge and can_edit and not submission.is_locked %} data-rejudge-pending="{{ 0 if submission.is_graded else 1 }}"{% endif %}>
     <div class="score">
         {%- if submission.is_graded -%}
             {%- if submission.status in ('IE', 'CE', 'AB') -%}

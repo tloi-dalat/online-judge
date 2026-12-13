@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dmoj\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 15:10+0000\n"
+"POT-Creation-Date: 2026-12-11 14:29+0000\n"
 "PO-Revision-Date: 2020-08-23 18:59\n"
 "Last-Translator: \n"
 "Language-Team: Vietnamese\n"
@@ -143,6 +143,7 @@ msgstr "Danh sách bài"
 #: judge/admin/contest.py:80 judge/admin/submission.py:260
 #: templates/admin/judge/submission/change_form.html:14
 #: templates/admin/judge/submission/change_form.html:17
+#: templates/submission/rejudge-panel.html:16
 #: templates/submission/source.html:76 templates/submission/status.html:93
 msgid "Rejudge"
 msgstr "Chấm lại"
@@ -386,7 +387,7 @@ msgstr "Giới hạn"
 
 #: judge/admin/problem.py:151 templates/problem/editor.html:245
 #: templates/problem/submission-diff.html:114
-#: templates/submission/list.html:337
+#: templates/submission/list.html:346
 msgid "Language"
 msgstr "Ngôn ngữ"
 
@@ -1269,62 +1270,62 @@ msgstr "{time}"
 msgid "on {time}"
 msgstr "vào lúc {time}"
 
-#: judge/jinja2/filesize.py:33
+#: judge/jinja2/filesize.py:35
 #, python-format
 msgid "%s B"
 msgstr "%s B"
 
-#: judge/jinja2/filesize.py:33
+#: judge/jinja2/filesize.py:35
 #, python-format
 msgid "%s KB"
 msgstr "%s KB"
 
-#: judge/jinja2/filesize.py:33
+#: judge/jinja2/filesize.py:35
 #, python-format
 msgid "%s MB"
 msgstr "%s MB"
 
-#: judge/jinja2/filesize.py:33
+#: judge/jinja2/filesize.py:35
 #, python-format
 msgid "%s GB"
 msgstr "%s GB"
 
-#: judge/jinja2/filesize.py:33
+#: judge/jinja2/filesize.py:35
 #, python-format
 msgid "%s TB"
 msgstr "%s TB"
 
-#: judge/jinja2/filesize.py:33
+#: judge/jinja2/filesize.py:35
 #, python-format
 msgid "%s PB"
 msgstr "%s PB"
 
-#: judge/jinja2/filesize.py:40
+#: judge/jinja2/filesize.py:42
 #, python-format
 msgid "%sB"
 msgstr "%sB"
 
-#: judge/jinja2/filesize.py:40
+#: judge/jinja2/filesize.py:42
 #, python-format
 msgid "%sK"
 msgstr "%sK"
 
-#: judge/jinja2/filesize.py:40
+#: judge/jinja2/filesize.py:42
 #, python-format
 msgid "%sM"
 msgstr "%sM"
 
-#: judge/jinja2/filesize.py:40
+#: judge/jinja2/filesize.py:42
 #, python-format
 msgid "%sG"
 msgstr "%sG"
 
-#: judge/jinja2/filesize.py:40
+#: judge/jinja2/filesize.py:42
 #, python-format
 msgid "%sT"
 msgstr "%sT"
 
-#: judge/jinja2/filesize.py:40
+#: judge/jinja2/filesize.py:42
 #, python-format
 msgid "%sP"
 msgstr "%sP"
@@ -4090,11 +4091,11 @@ msgid "None of the package statements map to the main site language (%s)."
 msgstr ""
 "Không có đề bài nào trong gói tương ứng với ngôn ngữ chính của trang (%s)."
 
-#: judge/tasks/submission.py:48
+#: judge/tasks/submission.py:49
 msgid "Modifying submissions"
 msgstr "Chỉnh sửa bài nộp"
 
-#: judge/tasks/submission.py:61
+#: judge/tasks/submission.py:62
 msgid "Recalculating user points"
 msgstr "Đang tính lại điểm người dùng"
 
@@ -5821,32 +5822,32 @@ msgstr "Danh sách bài nộp của tôi cho %(problem)s"
 msgid "%(user)s's submissions for %(problem)s"
 msgstr "Danh sách bài nộp của %(user)s cho %(problem)s"
 
-#: judge/views/submission.py:869
+#: judge/views/submission.py:874
 #, python-brace-format
 msgid "All submissions in <a href=\"{1}\">{0}</a>"
 msgstr "Danh sách các bài nộp trong <a href=\"{1}\">{0}</a>"
 
-#: judge/views/submission.py:884 judge/views/submission.py:902
+#: judge/views/submission.py:889 judge/views/submission.py:907
 #, python-format
 msgid "My submissions in %(contest)s"
 msgstr "Danh sách bài nộp của tôi trong %(contest)s"
 
-#: judge/views/submission.py:885 judge/views/submission.py:906
+#: judge/views/submission.py:890 judge/views/submission.py:911
 #, python-format
 msgid "%(user)s's submissions in %(contest)s"
 msgstr "Danh sách bài nộp của %(user)s trong %(contest)s"
 
-#: judge/views/submission.py:917 judge/views/submission.py:935
+#: judge/views/submission.py:922 judge/views/submission.py:940
 #, python-brace-format
 msgid "{user}'s submissions for {problem} in {contest}"
 msgstr "Danh sách bài nộp của {user} cho {problem} trong {contest}"
 
-#: judge/views/submission.py:922
+#: judge/views/submission.py:927
 #, python-brace-format
 msgid "{user}'s submissions for problem {number} in {contest}"
 msgstr "Danh sách bài nộp của {user} cho bài {number} trong {contest}"
 
-#: judge/views/submission.py:943
+#: judge/views/submission.py:948
 #, python-brace-format
 msgid "{user}'s submissions for problem {label} in {contest}"
 msgstr "Danh sách bài nộp của {user} cho bài {label} trong {contest}"
@@ -6044,7 +6045,22 @@ msgstr "Đặt lại mật khẩu"
 msgid "You have sent too many password reset requests. Please try again later."
 msgstr "Bạn đã gửi quá nhiều yêu cầu đặt lại mật khẩu. Vui lòng thử lại sau."
 
-#: judge/views/widgets.py:92
+#: judge/views/widgets.py:55
+msgid "Invalid submission ID."
+msgstr "ID bài nộp không hợp lệ."
+
+#: judge/views/widgets.py:58
+msgid "The selection is too large."
+msgstr "Bạn đã chọn quá nhiều bài nộp."
+
+#: judge/views/widgets.py:71
+#, python-format
+msgid "%d submission was scheduled for rejudging."
+msgid_plural "%d submissions were scheduled for rejudging."
+msgstr[0] "%d bài nộp đã được lên lịch để chấm lại."
+msgstr[1] "%d bài nộp đã được lên lịch để chấm lại."
+
+#: judge/views/widgets.py:123
 msgid "You do not have permission to upload images"
 msgstr "Bạn không có quyền tải ảnh lên."
 
@@ -6881,7 +6897,7 @@ msgstr "Lịch"
 msgid "Info"
 msgstr "Thông tin"
 
-#: templates/contest/contest-tabs.html:6 templates/submission/list.html:368
+#: templates/contest/contest-tabs.html:6 templates/submission/list.html:377
 #: templates/user/user-tabs.html:8
 msgid "Statistics"
 msgstr "Thống kê"
@@ -7376,7 +7392,8 @@ msgid "Search contest..."
 msgstr "Tìm kỳ thi..."
 
 #: templates/contest/list.html:392 templates/problem/search-form.html:80
-#: templates/submission/list.html:363 templates/ticket/list.html:187
+#: templates/submission/list.html:372
+#: templates/submission/rejudge-panel.html:20 templates/ticket/list.html:187
 msgid "Go"
 msgstr "Tìm"
 
@@ -7918,8 +7935,8 @@ msgstr ""
 "phải làm theo để cập nhật đăng ký của bạn."
 
 #: templates/notification/list.html:54 templates/problem/search-form.html:38
-#: templates/problem/search-form.html:40 templates/submission/list.html:327
-#: templates/submission/list.html:340 templates/submission/list.html:353
+#: templates/problem/search-form.html:40 templates/submission/list.html:336
+#: templates/submission/list.html:349 templates/submission/list.html:362
 #: templates/submission/submission-list-tabs.html:4
 msgid "All"
 msgstr "Tất cả"
@@ -9769,40 +9786,76 @@ msgstr "Một lỗi hệ thống vừa xảy ra trong quá trình chấm bài."
 msgid "Error information"
 msgstr "Thông tin về lỗi"
 
-#: templates/submission/list.html:34 templates/submission/status.html:84
+#: templates/submission/list.html:37 templates/submission/status.html:84
 msgid "Are you sure you want to rejudge?"
 msgstr "Bạn có chắc bạn muốn chấm lại?"
 
-#: templates/submission/list.html:74
+#: templates/submission/list.html:77
 msgid "Filter by status..."
 msgstr "Lọc theo trạng thái..."
 
-#: templates/submission/list.html:82
+#: templates/submission/list.html:85
 msgid "Filter by language..."
 msgstr "Lọc theo ngôn ngữ..."
 
-#: templates/submission/list.html:320
+#: templates/submission/list.html:329
 msgid "Filter submissions"
 msgstr "Lọc các bài nộp"
 
-#: templates/submission/list.html:324 templates/urlshortener/detail.html:75
+#: templates/submission/list.html:333 templates/urlshortener/detail.html:75
 #: templates/urlshortener/list.html:38
 msgid "Status"
 msgstr "Trạng thái"
 
-#: templates/submission/list.html:351
+#: templates/submission/list.html:360
 msgid "Organization"
 msgstr "Tổ chức"
 
-#: templates/submission/list.html:374
+#: templates/submission/list.html:383
 msgid "Total:"
 msgstr "Tổng:"
 
-#: templates/submission/list.html:385
+#: templates/submission/list.html:397
+msgid "Select all"
+msgstr "Chọn tất cả"
+
+#: templates/submission/list.html:398
+msgid "Deselect all"
+msgstr "Bỏ chọn tất cả"
+
+#: templates/submission/list.html:403
 msgid "You were disconnected. Refresh to show latest updates."
 msgstr ""
 "Bạn đã bị ngắt kết nối. Tải lại trang để hiển thị thông tin cập nhật mới "
 "nhất."
+
+#: templates/submission/rejudge-panel.html:6
+#, python-brace-format
+msgid "Rejudge {count} selected submissions?"
+msgstr "Chấm lại {count} bài nộp đã chọn?"
+
+#: templates/submission/rejudge-panel.html:7
+#, python-brace-format
+msgid "The selection is too large. Select at most {limit} submissions."
+msgstr "Bạn đã chọn quá nhiều bài nộp. Chỉ được chọn tối đa {limit} bài nộp."
+
+#: templates/submission/rejudge-panel.html:8
+msgid "Could not rejudge the selected submissions."
+msgstr "Không thể chấm lại các bài nộp đã chọn."
+
+#: templates/submission/rejudge-panel.html:9
+#, python-brace-format
+msgid "{count} selected submissions were skipped."
+msgstr "{count} bài nộp đã chọn đã bị bỏ qua."
+
+#: templates/submission/rejudge-panel.html:10
+#: templates/submission/rejudge-panel.html:14
+msgid "Action"
+msgstr "Hành động"
+
+#: templates/submission/rejudge-panel.html:21
+msgid "selected"
+msgstr "đã chọn"
 
 #: templates/submission/row.html:33 templates/submission/row.html:104
 msgid "view"

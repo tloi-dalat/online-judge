@@ -1,0 +1,27 @@
+<div id="submission-rejudge-panel" class="sidebox"
+     data-url="{{ url('submission_bulk_rejudge') }}" data-row-url="{{ url('submission_single_query') }}"
+     data-user="{{ request.user.pk }}" data-limit="{{ rejudge_limit }}"
+     data-show-problem="{{ 1 if show_problem else 0 }}"
+     data-theme="{{ DMOJ_SELECT2_THEME }}"
+     data-confirm="{{ _('Rejudge {count} selected submissions?') }}"
+     data-too-large="{{ _('The selection is too large. Select at most {limit} submissions.') }}"
+     data-error="{{ _('Could not rejudge the selected submissions.') }}"
+     data-skipped="{{ _('{count} selected submissions were skipped.') }}"
+     >
+
+    <h3>{{ _('Action') }}</h3>
+    <div class="sidebox-content" >
+        {% csrf_token %}
+        <div class="filter-form-group">
+            <label for="submission-rejudge-action"><i>{{ _('Action') }}</i></label>
+            <select id="submission-rejudge-action">
+                <option value="rejudge">{{ _('Rejudge') }}</option>
+            </select>
+        </div>
+        <div class="form-submit-group" style="">
+            <span role="status"><span id="submission-rejudge-count">0</span> {{ _('selected') }}</span>
+            <button type="button" class="button" id="submission-rejudge-go" disabled>{{ _('Go') }}</button>
+        </div>
+        <div id="submission-rejudge-message" role="status"></div>
+    </div>
+</div>
