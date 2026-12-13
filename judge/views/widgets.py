@@ -50,10 +50,11 @@ def bulk_rejudge_submissions(request):
         return HttpResponseForbidden()
 
     ids = set(request.POST.getlist('ids'))
-    if any(not id.isascii() or not id.isdecimal() or len(id) > 19 or
-           not 0 < int(id) < 2**63 for id in ids):
+
+    try:
+        ids = set(map(int, ids))
+    except ValueError:
         return JsonResponse({'error': _('Invalid submission ID.')}, status=400)
-    ids = set(map(int, ids))
     if len(ids) > settings.DMOJ_SUBMISSIONS_REJUDGE_LIMIT:
         return JsonResponse({'error': _('The selection is too large.')}, status=400)
 
