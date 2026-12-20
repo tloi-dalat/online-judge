@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 09:13+0000\n"
+"POT-Creation-Date: 2026-12-20 19:09+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5644,61 +5644,61 @@ msgstr ""
 msgid "Comparing submission %(first)s with %(second)s"
 msgstr ""
 
-#: judge/views/submission.py:379 judge/views/submission.py:380
+#: judge/views/submission.py:380 judge/views/submission.py:381
 #: templates/problem/problem.html:238 templates/problem/problem.html:249
 msgid "All submissions"
 msgstr ""
 
-#: judge/views/submission.py:609 judge/views/submission.py:614
+#: judge/views/submission.py:610 judge/views/submission.py:615
 msgid "All my submissions"
 msgstr ""
 
-#: judge/views/submission.py:610 judge/views/submission.py:615
+#: judge/views/submission.py:611 judge/views/submission.py:616
 #, python-format
 msgid "All submissions by %s"
 msgstr ""
 
-#: judge/views/submission.py:651 judge/views/submission.py:654
+#: judge/views/submission.py:652 judge/views/submission.py:655
 #, python-format
 msgid "All submissions for %s"
 msgstr ""
 
-#: judge/views/submission.py:727 judge/views/submission.py:734
+#: judge/views/submission.py:728 judge/views/submission.py:735
 #, python-format
 msgid "My submissions for %(problem)s"
 msgstr ""
 
-#: judge/views/submission.py:728 judge/views/submission.py:738
+#: judge/views/submission.py:729 judge/views/submission.py:739
 #, python-format
 msgid "%(user)s's submissions for %(problem)s"
 msgstr ""
 
-#: judge/views/submission.py:869
+#: judge/views/submission.py:870
 #, python-brace-format
 msgid "All submissions in <a href=\"{1}\">{0}</a>"
 msgstr ""
 
-#: judge/views/submission.py:884 judge/views/submission.py:902
+#: judge/views/submission.py:885 judge/views/submission.py:903
 #, python-format
 msgid "My submissions in %(contest)s"
 msgstr ""
 
-#: judge/views/submission.py:885 judge/views/submission.py:906
+#: judge/views/submission.py:886 judge/views/submission.py:907
 #, python-format
 msgid "%(user)s's submissions in %(contest)s"
 msgstr ""
 
-#: judge/views/submission.py:917 judge/views/submission.py:935
+#: judge/views/submission.py:918 judge/views/submission.py:936
 #, python-brace-format
 msgid "{user}'s submissions for {problem} in {contest}"
 msgstr ""
 
-#: judge/views/submission.py:922
+#: judge/views/submission.py:923
 #, python-brace-format
 msgid "{user}'s submissions for problem {number} in {contest}"
 msgstr ""
 
-#: judge/views/submission.py:943
+#: judge/views/submission.py:944
 #, python-brace-format
 msgid "{user}'s submissions for problem {label} in {contest}"
 msgstr ""
