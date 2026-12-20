@@ -369,11 +369,6 @@ class PolygonImporter:
             with open(self.meta['custom_grader'], 'wb') as f:
                 f.write(self.package.read(path))
 
-            self.log('NOTE: checker is ignored when using interactive grader.')
-            self.log('If you use custom checker, please merge it with the interactor.')
-            self.meta['checker'] = 'standard'
-            return
-
         # Parse checker
         checker = self.root.find('.//checker')
         if checker is None:
@@ -387,8 +382,11 @@ class PolygonImporter:
             self.meta['checker'] = 'bridged'
         else:
             if checker_name in ['std::hcmp.cpp', 'std::ncmp.cpp', 'std::wcmp.cpp']:
-                self.meta['checker'] = 'standard'
-                self.log('Use standard checker.')
+                if self.meta['grader'] == 'interactive':
+                    self.meta['checker'] = 'bridged'
+                else:
+                    self.meta['checker'] = 'standard'
+                    self.log('Use standard checker.')
             elif checker_name in ['std::rcmp4.cpp', 'std::rcmp6.cpp', 'std::rcmp9.cpp']:
                 self.meta['checker'] = 'floats'
                 self.meta['checker_args'] = {'precision': int(checker_name[9])}
@@ -702,11 +700,12 @@ class PolygonImporter:
                 description += pandoc_tex_to_markdown(problem_properties['scoring'])
 
             # Sample tests
+            strip = str.rstrip if self.meta['grader'] == 'interactive' else str.strip
             for i, sample in enumerate(problem_properties['sampleTests'], start=1):
                 description += f'\n## Sample Input {i}\n\n'
-                description += '```\n' + sample['input'].strip() + '\n```\n'
+                description += '```\n' + strip(sample['input']) + '\n```\n'
                 description += f'\n## Sample Output {i}\n\n'
-                description += '```\n' + sample['output'].strip() + '\n```\n'
+                description += '```\n' + strip(sample['output']) + '\n```\n'
 
             # Notes
             if problem_properties['notes'] != '':
@@ -892,6 +891,7 @@ class PolygonImporter:
                 'zipfile': File(f),
                 'grader': self.meta['grader'],
                 'checker': self.meta['checker'],
+                'checker_args': json.dumps(self.meta['checker_args']) if 'checker_args' in self.meta else '',
                 'grader_args': json.dumps(self.meta['grader_args']),
             })
             problem_data.save()
@@ -900,10 +900,6 @@ class PolygonImporter:
             with open(self.meta['custom_checker'], 'rb') as f:
                 problem_data.custom_checker = File(f)
                 problem_data.save()
-
-        if 'checker_args' in self.meta:
-            problem_data.checker_args = json.dumps(self.meta['checker_args'])
-            problem_data.save()
 
         if 'custom_grader' in self.meta:
             with open(self.meta['custom_grader'], 'rb') as f:
