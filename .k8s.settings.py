@@ -111,7 +111,7 @@ CELERY_TIMEZONE = 'Asia/Ho_Chi_Minh'
 ########## Internationalization #############
 #############################################
 
-LANGUAGE_CODE = 'vi'
+LANGUAGE_CODE = _env('LANGUAGE_CODE', 'vi')
 DEFAULT_USER_TIME_ZONE = 'Asia/Ho_Chi_Minh'
 USE_I18N = True
 USE_TZ = True
@@ -125,7 +125,8 @@ STATIC_ROOT = _env('STATIC_ROOT', os.path.join(BASE_DIR, 'static'))
 STATIC_URL = '/static/'
 STORAGES = {
     'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
-    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.ManifestStaticFilesStorage'},
+    'staticfiles': {'BACKEND': _env('STATICFILES_BACKEND',
+                                    'django.contrib.staticfiles.storage.ManifestStaticFilesStorage')},
 }
 
 # Files served at the site root (robots.txt, favicon.ico, ...).
@@ -183,6 +184,7 @@ BRIDGED_DJANGO_ADDRESS = [_address(a) for a in _env('BRIDGED_DJANGO_ADDRESS', ['
 BRIDGED_DJANGO_CONNECT = _address(_env('BRIDGED_DJANGO_CONNECT', 'bridge:9998'))
 
 ## DMOJ features.
+VNOJ_ENABLE_SYNC_API = _env('VNOJ_ENABLE_SYNC_API', False, cast=bool)
 ENABLE_FTS = _env('ENABLE_FTS', False, cast=bool)
 BAD_MAIL_PROVIDERS = set()
 

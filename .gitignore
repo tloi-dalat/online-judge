@@ -50,3 +50,7 @@ resources/theme-toggle.css
 Claude outputs/
 .review/
 .venv/
+
+.env
+/media/
+/problem_data/

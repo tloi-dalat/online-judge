@@ -26,15 +26,14 @@ jobs:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
-    uses: tloi-dalat/reusable-workflow/.github/workflows/django-test-check.yaml@main
+    uses: tloi-dalat/reusable-workflow/.github/workflows/python-test-check.yaml@main
     with:
       python-version: '3.14'
-      requirements: requirements.txt
-      settings-file: .ci.settings.py
-      settings-target: dmoj/local_settings.py
-      mysql-image: mariadb:10.11
-      setup: python manage.py compilejsi18n
-      labels: judge urlshortener
+      requirements: requirements.txt requirements.k8s.txt
+      setup: |
+        cp .k8s.settings.py dmoj/local_settings.py
+        python manage.py compilejsi18n
+      command: python manage.py test --noinput judge urlshortener
 
   node:
     name: check-node
