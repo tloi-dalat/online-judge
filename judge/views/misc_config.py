@@ -8,11 +8,12 @@ from django.views.generic import FormView
 from judge.models import MiscConfig
 from judge.utils.views import TitleMixin
 from judge.views.widgets import static_uploader
+from judge.widgets import Select2Widget
 
 _TEXT_KEYS = [
     'meta_keywords', 'meta_description', 'analytics', 'top_notification',
     'announcement', 'footer', 'home_page_top', 'discord_invite_link',
-    'discord_invite_shieldio', 'facebook_link', 'github_link', 'description_example',
+    'discord_invite_shieldio', 'facebook_link', 'github_link', 'description_example', 'site_effect',
 ]
 
 
@@ -92,6 +93,13 @@ class MiscConfigForm(forms.Form):
         label=_('Description example'),
         widget=forms.Textarea,
         help_text=_('Example problem description pre-filled when creating new problems.'),
+    )
+    site_effect = forms.ChoiceField(
+        required=False,
+        label=_('Site effect'),
+        choices=[('', _('None')), ('snow', _('Snow'))],
+        widget=Select2Widget(attrs={'style': 'width:200px'}),
+        help_text=_('Decorative animation shown on every page.'),
     )
 
 

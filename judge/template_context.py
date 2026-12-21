@@ -126,6 +126,14 @@ def site_theme(request):
     }
 
 
+def site_effect(request):
+    if hasattr(request.user, 'profile'):
+        enabled = request.profile.site_effect
+    else:
+        enabled = request.COOKIES.get(settings.SITE_EFFECT_COOKIE_NAME) != 'off'
+    return {'SITE_EFFECT_ENABLED': enabled}
+
+
 def graph_config(request):
     return {
         'GRAPH_CONFIG': {

@@ -342,6 +342,8 @@ DMOJ_SELECT2_THEME = 'dmoj'
 # Cookie used to remember the site theme of anonymous (logged-out) users.
 SITE_THEME_COOKIE_NAME = 'site_theme'
 SITE_THEME_COOKIE_AGE = 60 * 60 * 24 * 365  # 1 year
+SITE_EFFECT_COOKIE_NAME = 'site_effect'
+SITE_EFFECT_COOKIE_AGE = 60 * 60 * 24 * 365
 
 MARKDOWN_STYLES = {}
 MARKDOWN_DEFAULT_STYLE = {}
@@ -571,6 +573,7 @@ TEMPLATES = [
                 'judge.template_context.site',
                 'judge.template_context.site_name',
                 'judge.template_context.site_theme',
+                'judge.template_context.site_effect',
                 'judge.template_context.misc_config',
                 'judge.template_context.math_setting',
                 'judge.template_context.graph_config',
