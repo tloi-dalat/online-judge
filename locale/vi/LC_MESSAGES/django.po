@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dmoj\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 15:10+0000\n"
+"POT-Creation-Date: 2026-12-20 19:09+0000\n"
 "PO-Revision-Date: 2020-08-23 18:59\n"
 "Last-Translator: \n"
 "Language-Team: Vietnamese\n"
@@ -18,27 +18,27 @@ msgstr ""
 "X-Crowdin-Project: dmoj\n"
 "X-Crowdin-Project-ID: 142963\n"
 
-#: dmoj/settings.py:102
+#: dmoj/settings.py:103
 msgid "Normal User"
 msgstr "Người dùng thông thường"
 
-#: dmoj/settings.py:103
+#: dmoj/settings.py:104
 msgid "Problem Setter"
 msgstr "Người ra đề"
 
-#: dmoj/settings.py:104
+#: dmoj/settings.py:105
 msgid "TLOI Team"
 msgstr "TLOI Team"
 
-#: dmoj/settings.py:105
+#: dmoj/settings.py:106
 msgid "Staff"
 msgstr "Nhân viên"
 
-#: dmoj/settings.py:106
+#: dmoj/settings.py:107
 msgid "Banned User"
 msgstr "Người dùng bị cấm"
 
-#: dmoj/settings.py:107 templates/base.html:363
+#: dmoj/settings.py:108 templates/base.html:363
 #: templates/comments/list.html:102 templates/contest/contest-list-tabs.html:34
 #: templates/problem/problem-list-tabs.html:9
 #: templates/submission/info-base.html:15
@@ -47,15 +47,15 @@ msgstr "Người dùng bị cấm"
 msgid "Admin"
 msgstr "Quản trị"
 
-#: dmoj/settings.py:108
+#: dmoj/settings.py:109
 msgid "Teacher"
 msgstr "Giáo viên"
 
-#: dmoj/settings.py:616
+#: dmoj/settings.py:620
 msgid "English"
 msgstr "Tiếng Anh"
 
-#: dmoj/settings.py:617
+#: dmoj/settings.py:621
 msgid "Vietnamese"
 msgstr "Tiếng Việt"
 
@@ -5792,61 +5792,61 @@ msgstr "Bài nộp %(problem)s của %(user)s"
 msgid "Comparing submission %(first)s with %(second)s"
 msgstr "So sánh bài nộp %(first)s và %(second)s"
 
-#: judge/views/submission.py:379 judge/views/submission.py:380
+#: judge/views/submission.py:380 judge/views/submission.py:381
 #: templates/problem/problem.html:238 templates/problem/problem.html:249
 msgid "All submissions"
 msgstr "Danh sách bài nộp"
 
-#: judge/views/submission.py:609 judge/views/submission.py:614
+#: judge/views/submission.py:610 judge/views/submission.py:615
 msgid "All my submissions"
 msgstr "Danh sách bài nộp của tôi"
 
-#: judge/views/submission.py:610 judge/views/submission.py:615
+#: judge/views/submission.py:611 judge/views/submission.py:616
 #, python-format
 msgid "All submissions by %s"
 msgstr "Danh sách bài nộp bởi %s"
 
-#: judge/views/submission.py:651 judge/views/submission.py:654
+#: judge/views/submission.py:652 judge/views/submission.py:655
 #, python-format
 msgid "All submissions for %s"
 msgstr "Danh sách bài nộp cho %s"
 
-#: judge/views/submission.py:727 judge/views/submission.py:734
+#: judge/views/submission.py:728 judge/views/submission.py:735
 #, python-format
 msgid "My submissions for %(problem)s"
 msgstr "Danh sách bài nộp của tôi cho %(problem)s"
 
-#: judge/views/submission.py:728 judge/views/submission.py:738
+#: judge/views/submission.py:729 judge/views/submission.py:739
 #, python-format
 msgid "%(user)s's submissions for %(problem)s"
 msgstr "Danh sách bài nộp của %(user)s cho %(problem)s"
 
-#: judge/views/submission.py:869
+#: judge/views/submission.py:870
 #, python-brace-format
 msgid "All submissions in <a href=\"{1}\">{0}</a>"
 msgstr "Danh sách các bài nộp trong <a href=\"{1}\">{0}</a>"
 
-#: judge/views/submission.py:884 judge/views/submission.py:902
+#: judge/views/submission.py:885 judge/views/submission.py:903
 #, python-format
 msgid "My submissions in %(contest)s"
 msgstr "Danh sách bài nộp của tôi trong %(contest)s"
 
-#: judge/views/submission.py:885 judge/views/submission.py:906
+#: judge/views/submission.py:886 judge/views/submission.py:907
 #, python-format
 msgid "%(user)s's submissions in %(contest)s"
 msgstr "Danh sách bài nộp của %(user)s trong %(contest)s"
 
-#: judge/views/submission.py:917 judge/views/submission.py:935
+#: judge/views/submission.py:918 judge/views/submission.py:936
 #, python-brace-format
 msgid "{user}'s submissions for {problem} in {contest}"
 msgstr "Danh sách bài nộp của {user} cho {problem} trong {contest}"
 
-#: judge/views/submission.py:922
+#: judge/views/submission.py:923
 #, python-brace-format
 msgid "{user}'s submissions for problem {number} in {contest}"
 msgstr "Danh sách bài nộp của {user} cho bài {number} trong {contest}"
 
-#: judge/views/submission.py:943
+#: judge/views/submission.py:944
 #, python-brace-format
 msgid "{user}'s submissions for problem {label} in {contest}"
 msgstr "Danh sách bài nộp của {user} cho bài {label} trong {contest}"
@@ -9919,38 +9919,38 @@ msgstr "(ví dụ)"
 msgid "Answer:"
 msgstr "Đáp án:"
 
-#: templates/submission/status-testcases.html:156
-msgid "Your output (clipped)"
-msgstr "Kết quả đầu ra của bạn (đã bị cắt bớt)"
+#: templates/submission/status-testcases.html:155
+msgid "Your output:"
+msgstr "Kết quả của bạn:"
 
-#: templates/submission/status-testcases.html:164
+#: templates/submission/status-testcases.html:163
 msgid "Judge feedback"
 msgstr "Phản hồi từ trình chấm"
 
-#: templates/submission/status-testcases.html:182
+#: templates/submission/status-testcases.html:181
 msgid "Resources:"
 msgstr "Tài nguyên:"
 
-#: templates/submission/status-testcases.html:192
+#: templates/submission/status-testcases.html:191
 msgid "Final pretest score:"
 msgstr "Điểm pretest:"
 
-#: templates/submission/status-testcases.html:194
+#: templates/submission/status-testcases.html:193
 msgid "Final score:"
 msgstr "Điểm cuối cùng:"
 
-#: templates/submission/status-testcases.html:201
-#: templates/submission/status-testcases.html:205
+#: templates/submission/status-testcases.html:200
+#: templates/submission/status-testcases.html:204
 #, python-format
 msgid "%(points)s/%(total)s points"
 msgstr "%(points)s/%(total)s điểm"
 
-#: templates/submission/status-testcases.html:210
+#: templates/submission/status-testcases.html:209
 msgid "Passing pretests does not guarantee a full score on system tests."
 msgstr ""
 "Đúng các pretest sẽ không đảm bảo được việc đúng toàn bộ test hệ thống."
 
-#: templates/submission/status-testcases.html:213
+#: templates/submission/status-testcases.html:212
 msgid "Submission aborted!"
 msgstr "Bài nộp đã bị huỷ!"
 
