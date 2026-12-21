@@ -584,7 +584,7 @@ def set_effect(request):
         request.profile.save(update_fields=['site_effect'])
     else:
         response.set_cookie(settings.SITE_EFFECT_COOKIE_NAME, 'on' if effect else 'off',
-                            max_age=settings.SITE_THEME_COOKIE_AGE)
+                            max_age=settings.SITE_EFFECT_COOKIE_AGE)
     return response
 
 
