@@ -267,6 +267,7 @@ class Profile(models.Model):
     problem_count = models.IntegerField(verbose_name=_('problem count'), default=0)
     ace_theme = models.CharField(max_length=30, verbose_name=_('Ace theme'), choices=ACE_THEMES, default='auto')
     site_theme = models.CharField(max_length=10, verbose_name=_('site theme'), choices=SITE_THEMES, default='light')
+    site_effect = models.BooleanField(verbose_name=_('show site effect'), default=True)
     last_access = models.DateTimeField(verbose_name=_('last access time'), default=now)
     ip = models.GenericIPAddressField(verbose_name=_('last IP'), blank=True, null=True)
     ip_auth = models.GenericIPAddressField(verbose_name=_('IP-based authentication'),

@@ -349,6 +349,20 @@ nav.nav-overflow {
     }
 }
 
+#user-links #effect-toggle {
+    display: inline-flex;
+    margin-right: 12px;
+    padding: 4px 0;
+
+    img {
+        filter: invert(80%);
+    }
+
+    &:hover img {
+        filter: invert(100%);
+    }
+}
+
 @mixin theme-toggle-dark {
     #user-links #theme-toggle {
         .theme-icon-dark {

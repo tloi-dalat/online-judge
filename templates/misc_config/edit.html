@@ -77,6 +77,13 @@
     </div>
 
     <div class="misc-config-section">
+        <h3>{{ _('Appearance') }}</h3>
+        <table class="django-as-table">
+            {{ field_row(form.site_effect) }}
+        </table>
+    </div>
+
+    <div class="misc-config-section">
         <h3>{{ _('SEO') }}</h3>
         <table class="django-as-table">
             {{ field_row(form.meta_keywords) }}

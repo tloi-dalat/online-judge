@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dmoj\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 19:09+0000\n"
+"POT-Creation-Date: 2026-12-21 14:03+0000\n"
 "PO-Revision-Date: 2020-08-23 18:59\n"
 "Last-Translator: \n"
 "Language-Team: Vietnamese\n"
@@ -38,7 +38,7 @@ msgstr "Nhân viên"
 msgid "Banned User"
 msgstr "Người dùng bị cấm"
 
-#: dmoj/settings.py:108 templates/base.html:363
+#: dmoj/settings.py:108 templates/base.html:368
 #: templates/comments/list.html:102 templates/contest/contest-list-tabs.html:34
 #: templates/problem/problem-list-tabs.html:9
 #: templates/submission/info-base.html:15
@@ -51,11 +51,11 @@ msgstr "Quản trị"
 msgid "Teacher"
 msgstr "Giáo viên"
 
-#: dmoj/settings.py:620
+#: dmoj/settings.py:622
 msgid "English"
 msgstr "Tiếng Anh"
 
-#: dmoj/settings.py:621
+#: dmoj/settings.py:623
 msgid "Vietnamese"
 msgstr "Tiếng Việt"
 
@@ -92,7 +92,7 @@ msgid "Home"
 msgstr "Trang chủ"
 
 #: judge/admin/comments.py:25 judge/admin/interface.py:88
-#: templates/misc_config/edit.html:88
+#: templates/misc_config/edit.html:95
 msgid "Content"
 msgstr "Nội dung"
 
@@ -289,8 +289,8 @@ msgstr "tác giả"
 
 #: judge/admin/interface.py:137 judge/admin/profile.py:112
 #: judge/admin/submission.py:233 judge/models/contest.py:710
-#: judge/models/contest.py:886 judge/models/profile.py:573
-#: judge/models/profile.py:604 judge/models/submission.py:75
+#: judge/models/contest.py:886 judge/models/profile.py:574
+#: judge/models/profile.py:605 judge/models/submission.py:75
 #: judge/models/ticket.py:60
 msgid "user"
 msgstr "thành viên"
@@ -473,7 +473,7 @@ msgid "status"
 msgstr "trạng thái"
 
 #: judge/admin/submission.py:28 judge/admin/submission.py:48
-#: judge/admin/submission.py:245
+#: judge/admin/submission.py:245 judge/views/misc_config.py:100
 msgid "None"
 msgstr "Không"
 
@@ -1743,8 +1743,8 @@ msgstr "dành riêng cho tổ chức"
 #: judge/models/contest.py:165 judge/models/interface.py:93
 #: judge/models/problem.py:65 judge/models/problem.py:256
 #: judge/models/profile.py:198 judge/models/profile.py:205
-#: judge/models/profile.py:232 judge/models/profile.py:276
-#: judge/models/profile.py:605
+#: judge/models/profile.py:232 judge/models/profile.py:277
+#: judge/models/profile.py:606
 msgid "organization"
 msgstr "tổ chức"
 
@@ -1875,7 +1875,7 @@ msgstr "bảng xếp hạng chính thức"
 msgid "Official ranking exported from CMS in CSV format."
 msgstr "Bảng xếp hạng chính thức xuất từ CMS dưới dạng CSV."
 
-#: judge/models/contest.py:203 judge/models/profile.py:316
+#: judge/models/contest.py:203 judge/models/profile.py:317
 msgid "last data download time"
 msgstr "thời gian tải gần nhất"
 
@@ -2134,7 +2134,7 @@ msgstr "bài nộp của kỳ thi"
 msgid "rank"
 msgstr "hạng"
 
-#: judge/models/contest.py:891 judge/models/profile.py:286
+#: judge/models/contest.py:891 judge/models/profile.py:287
 msgid "rating"
 msgstr "rating"
 
@@ -3213,7 +3213,7 @@ msgstr "URL huy hiệu cỡ đầy đủ"
 msgid "badge"
 msgstr "huy hiệu"
 
-#: judge/models/profile.py:250 judge/models/profile.py:274
+#: judge/models/profile.py:250 judge/models/profile.py:275
 msgid "badges"
 msgstr "huy hiệu"
 
@@ -3253,238 +3253,242 @@ msgstr "Chủ đề Ace"
 msgid "site theme"
 msgstr "giao diện trang web"
 
-#: judge/models/profile.py:270 urlshortener/models.py:16
+#: judge/models/profile.py:270
+msgid "show site effect"
+msgstr "hiện hiệu ứng trang web"
+
+#: judge/models/profile.py:271 urlshortener/models.py:16
 msgid "last access time"
 msgstr "lần truy cập cuối cùng"
 
-#: judge/models/profile.py:271
+#: judge/models/profile.py:272
 msgid "last IP"
 msgstr "IP cuối cùng"
 
-#: judge/models/profile.py:272
+#: judge/models/profile.py:273
 msgid "IP-based authentication"
 msgstr "xác thực qua IP"
 
-#: judge/models/profile.py:275
+#: judge/models/profile.py:276
 msgid "display badge"
 msgstr "huy hiệu hiển thị"
 
-#: judge/models/profile.py:278
+#: judge/models/profile.py:279
 msgid "display rank"
 msgstr "cấp bậc hiển thị"
 
-#: judge/models/profile.py:280
+#: judge/models/profile.py:281
 msgid "comment mute"
 msgstr "tắt bình luận"
 
-#: judge/models/profile.py:280
+#: judge/models/profile.py:281
 msgid "Some users are at their best when silent."
 msgstr "Một vài người tốt nhất là khi im lặng."
 
-#: judge/models/profile.py:282
+#: judge/models/profile.py:283
 msgid "unlisted user"
 msgstr "thành viên không được liệt kê"
 
-#: judge/models/profile.py:282
+#: judge/models/profile.py:283
 msgid "User will not be ranked."
 msgstr "Thành viên không được xếp hạng."
 
-#: judge/models/profile.py:284
+#: judge/models/profile.py:285
 msgid "ban reason"
 msgstr "lý do cấm"
 
-#: judge/models/profile.py:285
+#: judge/models/profile.py:286
 msgid "Show to banned user in login page."
 msgstr "Hiển thị cho người dùng bị cấm ở trang đăng nhập."
 
-#: judge/models/profile.py:287
+#: judge/models/profile.py:288
 msgid "user script"
 msgstr "script tự định nghĩa"
 
-#: judge/models/profile.py:288
+#: judge/models/profile.py:289
 msgid "User-defined JavaScript for site customization."
 msgstr "JavaScript tự định nghĩa bởi người dùng để tùy chỉnh."
 
-#: judge/models/profile.py:289
+#: judge/models/profile.py:290
 msgid "current contest"
 msgstr "kỳ thi hiện tại"
 
-#: judge/models/profile.py:291
+#: judge/models/profile.py:292
 msgid "math engine"
 msgstr "bộ xử lý toán học"
 
-#: judge/models/profile.py:293
+#: judge/models/profile.py:294
 msgid "The rendering engine used to render math."
 msgstr "chọn công cụ để hiện công thức toán"
 
-#: judge/models/profile.py:294
+#: judge/models/profile.py:295
 msgid "TOTP 2FA enabled"
 msgstr "Đã bật 2FA TOTP"
 
-#: judge/models/profile.py:295
+#: judge/models/profile.py:296
 msgid "Check to enable TOTP-based two-factor authentication."
 msgstr "Chọn để bật xác thực hai yếu tố dựa trên TOTP."
 
-#: judge/models/profile.py:296
+#: judge/models/profile.py:297
 msgid "WebAuthn 2FA enabled"
 msgstr "Đã bật 2FA WebAuthn"
 
-#: judge/models/profile.py:297
+#: judge/models/profile.py:298
 msgid "Check to enable WebAuthn-based two-factor authentication."
 msgstr "Chọn để bật xác thực hai yếu tố dựa trên WebAuthn."
 
-#: judge/models/profile.py:298
+#: judge/models/profile.py:299
 msgid "TOTP key"
 msgstr "Mã TOTP"
 
-#: judge/models/profile.py:299
+#: judge/models/profile.py:300
 msgid "32-character Base32-encoded key for TOTP."
 msgstr "mã 32 ký tự base32-encoded cho TOTP"
 
-#: judge/models/profile.py:301
+#: judge/models/profile.py:302
 msgid "TOTP key must be empty or Base32."
 msgstr "Mã TOTP cần rỗng hoặc base32"
 
-#: judge/models/profile.py:302
+#: judge/models/profile.py:303
 msgid "scratch codes"
 msgstr "mã dự phòng"
 
-#: judge/models/profile.py:303
+#: judge/models/profile.py:304
 msgid "JSON array of 16-character Base32-encoded codes for scratch codes."
 msgstr "Mảng JSON các mã Base32 16 ký tự dùng làm mã dự phòng."
 
-#: judge/models/profile.py:307
+#: judge/models/profile.py:308
 msgid ""
 "Scratch codes must be empty or a JSON array of 16-character Base32 codes."
 msgstr ""
 "Mã dự phòng phải để trống hoặc là mảng JSON gồm các mã Base32 16 ký tự."
 
-#: judge/models/profile.py:309
+#: judge/models/profile.py:310
 msgid "last TOTP timecode"
 msgstr "mã thời gian TOTP cuối"
 
-#: judge/models/profile.py:310
+#: judge/models/profile.py:311
 msgid "API token"
 msgstr "Token API"
 
-#: judge/models/profile.py:311
+#: judge/models/profile.py:312
 msgid "64-character hex-encoded API access token."
 msgstr "Token truy cập API được mã hóa hex 64 ký tự."
 
-#: judge/models/profile.py:313
+#: judge/models/profile.py:314
 msgid "API token must be None or hexadecimal"
 msgstr "Token API phải là None hoặc dạng thập lục phân"
 
-#: judge/models/profile.py:314
+#: judge/models/profile.py:315
 msgid "internal notes"
 msgstr "ghi chú nội bộ"
 
-#: judge/models/profile.py:315
+#: judge/models/profile.py:316
 msgid "Notes for administrators regarding this user."
 msgstr "Ghi chú cho quản trị viên về thành viên này."
 
-#: judge/models/profile.py:317
+#: judge/models/profile.py:318
 msgid "display name override"
 msgstr "tên hiển thị thay thế"
 
-#: judge/models/profile.py:318
+#: judge/models/profile.py:319
 msgid "Name displayed in place of username."
 msgstr "Tên hiển thị thay thế cho tên người dùng."
 
-#: judge/models/profile.py:553
+#: judge/models/profile.py:554
 msgid "Shows in-progress development stuff"
 msgstr "Hiển thị các tính năng đang phát triển"
 
-#: judge/models/profile.py:554
+#: judge/models/profile.py:555
 msgid "Edit TOTP settings"
 msgstr "Chỉnh sửa cài đặt TOTP"
 
-#: judge/models/profile.py:555
+#: judge/models/profile.py:556
 msgid "Can upload image directly to server via martor"
 msgstr "Có thể tải ảnh trực tiếp lên máy chủ qua martor"
 
-#: judge/models/profile.py:556
+#: judge/models/profile.py:557
 msgid "Can set high problem timelimit"
 msgstr "Có thể đặt giới hạn thời gian cao cho bài"
 
-#: judge/models/profile.py:557
+#: judge/models/profile.py:558
 msgid "Can set long contest duration"
 msgstr "Có thể đặt thời lượng kỳ thi dài"
 
-#: judge/models/profile.py:558
+#: judge/models/profile.py:559
 msgid "Can create unlimitted number of testcases for a problem"
 msgstr "Có thể tạo số lượng test case không giới hạn cho bài"
 
-#: judge/models/profile.py:559
+#: judge/models/profile.py:560
 msgid "Ban users"
 msgstr "Cấm người dùng"
 
-#: judge/models/profile.py:561
+#: judge/models/profile.py:562
 msgid "user profile"
 msgstr "hồ sơ người dùng"
 
-#: judge/models/profile.py:562
+#: judge/models/profile.py:563
 msgid "user profiles"
 msgstr "hồ sơ người dùng"
 
-#: judge/models/profile.py:575
+#: judge/models/profile.py:576
 msgid "device name"
 msgstr "tên thiết bị"
 
-#: judge/models/profile.py:576
+#: judge/models/profile.py:577
 msgid "credential ID"
 msgstr "ID thông tin xác thực"
 
-#: judge/models/profile.py:577
+#: judge/models/profile.py:578
 msgid "public key"
 msgstr "khóa công khai"
 
-#: judge/models/profile.py:578
+#: judge/models/profile.py:579
 msgid "sign counter"
 msgstr "bộ đếm ký"
 
-#: judge/models/profile.py:596
+#: judge/models/profile.py:597
 #, python-format
 msgid "WebAuthn credential: %(name)s"
 msgstr "Thông tin xác thực WebAuthn: %(name)s"
 
-#: judge/models/profile.py:599
+#: judge/models/profile.py:600
 msgid "WebAuthn credential"
 msgstr "Thông tin xác thực WebAuthn"
 
-#: judge/models/profile.py:600
+#: judge/models/profile.py:601
 msgid "WebAuthn credentials"
 msgstr "Các thông tin xác thực WebAuthn"
 
-#: judge/models/profile.py:607
+#: judge/models/profile.py:608
 msgid "request time"
 msgstr "thời gian yêu cầu"
 
-#: judge/models/profile.py:608
+#: judge/models/profile.py:609
 msgid "state"
 msgstr "trạng thái"
 
-#: judge/models/profile.py:609 templates/organization/requests/tabs.html:4
+#: judge/models/profile.py:610 templates/organization/requests/tabs.html:4
 msgid "Pending"
 msgstr "Đang chờ"
 
-#: judge/models/profile.py:610 templates/organization/requests/tabs.html:10
+#: judge/models/profile.py:611 templates/organization/requests/tabs.html:10
 msgid "Approved"
 msgstr "Đã phê duyệt"
 
-#: judge/models/profile.py:611 templates/organization/requests/tabs.html:13
+#: judge/models/profile.py:612 templates/organization/requests/tabs.html:13
 msgid "Rejected"
 msgstr "Bị từ chối"
 
-#: judge/models/profile.py:613
+#: judge/models/profile.py:614
 msgid "reason"
 msgstr "lý do"
 
-#: judge/models/profile.py:616
+#: judge/models/profile.py:617
 msgid "organization join request"
 msgstr "yêu cầu tham gia tổ chức"
 
-#: judge/models/profile.py:617
+#: judge/models/profile.py:618
 msgid "organization join requests"
 msgstr "yêu cầu tham gia tổ chức"
 
@@ -5005,129 +5009,141 @@ msgstr "Vẽ đồ thị"
 msgid "Runtimes"
 msgstr "Các ngôn ngữ"
 
-#: judge/views/misc_config.py:22
+#: judge/views/misc_config.py:23
 msgid "Site logo"
 msgstr "Logo trang web"
 
-#: judge/views/misc_config.py:23
+#: judge/views/misc_config.py:24
 msgid "The site logo (top left corner). Leave empty to keep current."
 msgstr ""
 "Logo trang web (góc trên bên trái). Để trống để giữ nguyên logo hiện tại."
 
-#: judge/views/misc_config.py:27
+#: judge/views/misc_config.py:28
 msgid "Site favicon"
 msgstr "Favicon trang web"
 
-#: judge/views/misc_config.py:28
+#: judge/views/misc_config.py:29
 msgid "The site favicon. Leave empty to keep current."
 msgstr "Favicon trang web. Để trống để giữ nguyên favicon hiện tại."
 
-#: judge/views/misc_config.py:32
+#: judge/views/misc_config.py:33
 msgid "Meta keywords"
 msgstr "Từ khóa meta"
 
-#: judge/views/misc_config.py:33
+#: judge/views/misc_config.py:34
 msgid "HTML meta keywords for SEO."
 msgstr "Từ khóa meta HTML cho SEO."
 
-#: judge/views/misc_config.py:37
+#: judge/views/misc_config.py:38
 msgid "Meta description"
 msgstr "Mô tả meta"
 
-#: judge/views/misc_config.py:38
+#: judge/views/misc_config.py:39
 msgid "HTML meta description for SEO."
 msgstr "Mô tả meta HTML cho SEO."
 
-#: judge/views/misc_config.py:42 templates/misc_config/edit.html:104
+#: judge/views/misc_config.py:43 templates/misc_config/edit.html:111
 msgid "Analytics"
 msgstr "Analytics"
 
-#: judge/views/misc_config.py:44
+#: judge/views/misc_config.py:45
 msgid "Analytics tracking code (raw HTML/JS, injected into every page)."
 msgstr "Mã theo dõi Analytics (HTML/JS thô, được chèn vào mọi trang)."
 
-#: judge/views/misc_config.py:48
+#: judge/views/misc_config.py:49
 msgid "Top notification"
 msgstr "Thông báo đầu trang"
 
-#: judge/views/misc_config.py:50
+#: judge/views/misc_config.py:51
 msgid ""
 "Notification banner shown at the top of every page. Supports Django template "
 "syntax."
 msgstr ""
 "Thông báo banner hiển thị ở đầu mọi trang. Hỗ trợ cú pháp template Django."
 
-#: judge/views/misc_config.py:54
+#: judge/views/misc_config.py:55
 msgid "Announcement"
 msgstr "Thông báo"
 
-#: judge/views/misc_config.py:56
+#: judge/views/misc_config.py:57
 msgid "Site-wide announcement (raw HTML)."
 msgstr "Thông báo toàn trang (HTML thô)."
 
-#: judge/views/misc_config.py:60
+#: judge/views/misc_config.py:61
 msgid "Footer"
 msgstr "Footer"
 
-#: judge/views/misc_config.py:62
+#: judge/views/misc_config.py:63
 msgid "Footer content (raw HTML)."
 msgstr "Nội dung footer (HTML thô)."
 
-#: judge/views/misc_config.py:66
+#: judge/views/misc_config.py:67
 msgid "Home page top"
 msgstr "Đầu trang chủ"
 
-#: judge/views/misc_config.py:68
+#: judge/views/misc_config.py:69
 msgid ""
 "Content rendered at the top of the homepage. Supports Django template syntax."
 msgstr "Nội dung hiển thị ở đầu trang chủ. Hỗ trợ cú pháp template Django."
 
-#: judge/views/misc_config.py:72
+#: judge/views/misc_config.py:73
 msgid "Discord invite link"
 msgstr "Liên kết mời Discord"
 
-#: judge/views/misc_config.py:73
+#: judge/views/misc_config.py:74
 msgid "Discord server invite URL."
 msgstr "URL mời vào server Discord."
 
-#: judge/views/misc_config.py:77
+#: judge/views/misc_config.py:78
 msgid "Discord Shield.io badge URL"
 msgstr "URL badge Shield.io Discord"
 
-#: judge/views/misc_config.py:78
+#: judge/views/misc_config.py:79
 msgid "Shield.io badge URL shown alongside the Discord invite link."
 msgstr "URL badge Shield.io hiển thị cùng liên kết mời Discord."
 
-#: judge/views/misc_config.py:82
+#: judge/views/misc_config.py:83
 msgid "Facebook link"
 msgstr "Liên kết Facebook"
 
-#: judge/views/misc_config.py:83
+#: judge/views/misc_config.py:84
 msgid "Facebook page URL."
 msgstr "URL trang Facebook."
 
-#: judge/views/misc_config.py:87
+#: judge/views/misc_config.py:88
 msgid "GitHub link"
 msgstr "Liên kết GitHub"
 
-#: judge/views/misc_config.py:88
+#: judge/views/misc_config.py:89
 msgid "GitHub page URL."
 msgstr "URL trang GitHub."
 
-#: judge/views/misc_config.py:92
+#: judge/views/misc_config.py:93
 msgid "Description example"
 msgstr "Mô tả mẫu"
 
-#: judge/views/misc_config.py:94
+#: judge/views/misc_config.py:95
 msgid "Example problem description pre-filled when creating new problems."
 msgstr "Mô tả bài tập mẫu được điền sẵn khi tạo bài mới."
 
-#: judge/views/misc_config.py:101 templates/base.html:312
+#: judge/views/misc_config.py:99 templates/base.html:323
+msgid "Site effect"
+msgstr "Hiệu ứng trang web"
+
+#: judge/views/misc_config.py:100
+msgid "Snow"
+msgstr "Tuyết rơi"
+
+#: judge/views/misc_config.py:102
+msgid "Decorative animation shown on every page."
+msgstr "Hiệu ứng trang trí hiện trên mọi trang."
+
+#: judge/views/misc_config.py:109 templates/base.html:312
 msgid "Site settings"
 msgstr "Cài đặt trang web"
 
-#: judge/views/notification.py:43 templates/base.html:334
-#: templates/misc_config/edit.html:97
+#: judge/views/notification.py:43 templates/base.html:339
+#: templates/misc_config/edit.html:104
 msgid "Notifications"
 msgstr "Thông báo"
 
@@ -6015,32 +6031,32 @@ msgid "Updated on site"
 msgstr "Cập nhật trên trang web"
 
 #: judge/views/user.py:550 templates/admin/auth/user/change_form.html:14
-#: templates/admin/auth/user/change_form.html:17 templates/base.html:365
+#: templates/admin/auth/user/change_form.html:17 templates/base.html:370
 #: templates/user/user-tabs.html:32
 msgid "Edit profile"
 msgstr "Chỉnh sửa hồ sơ"
 
-#: judge/views/user.py:584
+#: judge/views/user.py:597
 msgid "Generated scratch codes for user"
 msgstr "Đã tạo mã dự phòng cho người dùng"
 
-#: judge/views/user.py:590 templates/user/user-list-tabs.html:4
+#: judge/views/user.py:603 templates/user/user-list-tabs.html:4
 msgid "Leaderboard"
 msgstr "Bảng xếp hạng"
 
-#: judge/views/user.py:625 templates/user/user-list-tabs.html:5
+#: judge/views/user.py:638 templates/user/user-list-tabs.html:5
 msgid "Contributors"
 msgstr "Người đóng góp"
 
-#: judge/views/user.py:704
+#: judge/views/user.py:717
 msgid "You have been successfully logged out."
 msgstr "Bạn đã đăng xuất thành công."
 
-#: judge/views/user.py:712
+#: judge/views/user.py:725
 msgid "Password reset"
 msgstr "Đặt lại mật khẩu"
 
-#: judge/views/user.py:723
+#: judge/views/user.py:736
 msgid "You have sent too many password reset requests. Please try again later."
 msgstr "Bạn đã gửi quá nhiều yêu cầu đặt lại mật khẩu. Vui lòng thử lại sau."
 
@@ -6275,7 +6291,7 @@ msgstr "Xem các bài nộp"
 msgid "Edit user"
 msgstr "Cập nhật người dùng"
 
-#: templates/base.html:102 templates/base.html:427
+#: templates/base.html:102 templates/base.html:432
 #: templates/blog/modern-list.html:155
 #: templates/organization/users-table.html:29
 #: templates/urlshortener/list.html:67
@@ -6286,7 +6302,7 @@ msgstr "Xem"
 msgid "Close"
 msgstr "Đóng"
 
-#: templates/base.html:104 templates/base.html:345
+#: templates/base.html:104 templates/base.html:350
 msgid "No notifications."
 msgstr "Không có thông báo nào."
 
@@ -6307,70 +6323,74 @@ msgstr "Thành viên"
 msgid "Report an issue"
 msgstr "Báo cáo vấn đề"
 
-#: templates/base.html:340 templates/notification/list.html:55
+#: templates/base.html:322
+msgid "Toggle site effect"
+msgstr "Bật/tắt hiệu ứng trang web"
+
+#: templates/base.html:345 templates/notification/list.html:55
 msgid "Unread"
 msgstr "Chưa đọc"
 
-#: templates/base.html:341
+#: templates/base.html:346
 msgid "Mark all read"
 msgstr "Đánh dấu tất cả đã đọc"
 
-#: templates/base.html:348
+#: templates/base.html:353
 msgid "See all notifications"
 msgstr "Xem tất cả thông báo"
 
-#: templates/base.html:358
+#: templates/base.html:363
 #, python-format
 msgid "Hello, %(username)s."
 msgstr "Xin chào, %(username)s."
 
-#: templates/base.html:367
+#: templates/base.html:372
 msgid "Stop impersonating"
 msgstr "Ngừng mạo danh"
 
-#: templates/base.html:372
+#: templates/base.html:377
 msgid "Log out"
 msgstr "Đăng xuất"
 
-#: templates/base.html:381
+#: templates/base.html:386
 #: templates/registration/password_reset_complete.html:4
 msgid "Log in"
 msgstr "Đăng nhập"
 
-#: templates/base.html:383 templates/registration/registration_form.html:207
+#: templates/base.html:388 templates/registration/registration_form.html:207
 msgid "or"
 msgstr "hoặc"
 
-#: templates/base.html:384
+#: templates/base.html:389
 msgid "Sign up"
 msgstr "Đăng ký"
 
-#: templates/base.html:398
+#: templates/base.html:403
 msgid "spectating"
 msgstr "đang theo dõi"
 
-#: templates/base.html:404
+#: templates/base.html:409
 msgid "Your time is up!"
 msgstr "Thời gian làm bài của bạn đã hết!"
 
-#: templates/base.html:409
+#: templates/base.html:414
 msgid "Go to Rankings"
 msgstr "Tới bảng xếp hạng"
 
-#: templates/base.html:416
+#: templates/base.html:421
 msgid "This site works best with JavaScript enabled."
 msgstr "Trang web này hoạt động tốt nhất khi JavaScript được cho phép."
 
-#: templates/base.html:426
+#: templates/base.html:431
 msgid "You have unread notifications."
 msgstr "Bạn có thông báo chưa đọc."
 
-#: templates/base.html:456
+#: templates/base.html:461
 #, python-format
 msgid "proudly powered by %(vnoj)s (based on %(dmoj)s)"
 msgstr "được phát triển bởi %(vnoj)s (dựa trên %(dmoj)s)"
 
-#: templates/base.html:462
+#: templates/base.html:467
 #, python-format
 msgid "follow us on %(github)s and %(facebook)s"
 msgstr "theo dõi bọn mình trên %(github)s và %(facebook)s"
@@ -6443,7 +6463,7 @@ msgid "Please read the [guidelines][0] before creating a new blog post."
 msgstr "Hãy đọc [nội quy blog][0] trước khi tạo blog mới."
 
 #: templates/blog/edit.html:56 templates/contest/edit.html:472
-#: templates/misc_config/edit.html:128 templates/organization/edit.html:48
+#: templates/misc_config/edit.html:135 templates/organization/edit.html:48
 #: templates/organization/requests/pending.html:53
 #: templates/problem/editor.html:264
 #: templates/problem/type-group-editor.html:31
@@ -7632,14 +7652,18 @@ msgid "Current:"
 msgstr "Hiện tại:"
 
 #: templates/misc_config/edit.html:80
+msgid "Appearance"
+msgstr "Giao diện"
+
+#: templates/misc_config/edit.html:87
 msgid "SEO"
 msgstr "SEO"
 
-#: templates/misc_config/edit.html:111
+#: templates/misc_config/edit.html:118
 msgid "Community"
 msgstr "Cộng đồng"
 
-#: templates/misc_config/edit.html:121
+#: templates/misc_config/edit.html:128
 msgid "Problem editor"
 msgstr "Trình soạn đề"
 

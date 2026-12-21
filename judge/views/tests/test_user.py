@@ -1,8 +1,9 @@
 from django.conf import settings
+from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 
-from judge.models import Language
+from judge.models import Language, MiscConfig
 from judge.models.tests.util import create_user
 
 
@@ -56,3 +57,39 @@ class EditProfileTestCase(TestCase):
         profile.refresh_from_db()
         self.assertEqual(profile.ace_theme, 'monokai')
         self.assertEqual(profile.site_theme, 'dark')
+
+
+class SetEffectTestCase(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = create_user(username='effect_user')
+        MiscConfig.objects.create(key='site_effect', value='snow')
+
+    def setUp(self):
+        cache.delete('misc_config')
+
+    def test_user_turns_effect_off_and_on(self):
+        self.client.force_login(self.user)
+        response = self.client.post(reverse('set_effect'), {'effect': 'off', 'next': '/about/'})
+        self.assertRedirects(response, '/about/', fetch_redirect_response=False)
+        self.user.profile.refresh_from_db()
+        self.assertFalse(self.user.profile.site_effect)
+        self.assertNotContains(self.client.get(reverse('home')), 'data-effect="snow"')
+
+        self.client.post(reverse('set_effect'), {'effect': 'on'})
+        self.user.profile.refresh_from_db()
+        self.assertTrue(self.user.profile.site_effect)
+        self.assertContains(self.client.get(reverse('home')), 'data-effect="snow"')
+
+    def test_anonymous_choice_is_kept_in_cookie(self):
+        self.assertContains(self.client.get(reverse('home')), 'data-effect="snow"')
+        response = self.client.post(reverse('set_effect'), {'effect': 'off'})
+        self.assertEqual(response.cookies[settings.SITE_EFFECT_COOKIE_NAME].value, 'off')
+        self.assertNotContains(self.client.get(reverse('home')), 'data-effect="snow"')
+
+    def test_no_effect_without_setting(self):
+        MiscConfig.objects.filter(key='site_effect').delete()
+        cache.delete('misc_config')
+        response = self.client.get(reverse('home'))
+        self.assertNotContains(response, 'data-effect=')
+        self.assertNotContains(response, 'id="effect-toggle"')
