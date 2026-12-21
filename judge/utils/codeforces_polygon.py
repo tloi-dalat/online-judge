@@ -678,39 +678,26 @@ class PolygonImporter:
         def parse_problem_properties(problem_properties):
             description = ''
 
-            # Legend
+            def section(heading, tex):
+                markdown = pandoc_tex_to_markdown(tex) if tex else ''
+                return f'\n## {heading}\n\n{markdown}' if markdown.strip() else ''
+
+            # Body
             description += pandoc_tex_to_markdown(problem_properties['legend'])
-
-            # Input
-            description += '\n## Input\n\n'
-            description += pandoc_tex_to_markdown(problem_properties['input'])
-
-            # Output
-            description += '\n## Output\n\n'
-            description += pandoc_tex_to_markdown(problem_properties['output'])
-
-            # Interaction
-            if problem_properties['interaction'] is not None:
-                description += '\n## Interaction\n\n'
-                description += pandoc_tex_to_markdown(problem_properties['interaction'])
-
-            # Scoring
-            if problem_properties['scoring'] is not None:
-                description += '\n## Scoring\n\n'
-                description += pandoc_tex_to_markdown(problem_properties['scoring'])
+            description += section('Input', problem_properties['input'])
+            description += section('Output', problem_properties['output'])
+            description += section('Interaction', problem_properties['interaction'])
+            description += section('Scoring', problem_properties['scoring'])
 
             # Sample tests
-            strip = str.rstrip if self.meta['grader'] == 'interactive' else str.strip
             for i, sample in enumerate(problem_properties['sampleTests'], start=1):
                 description += f'\n## Sample Input {i}\n\n'
-                description += '```\n' + strip(sample['input']) + '\n```\n'
+                description += '```\n' + sample['input'].removesuffix('\n') + '\n```\n'
                 description += f'\n## Sample Output {i}\n\n'
-                description += '```\n' + strip(sample['output']) + '\n```\n'
+                description += '```\n' + sample['output'].removesuffix('\n') + '\n```\n'
 
             # Notes
-            if problem_properties['notes'] != '':
-                description += '\n## Notes\n\n'
-                description += pandoc_tex_to_markdown(problem_properties['notes'])
+            description += section('Notes', problem_properties['notes'])
 
             return description
 

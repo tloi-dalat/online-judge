@@ -285,8 +285,9 @@ class SubmissionStatus(SubmissionDetailBase):
         context['can_view_test'] = submission.problem.is_testcase_accessible_by(self.request.user)
         context['cases_data'], context['example_positions'], context['examples_data'] = \
             get_test_data_by_position(submission, context['can_view_test'])
+        contest = submission.contest_or_none
         context['can_view_example_answer'] = context['can_view_test'] or \
-            not (submission.contest_object and not submission.contest_object.ended)
+            not (contest and not (submission.contest_object.ended and contest.participation.ended))
 
         context['can_view_testcase_status'] = self.request.user.is_superuser or \
             submission.problem.testcase_result_visibility_mode == ProblemTestcaseResultAccess.ALL_TEST_CASE
