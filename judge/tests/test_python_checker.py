@@ -106,7 +106,8 @@ class PythonCheckerTestCase(TestCase):
 
 
 class SubmissionMetaTestCase(TestCase):
-    def test_meta_has_submission_details(self):
+    @mock.patch('judge.bridge.judge_handler._ensure_connection')
+    def test_meta_has_submission_details(self, _):
         user = get_user_model().objects.create_user(username='alice', password='pw')
         profile = Profile.objects.create(user=user)
         group = ProblemGroup.objects.create(name='group', full_name='Group')
