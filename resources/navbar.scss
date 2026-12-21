@@ -329,10 +329,8 @@ nav.nav-overflow {
     }
 }
 
-#user-links #theme-toggle {
+#user-links .icon-toggle {
     display: inline-flex;
-    margin-right: 8px;
-    padding: 4px;
 
     // The icons are black strokes; invert them to match the light-grey navbar icons.
     img {
@@ -342,11 +340,21 @@ nav.nav-overflow {
     &:hover img {
         filter: invert(100%);
     }
+}
+
+#user-links #theme-toggle {
+    margin-right: 8px;
+    padding: 4px;
 
     // Show the icon of the theme a click switches to.
     .theme-icon-light {
         display: none;
     }
+}
+
+#user-links #effect-toggle {
+    margin-right: 12px;
+    padding: 4px 0;
 }
 
 @mixin theme-toggle-dark {

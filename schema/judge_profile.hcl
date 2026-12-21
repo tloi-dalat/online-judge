@@ -125,6 +125,11 @@ table "judge_profile" {
     null = false
     type = varchar(10)
   }
+  column "site_effect" {
+    null    = false
+    type    = bool
+    default = true
+  }
   column "vnoj_points" {
     null = false
     type = int

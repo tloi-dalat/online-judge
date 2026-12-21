@@ -576,6 +576,19 @@ def set_theme(request):
 
 
 @require_POST
+def set_effect(request):
+    effect = request.POST.get('effect') != 'off'
+    response = HttpResponseRedirect(request.POST.get('next', '/'))
+    if request.user.is_authenticated:
+        request.profile.site_effect = effect
+        request.profile.save(update_fields=['site_effect'])
+    else:
+        response.set_cookie(settings.SITE_EFFECT_COOKIE_NAME, 'on' if effect else 'off',
+                            max_age=settings.SITE_EFFECT_COOKIE_AGE)
+    return response
+
+
+@require_POST
 @login_required
 def generate_scratch_codes(request):
     profile = request.profile
