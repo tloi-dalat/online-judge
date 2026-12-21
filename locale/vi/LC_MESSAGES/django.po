@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dmoj\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 14:03+0000\n"
+"POT-Creation-Date: 2026-12-21 14:55+0000\n"
 "PO-Revision-Date: 2020-08-23 18:59\n"
 "Last-Translator: \n"
 "Language-Team: Vietnamese\n"
@@ -38,7 +38,7 @@ msgstr "Nhân viên"
 msgid "Banned User"
 msgstr "Người dùng bị cấm"
 
-#: dmoj/settings.py:108 templates/base.html:368
+#: dmoj/settings.py:108 templates/base.html:374
 #: templates/comments/list.html:102 templates/contest/contest-list-tabs.html:34
 #: templates/problem/problem-list-tabs.html:9
 #: templates/submission/info-base.html:15
@@ -87,7 +87,7 @@ msgstr "Đặt lại mật khẩu thành công"
 msgid "Password reset sent"
 msgstr "Đã gửi email đặt lại mật khẩu"
 
-#: dmoj/urls.py:104 templates/base.html:265 templates/organization/tabs.html:15
+#: dmoj/urls.py:104 templates/base.html:271 templates/organization/tabs.html:15
 msgid "Home"
 msgstr "Trang chủ"
 
@@ -832,7 +832,7 @@ msgstr "Mật khẩu này chỉ toàn các số."
 msgid "Your password can't be entirely numeric."
 msgstr "Mật khẩu không được hoàn toàn bằng số."
 
-#: judge/custom_translations.py:24 templates/base.html:290
+#: judge/custom_translations.py:24 templates/base.html:296
 msgid "PRoblems"
 msgstr "Danh sách bài"
 
@@ -1358,12 +1358,12 @@ msgid "Follow system default"
 msgstr "Theo mặc định hệ thống"
 
 #: judge/models/choices.py:71 templates/admin/base_site.html:32
-#: templates/base.html:319
+#: templates/base.html:325
 msgid "Light"
 msgstr "Sáng"
 
 #: judge/models/choices.py:72 templates/admin/base_site.html:31
-#: templates/base.html:318
+#: templates/base.html:324
 msgid "Dark"
 msgstr "Tối"
 
@@ -4749,7 +4749,7 @@ msgstr "Kỳ thi không tồn tại"
 msgid "Could not find a contest with the key \"%s\"."
 msgstr "Không thể tìm thấy kỳ thi với khóa \"%s\"."
 
-#: judge/views/contests.py:108 templates/base.html:292
+#: judge/views/contests.py:108 templates/base.html:298
 #: templates/problem/problem.html:423
 msgid "Contests"
 msgstr "Các kỳ thi"
@@ -5126,7 +5126,7 @@ msgstr "Mô tả mẫu"
 msgid "Example problem description pre-filled when creating new problems."
 msgstr "Mô tả bài tập mẫu được điền sẵn khi tạo bài mới."
 
-#: judge/views/misc_config.py:99 templates/base.html:323
+#: judge/views/misc_config.py:99 templates/base.html:329
 msgid "Site effect"
 msgstr "Hiệu ứng trang web"
 
@@ -5138,11 +5138,11 @@ msgstr "Tuyết rơi"
 msgid "Decorative animation shown on every page."
 msgstr "Hiệu ứng trang trí hiện trên mọi trang."
 
-#: judge/views/misc_config.py:109 templates/base.html:312
+#: judge/views/misc_config.py:109 templates/base.html:318
 msgid "Site settings"
 msgstr "Cài đặt trang web"
 
-#: judge/views/notification.py:43 templates/base.html:339
+#: judge/views/notification.py:43 templates/base.html:345
 #: templates/misc_config/edit.html:104
 msgid "Notifications"
 msgstr "Thông báo"
@@ -6031,7 +6031,7 @@ msgid "Updated on site"
 msgstr "Cập nhật trên trang web"
 
 #: judge/views/user.py:550 templates/admin/auth/user/change_form.html:14
-#: templates/admin/auth/user/change_form.html:17 templates/base.html:370
+#: templates/admin/auth/user/change_form.html:17 templates/base.html:376
 #: templates/user/user-tabs.html:32
 msgid "Edit profile"
 msgstr "Chỉnh sửa hồ sơ"
@@ -6204,7 +6204,7 @@ msgstr ""
 msgid "Validation Failed for field `username`"
 msgstr "Xác thực thất bại cho trường `username`"
 
-#: templates/admin/base_site.html:30 templates/base.html:317
+#: templates/admin/base_site.html:30 templates/base.html:323
 msgid "Toggle dark mode"
 msgstr "Bật/tắt chế độ tối"
 
@@ -6291,7 +6291,7 @@ msgstr "Xem các bài nộp"
 msgid "Edit user"
 msgstr "Cập nhật người dùng"
 
-#: templates/base.html:102 templates/base.html:432
+#: templates/base.html:102 templates/base.html:438
 #: templates/blog/modern-list.html:155
 #: templates/organization/users-table.html:29
 #: templates/urlshortener/list.html:67
@@ -6302,95 +6302,95 @@ msgstr "Xem"
 msgid "Close"
 msgstr "Đóng"
 
-#: templates/base.html:104 templates/base.html:350
+#: templates/base.html:104 templates/base.html:356
 msgid "No notifications."
 msgstr "Không có thông báo nào."
 
-#: templates/base.html:291 templates/contest/contest-tabs.html:18
+#: templates/base.html:297 templates/contest/contest-tabs.html:18
 #: templates/contest/prepare-data.html:97 templates/organization/tabs.html:19
 #: templates/organization/user-solved.html:129
 #: templates/user/prepare-data.html:104
 msgid "Submissions"
 msgstr "Các bài nộp"
 
-#: templates/base.html:293 templates/contest/list.html:239
+#: templates/base.html:299 templates/contest/list.html:239
 #: templates/contest/list.html:289 templates/contest/list.html:403
 #: templates/organization/tabs.html:16
 msgid "Users"
 msgstr "Thành viên"
 
-#: templates/base.html:307
+#: templates/base.html:313
 msgid "Report an issue"
 msgstr "Báo cáo vấn đề"
 
-#: templates/base.html:322
+#: templates/base.html:328
 msgid "Toggle site effect"
 msgstr "Bật/tắt hiệu ứng trang web"
 
-#: templates/base.html:345 templates/notification/list.html:55
+#: templates/base.html:351 templates/notification/list.html:55
 msgid "Unread"
 msgstr "Chưa đọc"
 
-#: templates/base.html:346
+#: templates/base.html:352
 msgid "Mark all read"
 msgstr "Đánh dấu tất cả đã đọc"
 
-#: templates/base.html:353
+#: templates/base.html:359
 msgid "See all notifications"
 msgstr "Xem tất cả thông báo"
 
-#: templates/base.html:363
+#: templates/base.html:369
 #, python-format
 msgid "Hello, %(username)s."
 msgstr "Xin chào, %(username)s."
 
-#: templates/base.html:372
+#: templates/base.html:378
 msgid "Stop impersonating"
 msgstr "Ngừng mạo danh"
 
-#: templates/base.html:377
+#: templates/base.html:383
 msgid "Log out"
 msgstr "Đăng xuất"
 
-#: templates/base.html:386
+#: templates/base.html:392
 #: templates/registration/password_reset_complete.html:4
 msgid "Log in"
 msgstr "Đăng nhập"
 
-#: templates/base.html:388 templates/registration/registration_form.html:207
+#: templates/base.html:394 templates/registration/registration_form.html:207
 msgid "or"
 msgstr "hoặc"
 
-#: templates/base.html:389
+#: templates/base.html:395
 msgid "Sign up"
 msgstr "Đăng ký"
 
-#: templates/base.html:403
+#: templates/base.html:409
 msgid "spectating"
 msgstr "đang theo dõi"
 
-#: templates/base.html:409
+#: templates/base.html:415
 msgid "Your time is up!"
 msgstr "Thời gian làm bài của bạn đã hết!"
 
-#: templates/base.html:414
+#: templates/base.html:420
 msgid "Go to Rankings"
 msgstr "Tới bảng xếp hạng"
 
-#: templates/base.html:421
+#: templates/base.html:427
 msgid "This site works best with JavaScript enabled."
 msgstr "Trang web này hoạt động tốt nhất khi JavaScript được cho phép."
 
-#: templates/base.html:431
+#: templates/base.html:437
 msgid "You have unread notifications."
 msgstr "Bạn có thông báo chưa đọc."
 
-#: templates/base.html:461
+#: templates/base.html:467
 #, python-format
 msgid "proudly powered by %(vnoj)s (based on %(dmoj)s)"
 msgstr "được phát triển bởi %(vnoj)s (dựa trên %(dmoj)s)"
 
-#: templates/base.html:467
+#: templates/base.html:473
 #, python-format
 msgid "follow us on %(github)s and %(facebook)s"
 msgstr "theo dõi bọn mình trên %(github)s và %(facebook)s"

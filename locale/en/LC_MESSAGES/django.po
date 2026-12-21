@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 14:03+0000\n"
+"POT-Creation-Date: 2026-12-21 14:55+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -33,7 +33,7 @@ msgstr ""
 msgid "Banned User"
 msgstr ""
 
-#: dmoj/settings.py:108 templates/base.html:368
+#: dmoj/settings.py:108 templates/base.html:374
 #: templates/comments/list.html:102 templates/contest/contest-list-tabs.html:34
 #: templates/problem/problem-list-tabs.html:9
 #: templates/submission/info-base.html:15
@@ -82,7 +82,7 @@ msgstr ""
 msgid "Password reset sent"
 msgstr ""
 
-#: dmoj/urls.py:104 templates/base.html:265 templates/organization/tabs.html:15
+#: dmoj/urls.py:104 templates/base.html:271 templates/organization/tabs.html:15
 msgid "Home"
 msgstr ""
 
@@ -793,7 +793,7 @@ msgstr ""
 msgid "Your password can't be entirely numeric."
 msgstr ""
 
-#: judge/custom_translations.py:24 templates/base.html:290
+#: judge/custom_translations.py:24 templates/base.html:296
 msgid "PRoblems"
 msgstr ""
 
@@ -1292,12 +1292,12 @@ msgid "Follow system default"
 msgstr ""
 
 #: judge/models/choices.py:71 templates/admin/base_site.html:32
-#: templates/base.html:319
+#: templates/base.html:325
 msgid "Light"
 msgstr ""
 
 #: judge/models/choices.py:72 templates/admin/base_site.html:31
-#: templates/base.html:318
+#: templates/base.html:324
 msgid "Dark"
 msgstr ""
 
@@ -4621,7 +4621,7 @@ msgstr ""
 msgid "Could not find a contest with the key \"%s\"."
 msgstr ""
 
-#: judge/views/contests.py:108 templates/base.html:292
+#: judge/views/contests.py:108 templates/base.html:298
 #: templates/problem/problem.html:423
 msgid "Contests"
 msgstr ""
@@ -4993,7 +4993,7 @@ msgstr ""
 msgid "Example problem description pre-filled when creating new problems."
 msgstr ""
 
-#: judge/views/misc_config.py:99 templates/base.html:323
+#: judge/views/misc_config.py:99 templates/base.html:329
 msgid "Site effect"
 msgstr ""
 
@@ -5005,11 +5005,11 @@ msgstr ""
 msgid "Decorative animation shown on every page."
 msgstr ""
 
-#: judge/views/misc_config.py:109 templates/base.html:312
+#: judge/views/misc_config.py:109 templates/base.html:318
 msgid "Site settings"
 msgstr ""
 
-#: judge/views/notification.py:43 templates/base.html:339
+#: judge/views/notification.py:43 templates/base.html:345
 #: templates/misc_config/edit.html:104
 msgid "Notifications"
 msgstr ""
@@ -5883,7 +5883,7 @@ msgid "Updated on site"
 msgstr ""
 
 #: judge/views/user.py:550 templates/admin/auth/user/change_form.html:14
-#: templates/admin/auth/user/change_form.html:17 templates/base.html:370
+#: templates/admin/auth/user/change_form.html:17 templates/base.html:376
 #: templates/user/user-tabs.html:32
 msgid "Edit profile"
 msgstr ""
@@ -6052,7 +6052,7 @@ msgstr ""
 msgid "Validation Failed for field `username`"
 msgstr ""
 
-#: templates/admin/base_site.html:30 templates/base.html:317
+#: templates/admin/base_site.html:30 templates/base.html:323
 msgid "Toggle dark mode"
 msgstr ""
 
@@ -6139,7 +6139,7 @@ msgstr ""
 msgid "Edit user"
 msgstr ""
 
-#: templates/base.html:102 templates/base.html:432
+#: templates/base.html:102 templates/base.html:438
 #: templates/blog/modern-list.html:155
 #: templates/organization/users-table.html:29
 #: templates/urlshortener/list.html:67
@@ -6150,95 +6150,95 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-#: templates/base.html:104 templates/base.html:350
+#: templates/base.html:104 templates/base.html:356
 msgid "No notifications."
 msgstr ""
 
-#: templates/base.html:291 templates/contest/contest-tabs.html:18
+#: templates/base.html:297 templates/contest/contest-tabs.html:18
 #: templates/contest/prepare-data.html:97 templates/organization/tabs.html:19
 #: templates/organization/user-solved.html:129
 #: templates/user/prepare-data.html:104
 msgid "Submissions"
 msgstr ""
 
-#: templates/base.html:293 templates/contest/list.html:239
+#: templates/base.html:299 templates/contest/list.html:239
 #: templates/contest/list.html:289 templates/contest/list.html:403
 #: templates/organization/tabs.html:16
 msgid "Users"
 msgstr ""
 
-#: templates/base.html:307
+#: templates/base.html:313
 msgid "Report an issue"
 msgstr ""
 
-#: templates/base.html:322
+#: templates/base.html:328
 msgid "Toggle site effect"
 msgstr ""
 
-#: templates/base.html:345 templates/notification/list.html:55
+#: templates/base.html:351 templates/notification/list.html:55
 msgid "Unread"
 msgstr ""
 
-#: templates/base.html:346
+#: templates/base.html:352
 msgid "Mark all read"
 msgstr ""
 
-#: templates/base.html:353
+#: templates/base.html:359
 msgid "See all notifications"
 msgstr ""
 
-#: templates/base.html:363
+#: templates/base.html:369
 #, python-format
 msgid "Hello, %(username)s."
 msgstr ""
 
-#: templates/base.html:372
+#: templates/base.html:378
 msgid "Stop impersonating"
 msgstr ""
 
-#: templates/base.html:377
+#: templates/base.html:383
 msgid "Log out"
 msgstr ""
 
-#: templates/base.html:386
+#: templates/base.html:392
 #: templates/registration/password_reset_complete.html:4
 msgid "Log in"
 msgstr ""
 
-#: templates/base.html:388 templates/registration/registration_form.html:207
+#: templates/base.html:394 templates/registration/registration_form.html:207
 msgid "or"
 msgstr ""
 
-#: templates/base.html:389
+#: templates/base.html:395
 msgid "Sign up"
 msgstr ""
 
-#: templates/base.html:403
+#: templates/base.html:409
 msgid "spectating"
 msgstr ""
 
-#: templates/base.html:409
+#: templates/base.html:415
 msgid "Your time is up!"
 msgstr ""
 
-#: templates/base.html:414
+#: templates/base.html:420
 msgid "Go to Rankings"
 msgstr ""
 
-#: templates/base.html:421
+#: templates/base.html:427
 msgid "This site works best with JavaScript enabled."
 msgstr ""
 
-#: templates/base.html:431
+#: templates/base.html:437
 msgid "You have unread notifications."
 msgstr ""
 
-#: templates/base.html:461
+#: templates/base.html:467
 #, python-format
 msgid "proudly powered by %(vnoj)s (based on %(dmoj)s)"
 msgstr ""
 
-#: templates/base.html:467
+#: templates/base.html:473
 #, python-format
 msgid "follow us on %(github)s and %(facebook)s"
 msgstr ""
