@@ -53,10 +53,9 @@ class PythonCheckerTestCase(TestCase):
         form = self.make_form(self.superuser, self.python_form_data(), self.checker_file())
         self.assertTrue(form.is_valid(), form.errors)
 
-    def test_editor_does_not_see_python_checker_type(self):
+    def test_editor_cannot_save_python_checker_type(self):
         form = self.make_form(self.editor, self.python_form_data(), self.checker_file())
         self.assertFalse(form.is_valid())
-        self.assertIn('checker_type', form.errors)
 
     def test_editor_cannot_upload_python_file_as_custom_checker(self):
         form = self.make_form(self.editor, {'checker': 'bridged'}, self.checker_file())

@@ -69,12 +69,6 @@ class ProblemDataForm(ModelForm):
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
         self.user = user
-        if not user.is_superuser and not self.uses_python_checker(self.instance.checker, self.instance.custom_checker):
-            self.fields['checker_type'].choices = [c for c in CUSTOM_CHECKERS if c[0] != 'python']
-
-    @staticmethod
-    def uses_python_checker(checker, custom_checker):
-        return checker == 'bridged' and bool(custom_checker) and custom_checker.name.lower().endswith('.py')
 
     def clean_zipfile(self):
         if hasattr(self, 'zip_valid_err'):
@@ -90,11 +84,11 @@ class ProblemDataForm(ModelForm):
         if self.user.is_superuser:
             return cleaned_data
         custom_checker = cleaned_data.get('custom_checker')
-        if 'custom_checker' in self.changed_data and custom_checker and custom_checker.name.lower().endswith('.py'):
+        if not custom_checker or not custom_checker.name.lower().endswith('.py'):
+            return cleaned_data
+        if 'custom_checker' in self.changed_data:
             raise ValidationError(_('Only superusers can upload a Python checker.'))
-        checker_fields = {'checker', 'custom_checker', 'checker_args'}
-        if self.uses_python_checker(cleaned_data.get('checker'), custom_checker) and \
-                checker_fields.intersection(self.changed_data):
+        if cleaned_data.get('checker') == 'bridged' and {'checker', 'checker_args'}.intersection(self.changed_data):
             raise ValidationError(_('Only superusers can set or change a Python checker.'))
         return cleaned_data
 

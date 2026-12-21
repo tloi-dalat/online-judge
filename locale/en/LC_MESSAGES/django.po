@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 18:48+0000\n"
+"POT-Creation-Date: 2026-12-21 19:06+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3957,7 +3957,7 @@ msgstr ""
 msgid "Preparing contest data"
 msgstr ""
 
-#: judge/tasks/problem.py:48 judge/views/problem_data.py:85
+#: judge/tasks/problem.py:48 judge/views/problem_data.py:79
 msgid "The test data file name must end with .zip."
 msgstr ""
 
@@ -5479,71 +5479,71 @@ msgstr ""
 msgid "Output to file"
 msgstr ""
 
-#: judge/views/problem_data.py:82
+#: judge/views/problem_data.py:76
 msgid "Your zip file is invalid!"
 msgstr ""
 
-#: judge/views/problem_data.py:94
+#: judge/views/problem_data.py:90
 msgid "Only superusers can upload a Python checker."
 msgstr ""
 
-#: judge/views/problem_data.py:98
+#: judge/views/problem_data.py:92
 msgid "Only superusers can set or change a Python checker."
 msgstr ""
 
-#: judge/views/problem_data.py:121
+#: judge/views/problem_data.py:115
 msgid ""
 "Can be left blank. In case the output can be too long (over 20MB), please "
 "set this."
 msgstr ""
 
-#: judge/views/problem_data.py:172 judge/views/problem_data.py:175
+#: judge/views/problem_data.py:166 judge/views/problem_data.py:169
 #, python-brace-format
 msgid "Comparing submissions for {0}"
 msgstr ""
 
-#: judge/views/problem_data.py:215
+#: judge/views/problem_data.py:209
 msgid "No such submissions"
 msgstr ""
 
-#: judge/views/problem_data.py:215
+#: judge/views/problem_data.py:209
 msgid "Could not find any submissions."
 msgstr ""
 
-#: judge/views/problem_data.py:243
+#: judge/views/problem_data.py:237
 #, python-format
 msgid ""
 "Problem %s has been archived, so it can no longer be edited. Restore it from "
 "the archive if needed."
 msgstr ""
 
-#: judge/views/problem_data.py:258
+#: judge/views/problem_data.py:252
 msgid "Problem data archived"
 msgstr ""
 
-#: judge/views/problem_data.py:261
+#: judge/views/problem_data.py:255
 #, python-brace-format
 msgid "Editing data for {0}"
 msgstr ""
 
-#: judge/views/problem_data.py:264
+#: judge/views/problem_data.py:258
 #, python-format
 msgid "Editing data for %s"
 msgstr ""
 
-#: judge/views/problem_data.py:329
+#: judge/views/problem_data.py:323
 #, python-format
 msgid "Too many testcases, number of testcases must not exceed %s"
 msgstr ""
 
-#: judge/views/problem_data.py:341
+#: judge/views/problem_data.py:335
 #, python-format
 msgid ""
 "Storage limit exceeded for organization \"%(org)s\". Please delete some test "
 "data before uploading more."
 msgstr ""
 
-#: judge/views/problem_data.py:416 judge/views/problem_data.py:417
+#: judge/views/problem_data.py:410 judge/views/problem_data.py:411
 #, python-format
 msgid "Generated init.yml for %s"
 msgstr ""

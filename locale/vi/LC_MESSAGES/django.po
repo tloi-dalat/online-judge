@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dmoj\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 18:43+0000\n"
+"POT-Creation-Date: 2026-12-21 19:06+0000\n"
 "PO-Revision-Date: 2020-08-23 18:59\n"
 "Last-Translator: \n"
 "Language-Team: Vietnamese\n"
@@ -4075,7 +4075,7 @@ msgstr "Đang lọc dữ liệu"
 msgid "Preparing contest data"
 msgstr "Đang chuẩn bị dữ liệu kỳ thi"
 
-#: judge/tasks/problem.py:48 judge/views/problem_data.py:85
+#: judge/tasks/problem.py:48 judge/views/problem_data.py:79
 msgid "The test data file name must end with .zip."
 msgstr "Tên file dữ liệu test phải có đuôi .zip."
 
@@ -5618,39 +5618,39 @@ msgstr "Tập tin đầu vào"
 msgid "Output to file"
 msgstr "Tập tin đầu ra"
 
-#: judge/views/problem_data.py:82
+#: judge/views/problem_data.py:76
 msgid "Your zip file is invalid!"
 msgstr "File nén bị lỗi!"
 
-#: judge/views/problem_data.py:94
+#: judge/views/problem_data.py:90
 msgid "Only superusers can upload a Python checker."
 msgstr "Chỉ superuser mới được tải lên trình chấm Python."
 
-#: judge/views/problem_data.py:98
+#: judge/views/problem_data.py:92
 msgid "Only superusers can set or change a Python checker."
 msgstr "Chỉ superuser mới được chọn hoặc thay đổi trình chấm Python."
 
-#: judge/views/problem_data.py:121
+#: judge/views/problem_data.py:115
 msgid ""
 "Can be left blank. In case the output can be too long (over 20MB), please "
 "set this."
 msgstr ""
 "Có thể bỏ trống. Chỉ thiết lập nếu kết quả đầu ra có thể quá dài (hơn 20MB)."
 
-#: judge/views/problem_data.py:172 judge/views/problem_data.py:175
+#: judge/views/problem_data.py:166 judge/views/problem_data.py:169
 #, python-brace-format
 msgid "Comparing submissions for {0}"
 msgstr "So sánh các bài nộp cho {0}"
 
-#: judge/views/problem_data.py:215
+#: judge/views/problem_data.py:209
 msgid "No such submissions"
 msgstr "Không thấy bài nộp"
 
-#: judge/views/problem_data.py:215
+#: judge/views/problem_data.py:209
 msgid "Could not find any submissions."
 msgstr "Không tìm thấy bài nộp nào."
 
-#: judge/views/problem_data.py:243
+#: judge/views/problem_data.py:237
 #, python-format
 msgid ""
 "Problem %s has been archived, so it can no longer be edited. Restore it from "
@@ -5659,26 +5659,26 @@ msgstr ""
 "Bài tập %s đã được lưu trữ, không thể chỉnh sửa nữa. Hãy khôi phục từ kho "
 "lưu trữ nếu cần."
 
-#: judge/views/problem_data.py:258
+#: judge/views/problem_data.py:252
 msgid "Problem data archived"
 msgstr "Dữ liệu bài tập đã được lưu trữ"
 
-#: judge/views/problem_data.py:261
+#: judge/views/problem_data.py:255
 #, python-brace-format
 msgid "Editing data for {0}"
 msgstr "Sửa dữ liệu cho {0}"
 
-#: judge/views/problem_data.py:264
+#: judge/views/problem_data.py:258
 #, python-format
 msgid "Editing data for %s"
 msgstr "Chỉnh sửa các dữ liệu cho %s"
 
-#: judge/views/problem_data.py:329
+#: judge/views/problem_data.py:323
 #, python-format
 msgid "Too many testcases, number of testcases must not exceed %s"
 msgstr "Quá nhiều testcase, số lượng testcase không được vượt quá %s"
 
-#: judge/views/problem_data.py:341
+#: judge/views/problem_data.py:335
 #, python-format
 msgid ""
 "Storage limit exceeded for organization \"%(org)s\". Please delete some test "
@@ -5687,7 +5687,7 @@ msgstr ""
 "Dung lượng lưu trữ đã vượt giới hạn cho tổ chức \"%(org)s\". Vui lòng xóa "
 "một số dữ liệu test trước khi tải lên thêm."
 
-#: judge/views/problem_data.py:416 judge/views/problem_data.py:417
+#: judge/views/problem_data.py:410 judge/views/problem_data.py:411
 #, python-format
 msgid "Generated init.yml for %s"
 msgstr "Tạo file init.yml cho %s"
@@ -8593,7 +8593,8 @@ msgstr "Coi điểm trình chấm là phần trăm"
 
 #: templates/problem/data.html:165
 msgid "Expected checker's extension must be in [cpp, pas, java, py], found "
-msgstr "Trình chấm ngoài phải có đuôi file là cpp, pas, java hoặc py, không phải "
+msgstr ""
+"Trình chấm ngoài phải có đuôi file là cpp, pas, java hoặc py, không phải "
 
 #: templates/problem/data.html:283
 msgid "Instruction"
