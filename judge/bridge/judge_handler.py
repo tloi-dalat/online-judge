@@ -25,7 +25,7 @@ UPDATE_RATE_LIMIT = 5
 UPDATE_RATE_TIME = 0.5
 SubmissionData = namedtuple(
     'SubmissionData',
-    'time memory short_circuit pretests_only contest_no attempt_no user_id file_only file_size_limit',
+    'time memory short_circuit pretests_only contest_no attempt_no user_id username date file_only file_size_limit',
 )
 
 
@@ -194,12 +194,13 @@ class JudgeHandler(ZlibPacketHandler):
         _ensure_connection()
 
         try:
-            pid, time, memory, short_circuit, lid, is_pretested, sub_date, uid, part_virtual, part_id, \
+            pid, time, memory, short_circuit, lid, is_pretested, sub_date, uid, username, part_virtual, part_id, \
                 file_only, file_size_limit = (
                     Submission.objects.filter(id=submission)
                               .values_list('problem__id', 'problem__time_limit', 'problem__memory_limit',
                                            'problem__short_circuit', 'language__id', 'is_pretested', 'date',
-                                           'user__id', 'contest__participation__virtual', 'contest__participation__id',
+                                           'user__id', 'user__user__username', 'contest__participation__virtual',
+                                           'contest__participation__id',
                                            'language__file_only', 'language__file_size_limit')).get()
         except Submission.DoesNotExist:
             logger.error('Submission vanished: %s', submission)
@@ -226,6 +227,8 @@ class JudgeHandler(ZlibPacketHandler):
             contest_no=part_virtual,
             attempt_no=attempt_no,
             user_id=uid,
+            username=username,
+            date=sub_date.isoformat(),
             file_only=file_only,
             file_size_limit=file_size_limit,
         )
@@ -258,6 +261,9 @@ class JudgeHandler(ZlibPacketHandler):
                 'in-contest': data.contest_no,
                 'attempt-no': data.attempt_no,
                 'user': data.user_id,
+                'username': data.username,
+                'submission-id': id,
+                'date': data.date,
                 'file-only': data.file_only,
                 'file-size-limit': data.file_size_limit,
             },

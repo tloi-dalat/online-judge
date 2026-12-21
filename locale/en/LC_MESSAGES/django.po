@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 14:55+0000\n"
+"POT-Creation-Date: 2026-12-21 18:48+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -46,11 +46,11 @@ msgstr ""
 msgid "Teacher"
 msgstr ""
 
-#: dmoj/settings.py:622
+#: dmoj/settings.py:623
 msgid "English"
 msgstr ""
 
-#: dmoj/settings.py:623
+#: dmoj/settings.py:624
 msgid "Vietnamese"
 msgstr ""
 
@@ -1976,7 +1976,7 @@ msgstr ""
 #: judge/models/contest.py:840 judge/models/contest.py:868
 #: judge/models/contest.py:912 judge/models/problem.py:718
 #: judge/models/problem.py:723 judge/models/problem.py:752
-#: judge/models/problem_data.py:55 judge/models/submission.py:76
+#: judge/models/problem_data.py:56 judge/models/submission.py:76
 msgid "problem"
 msgstr ""
 
@@ -2763,151 +2763,155 @@ msgstr ""
 msgid "DMOJ checker"
 msgstr ""
 
-#: judge/models/problem_data.py:57
+#: judge/models/problem_data.py:51
+msgid "Python checker"
+msgstr ""
+
+#: judge/models/problem_data.py:58
 msgid "data zip file"
 msgstr ""
 
-#: judge/models/problem_data.py:59
+#: judge/models/problem_data.py:60
 msgid "generator file"
 msgstr ""
 
-#: judge/models/problem_data.py:61 judge/models/problem_data.py:157
+#: judge/models/problem_data.py:62 judge/models/problem_data.py:158
 msgid "output prefix length"
 msgstr ""
 
-#: judge/models/problem_data.py:62 judge/models/problem_data.py:158
+#: judge/models/problem_data.py:63 judge/models/problem_data.py:159
 msgid "output limit length"
 msgstr ""
 
-#: judge/models/problem_data.py:63
+#: judge/models/problem_data.py:64
 msgid "init.yml generation feedback"
 msgstr ""
 
-#: judge/models/problem_data.py:64 judge/models/problem_data.py:159
+#: judge/models/problem_data.py:65 judge/models/problem_data.py:160
 msgid "checker"
 msgstr ""
 
-#: judge/models/problem_data.py:65
+#: judge/models/problem_data.py:66
 msgid "Grader"
 msgstr ""
 
-#: judge/models/problem_data.py:66
+#: judge/models/problem_data.py:67
 msgid "enable unicode"
 msgstr ""
 
-#: judge/models/problem_data.py:67
+#: judge/models/problem_data.py:68
 msgid "disable bigInteger / bigDecimal"
 msgstr ""
 
-#: judge/models/problem_data.py:68 judge/models/problem_data.py:160
+#: judge/models/problem_data.py:69 judge/models/problem_data.py:161
 msgid "checker arguments"
 msgstr ""
 
-#: judge/models/problem_data.py:69 judge/models/problem_data.py:161
+#: judge/models/problem_data.py:70 judge/models/problem_data.py:162
 msgid "Checker arguments as a JSON object."
 msgstr ""
 
-#: judge/models/problem_data.py:71
+#: judge/models/problem_data.py:72
 msgid "custom checker file"
 msgstr ""
 
-#: judge/models/problem_data.py:79
+#: judge/models/problem_data.py:80
 msgid "custom grader file"
 msgstr ""
 
-#: judge/models/problem_data.py:85
+#: judge/models/problem_data.py:86
 msgid "custom header file"
 msgstr ""
 
-#: judge/models/problem_data.py:91
+#: judge/models/problem_data.py:92
 msgid "grader arguments"
 msgstr ""
 
-#: judge/models/problem_data.py:92
+#: judge/models/problem_data.py:93
 msgid "grader arguments as a JSON object"
 msgstr ""
 
-#: judge/models/problem_data.py:93
+#: judge/models/problem_data.py:94
 msgid "test data storage size"
 msgstr ""
 
-#: judge/models/problem_data.py:94
+#: judge/models/problem_data.py:95
 msgid "Size of the test data zip file in bytes."
 msgstr ""
 
-#: judge/models/problem_data.py:97
+#: judge/models/problem_data.py:98
 msgid "archived test data storage size"
 msgstr ""
 
-#: judge/models/problem_data.py:98
+#: judge/models/problem_data.py:99
 msgid "Size of the test data zip file in bytes when archived."
 msgstr ""
 
-#: judge/models/problem_data.py:101 judge/models/problem_data.py:102
+#: judge/models/problem_data.py:102 judge/models/problem_data.py:103
 msgid "problem data"
 msgstr ""
 
-#: judge/models/problem_data.py:143
+#: judge/models/problem_data.py:144
 msgid "problem data set"
 msgstr ""
 
-#: judge/models/problem_data.py:145
+#: judge/models/problem_data.py:146
 msgid "case position"
 msgstr ""
 
-#: judge/models/problem_data.py:146
+#: judge/models/problem_data.py:147
 msgid "case type"
 msgstr ""
 
-#: judge/models/problem_data.py:147
+#: judge/models/problem_data.py:148
 msgid "Normal case"
 msgstr ""
 
-#: judge/models/problem_data.py:148
+#: judge/models/problem_data.py:149
 msgid "Batch start"
 msgstr ""
 
-#: judge/models/problem_data.py:149
+#: judge/models/problem_data.py:150
 msgid "Batch end"
 msgstr ""
 
-#: judge/models/problem_data.py:151
+#: judge/models/problem_data.py:152
 msgid "input file name"
 msgstr ""
 
-#: judge/models/problem_data.py:152
+#: judge/models/problem_data.py:153
 msgid "output file name"
 msgstr ""
 
-#: judge/models/problem_data.py:153
+#: judge/models/problem_data.py:154
 msgid "generator arguments"
 msgstr ""
 
-#: judge/models/problem_data.py:154
+#: judge/models/problem_data.py:155
 msgid "point value"
 msgstr ""
 
-#: judge/models/problem_data.py:155
+#: judge/models/problem_data.py:156
 msgid "case is pretest?"
 msgstr ""
 
-#: judge/models/problem_data.py:156
+#: judge/models/problem_data.py:157
 msgid "case is example?"
 msgstr ""
 
-#: judge/models/problem_data.py:162
+#: judge/models/problem_data.py:163
 msgid "batch dependencies"
 msgstr ""
 
-#: judge/models/problem_data.py:163
+#: judge/models/problem_data.py:164
 msgid "batch dependencies as a comma-separated list of integers"
 msgstr ""
 
-#: judge/models/problem_data.py:166
+#: judge/models/problem_data.py:167
 msgid "problem test case"
 msgstr ""
 
-#: judge/models/problem_data.py:167
+#: judge/models/problem_data.py:168
 msgid "problem test cases"
 msgstr ""
 
@@ -3953,22 +3957,26 @@ msgstr ""
 msgid "Preparing contest data"
 msgstr ""
 
-#: judge/tasks/problem.py:56
+#: judge/tasks/problem.py:48 judge/views/problem_data.py:85
+msgid "The test data file name must end with .zip."
+msgstr ""
+
+#: judge/tasks/problem.py:60
 msgid "The uploaded file is not a valid zip archive."
 msgstr ""
 
-#: judge/tasks/problem.py:97
+#: judge/tasks/problem.py:101
 msgid "problem.xml not found in the downloaded package."
 msgstr ""
 
-#: judge/tasks/problem.py:114
+#: judge/tasks/problem.py:118
 #, python-format
 msgid ""
 "Cannot automatically map Polygon language \"%s\" to a site language. Please "
 "upload the package manually to choose mappings."
 msgstr ""
 
-#: judge/tasks/problem.py:124
+#: judge/tasks/problem.py:128
 #, python-format
 msgid "None of the package statements map to the main site language (%s)."
 msgstr ""
@@ -4377,88 +4385,92 @@ msgid "How did you corrupt the custom checker path?"
 msgstr ""
 
 #: judge/utils/problem_data.py:77
-msgid "Only C++, Pascal, or Java checkers are supported."
+msgid "Only C++, Pascal, Java, or Python checkers are supported."
 msgstr ""
 
 #: judge/utils/problem_data.py:79
 msgid "How did you corrupt the checker arguments?"
 msgstr ""
 
-#: judge/utils/problem_data.py:91
+#: judge/utils/problem_data.py:81
+msgid "Use the Python checker type with a .py checker file."
+msgstr ""
+
+#: judge/utils/problem_data.py:95
 msgid "How did you corrupt the custom grader path?"
 msgstr ""
 
-#: judge/utils/problem_data.py:110
+#: judge/utils/problem_data.py:114
 msgid "You must specify both input and output files."
 msgstr ""
 
-#: judge/utils/problem_data.py:114
+#: judge/utils/problem_data.py:118
 msgid "Input/Output file must be a string."
 msgstr ""
 
-#: judge/utils/problem_data.py:125
+#: judge/utils/problem_data.py:129
 msgid "Only accept `.cpp` interactor"
 msgstr ""
 
-#: judge/utils/problem_data.py:137
+#: judge/utils/problem_data.py:141
 msgid "Only accept `.cpp` entry"
 msgstr ""
 
-#: judge/utils/problem_data.py:140
+#: judge/utils/problem_data.py:144
 msgid "Only accept `.h` header"
 msgstr ""
 
-#: judge/utils/problem_data.py:160
+#: judge/utils/problem_data.py:164
 #, python-format
 msgid "Points must be defined for non-batch case #%d."
 msgstr ""
 
-#: judge/utils/problem_data.py:166
+#: judge/utils/problem_data.py:170
 #, python-format
 msgid "Input file for case %(case)d does not exist: %(file)s"
 msgstr ""
 
-#: judge/utils/problem_data.py:169
+#: judge/utils/problem_data.py:173
 #, python-format
 msgid "Output file for case %(case)d does not exist: %(file)s"
 msgstr ""
 
-#: judge/utils/problem_data.py:198
+#: judge/utils/problem_data.py:202
 #, python-format
 msgid "Batch start case #%d requires points."
 msgstr ""
 
-#: judge/utils/problem_data.py:205
+#: judge/utils/problem_data.py:209
 #, python-format
 msgid ""
 "Dependencies must be a comma-separated list of integers for batch start case "
 "#%d."
 msgstr ""
 
-#: judge/utils/problem_data.py:210
+#: judge/utils/problem_data.py:214
 #, python-format
 msgid "Dependencies must depend on previous batches for batch start case #%d."
 msgstr ""
 
-#: judge/utils/problem_data.py:213
+#: judge/utils/problem_data.py:217
 #, python-format
 msgid "Dependencies must be positive for batch start case #%d."
 msgstr ""
 
-#: judge/utils/problem_data.py:237
+#: judge/utils/problem_data.py:241
 #, python-format
 msgid "Attempt to end batch outside of one in case #%d."
 msgstr ""
 
-#: judge/utils/problem_data.py:249
+#: judge/utils/problem_data.py:253
 msgid "Total points must be greater than 0."
 msgstr ""
 
-#: judge/utils/problem_data.py:263
+#: judge/utils/problem_data.py:267
 msgid "How did you corrupt the zip path?"
 msgstr ""
 
-#: judge/utils/problem_data.py:269
+#: judge/utils/problem_data.py:273
 msgid "How did you corrupt the generator path?"
 msgstr ""
 
@@ -5467,63 +5479,71 @@ msgstr ""
 msgid "Output to file"
 msgstr ""
 
-#: judge/views/problem_data.py:72
+#: judge/views/problem_data.py:82
 msgid "Your zip file is invalid!"
 msgstr ""
 
-#: judge/views/problem_data.py:95
+#: judge/views/problem_data.py:94
+msgid "Only superusers can upload a Python checker."
+msgstr ""
+
+#: judge/views/problem_data.py:98
+msgid "Only superusers can set or change a Python checker."
+msgstr ""
+
+#: judge/views/problem_data.py:121
 msgid ""
 "Can be left blank. In case the output can be too long (over 20MB), please "
 "set this."
 msgstr ""
 
-#: judge/views/problem_data.py:146 judge/views/problem_data.py:149
+#: judge/views/problem_data.py:172 judge/views/problem_data.py:175
 #, python-brace-format
 msgid "Comparing submissions for {0}"
 msgstr ""
 
-#: judge/views/problem_data.py:189
+#: judge/views/problem_data.py:215
 msgid "No such submissions"
 msgstr ""
 
-#: judge/views/problem_data.py:189
+#: judge/views/problem_data.py:215
 msgid "Could not find any submissions."
 msgstr ""
 
-#: judge/views/problem_data.py:217
+#: judge/views/problem_data.py:243
 #, python-format
 msgid ""
 "Problem %s has been archived, so it can no longer be edited. Restore it from "
 "the archive if needed."
 msgstr ""
 
-#: judge/views/problem_data.py:232
+#: judge/views/problem_data.py:258
 msgid "Problem data archived"
 msgstr ""
 
-#: judge/views/problem_data.py:235
+#: judge/views/problem_data.py:261
 #, python-brace-format
 msgid "Editing data for {0}"
 msgstr ""
 
-#: judge/views/problem_data.py:238
+#: judge/views/problem_data.py:264
 #, python-format
 msgid "Editing data for %s"
 msgstr ""
 
-#: judge/views/problem_data.py:302
+#: judge/views/problem_data.py:329
 #, python-format
 msgid "Too many testcases, number of testcases must not exceed %s"
 msgstr ""
 
-#: judge/views/problem_data.py:314
+#: judge/views/problem_data.py:341
 #, python-format
 msgid ""
 "Storage limit exceeded for organization \"%(org)s\". Please delete some test "
 "data before uploading more."
 msgstr ""
 
-#: judge/views/problem_data.py:389 judge/views/problem_data.py:390
+#: judge/views/problem_data.py:416 judge/views/problem_data.py:417
 #, python-format
 msgid "Generated init.yml for %s"
 msgstr ""
@@ -8343,7 +8363,7 @@ msgid "Treat checker points as percentage"
 msgstr ""
 
 #: templates/problem/data.html:165
-msgid "Expected checker's extension must be in [cpp, pas, java], found "
+msgid "Expected checker's extension must be in [cpp, pas, java, py], found "
 msgstr ""
 
 #: templates/problem/data.html:283

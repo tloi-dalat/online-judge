@@ -73,10 +73,14 @@ class ProblemDataCompiler(object):
                 except Exception as e:
                     raise ProblemDataError(e)
 
-                if checker_ext not in ['cpp', 'pas', 'java']:
-                    raise ProblemDataError(_('Only C++, Pascal, or Java checkers are supported.'))
+                if checker_ext not in ['cpp', 'pas', 'java', 'py']:
+                    raise ProblemDataError(_('Only C++, Pascal, Java, or Python checkers are supported.'))
                 if not case.checker_args:
                     raise ProblemDataError(_('How did you corrupt the checker arguments?'))
+                if (checker_ext == 'py') != (json.loads(case.checker_args).get('type') == 'python'):
+                    raise ProblemDataError(_('Use the Python checker type with a .py checker file.'))
+                if checker_ext == 'py':
+                    return custom_checker_path[1]
 
             if case.checker_args:
                 return {

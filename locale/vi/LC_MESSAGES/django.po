@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dmoj\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 14:55+0000\n"
+"POT-Creation-Date: 2026-12-21 18:43+0000\n"
 "PO-Revision-Date: 2020-08-23 18:59\n"
 "Last-Translator: \n"
 "Language-Team: Vietnamese\n"
@@ -51,11 +51,11 @@ msgstr "Quản trị"
 msgid "Teacher"
 msgstr "Giáo viên"
 
-#: dmoj/settings.py:622
+#: dmoj/settings.py:623
 msgid "English"
 msgstr "Tiếng Anh"
 
-#: dmoj/settings.py:623
+#: dmoj/settings.py:624
 msgid "Vietnamese"
 msgstr "Tiếng Việt"
 
@@ -2064,7 +2064,7 @@ msgstr "tham gia kỳ thi"
 #: judge/models/contest.py:840 judge/models/contest.py:868
 #: judge/models/contest.py:912 judge/models/problem.py:718
 #: judge/models/problem.py:723 judge/models/problem.py:752
-#: judge/models/problem_data.py:55 judge/models/submission.py:76
+#: judge/models/problem_data.py:56 judge/models/submission.py:76
 msgid "problem"
 msgstr "bài tập"
 
@@ -2863,151 +2863,155 @@ msgstr "Trình chấm PEG"
 msgid "DMOJ checker"
 msgstr "Trình chấm DMOJ"
 
-#: judge/models/problem_data.py:57
+#: judge/models/problem_data.py:51
+msgid "Python checker"
+msgstr "Trình chấm Python"
+
+#: judge/models/problem_data.py:58
 msgid "data zip file"
 msgstr "tập tin dữ liệu nén dạng zip"
 
-#: judge/models/problem_data.py:59
+#: judge/models/problem_data.py:60
 msgid "generator file"
 msgstr "trình sinh test"
 
-#: judge/models/problem_data.py:61 judge/models/problem_data.py:157
+#: judge/models/problem_data.py:62 judge/models/problem_data.py:158
 msgid "output prefix length"
 msgstr "độ dài tiền tố kết quả đầu ra"
 
-#: judge/models/problem_data.py:62 judge/models/problem_data.py:158
+#: judge/models/problem_data.py:63 judge/models/problem_data.py:159
 msgid "output limit length"
 msgstr "hạn chế chiều dài đầu ra"
 
-#: judge/models/problem_data.py:63
+#: judge/models/problem_data.py:64
 msgid "init.yml generation feedback"
 msgstr "phản hồi khi tạo init.yml"
 
-#: judge/models/problem_data.py:64 judge/models/problem_data.py:159
+#: judge/models/problem_data.py:65 judge/models/problem_data.py:160
 msgid "checker"
 msgstr "trình chấm"
 
-#: judge/models/problem_data.py:65
+#: judge/models/problem_data.py:66
 msgid "Grader"
 msgstr "Bộ chấm"
 
-#: judge/models/problem_data.py:66
+#: judge/models/problem_data.py:67
 msgid "enable unicode"
 msgstr "bật unicode"
 
-#: judge/models/problem_data.py:67
+#: judge/models/problem_data.py:68
 msgid "disable bigInteger / bigDecimal"
 msgstr "tắt bigInteger / bigDecimal"
 
-#: judge/models/problem_data.py:68 judge/models/problem_data.py:160
+#: judge/models/problem_data.py:69 judge/models/problem_data.py:161
 msgid "checker arguments"
 msgstr "tham số của trình chấm"
 
-#: judge/models/problem_data.py:69 judge/models/problem_data.py:161
+#: judge/models/problem_data.py:70 judge/models/problem_data.py:162
 msgid "Checker arguments as a JSON object."
 msgstr "tham số của trình chấm là một JSON"
 
-#: judge/models/problem_data.py:71
+#: judge/models/problem_data.py:72
 msgid "custom checker file"
 msgstr "File trình chấm ngoài"
 
-#: judge/models/problem_data.py:79
+#: judge/models/problem_data.py:80
 msgid "custom grader file"
 msgstr "File grader tùy chỉnh"
 
-#: judge/models/problem_data.py:85
+#: judge/models/problem_data.py:86
 msgid "custom header file"
 msgstr "File header"
 
-#: judge/models/problem_data.py:91
+#: judge/models/problem_data.py:92
 msgid "grader arguments"
 msgstr "tham số grader"
 
-#: judge/models/problem_data.py:92
+#: judge/models/problem_data.py:93
 msgid "grader arguments as a JSON object"
 msgstr "tham số của grader là một JSON"
 
-#: judge/models/problem_data.py:93
+#: judge/models/problem_data.py:94
 msgid "test data storage size"
 msgstr "kích thước dữ liệu test"
 
-#: judge/models/problem_data.py:94
+#: judge/models/problem_data.py:95
 msgid "Size of the test data zip file in bytes."
 msgstr "Kích thước file zip dữ liệu test tính bằng byte."
 
-#: judge/models/problem_data.py:97
+#: judge/models/problem_data.py:98
 msgid "archived test data storage size"
 msgstr "kích thước dữ liệu test đã lưu trữ"
 
-#: judge/models/problem_data.py:98
+#: judge/models/problem_data.py:99
 msgid "Size of the test data zip file in bytes when archived."
 msgstr "Kích thước file zip dữ liệu test khi được lưu trữ, tính bằng byte."
 
-#: judge/models/problem_data.py:101 judge/models/problem_data.py:102
+#: judge/models/problem_data.py:102 judge/models/problem_data.py:103
 msgid "problem data"
 msgstr "dữ liệu bài tập"
 
-#: judge/models/problem_data.py:143
+#: judge/models/problem_data.py:144
 msgid "problem data set"
 msgstr "tập dữ liệu bài"
 
-#: judge/models/problem_data.py:145
+#: judge/models/problem_data.py:146
 msgid "case position"
 msgstr "vị trí test"
 
-#: judge/models/problem_data.py:146
+#: judge/models/problem_data.py:147
 msgid "case type"
 msgstr "kiểu test"
 
-#: judge/models/problem_data.py:147
+#: judge/models/problem_data.py:148
 msgid "Normal case"
 msgstr "Test đơn"
 
-#: judge/models/problem_data.py:148
+#: judge/models/problem_data.py:149
 msgid "Batch start"
 msgstr "Bắt đầu nhóm test"
 
-#: judge/models/problem_data.py:149
+#: judge/models/problem_data.py:150
 msgid "Batch end"
 msgstr "Hết nhóm test"
 
-#: judge/models/problem_data.py:151
+#: judge/models/problem_data.py:152
 msgid "input file name"
 msgstr "tên file dữ liệu đầu vào"
 
-#: judge/models/problem_data.py:152
+#: judge/models/problem_data.py:153
 msgid "output file name"
 msgstr "tên file kết quả đầu ra"
 
-#: judge/models/problem_data.py:153
+#: judge/models/problem_data.py:154
 msgid "generator arguments"
 msgstr "tham số trình sinh"
 
-#: judge/models/problem_data.py:154
+#: judge/models/problem_data.py:155
 msgid "point value"
 msgstr "điểm"
 
-#: judge/models/problem_data.py:155
+#: judge/models/problem_data.py:156
 msgid "case is pretest?"
 msgstr "là pretest?"
 
-#: judge/models/problem_data.py:156
+#: judge/models/problem_data.py:157
 msgid "case is example?"
 msgstr "là ví dụ?"
 
-#: judge/models/problem_data.py:162
+#: judge/models/problem_data.py:163
 msgid "batch dependencies"
 msgstr "phụ thuộc nhóm test"
 
-#: judge/models/problem_data.py:163
+#: judge/models/problem_data.py:164
 msgid "batch dependencies as a comma-separated list of integers"
 msgstr "các nhóm test phụ thuộc, là danh sách số nguyên cách nhau bởi dấu phẩy"
 
-#: judge/models/problem_data.py:166
+#: judge/models/problem_data.py:167
 msgid "problem test case"
 msgstr "test case của bài tập"
 
-#: judge/models/problem_data.py:167
+#: judge/models/problem_data.py:168
 msgid "problem test cases"
 msgstr "test case của bài tập"
 
@@ -4071,15 +4075,19 @@ msgstr "Đang lọc dữ liệu"
 msgid "Preparing contest data"
 msgstr "Đang chuẩn bị dữ liệu kỳ thi"
 
-#: judge/tasks/problem.py:56
+#: judge/tasks/problem.py:48 judge/views/problem_data.py:85
+msgid "The test data file name must end with .zip."
+msgstr "Tên file dữ liệu test phải có đuôi .zip."
+
+#: judge/tasks/problem.py:60
 msgid "The uploaded file is not a valid zip archive."
 msgstr "Tệp đã tải lên không phải là tệp zip hợp lệ."
 
-#: judge/tasks/problem.py:97
+#: judge/tasks/problem.py:101
 msgid "problem.xml not found in the downloaded package."
 msgstr "Không tìm thấy problem.xml trong gói đã tải về."
 
-#: judge/tasks/problem.py:114
+#: judge/tasks/problem.py:118
 #, python-format
 msgid ""
 "Cannot automatically map Polygon language \"%s\" to a site language. Please "
@@ -4088,7 +4096,7 @@ msgstr ""
 "Không thể tự động ánh xạ ngôn ngữ Polygon \"%s\" sang ngôn ngữ của trang. "
 "Vui lòng tải gói lên thủ công để chọn ánh xạ."
 
-#: judge/tasks/problem.py:124
+#: judge/tasks/problem.py:128
 #, python-format
 msgid "None of the package statements map to the main site language (%s)."
 msgstr ""
@@ -4501,58 +4509,62 @@ msgid "How did you corrupt the custom checker path?"
 msgstr "Phá kiểu gì mà mất tiêu checker rồi?"
 
 #: judge/utils/problem_data.py:77
-msgid "Only C++, Pascal, or Java checkers are supported."
-msgstr "Chỉ hỗ trợ checker viết bằng C++, Pascal hoặc Java."
+msgid "Only C++, Pascal, Java, or Python checkers are supported."
+msgstr "Chỉ hỗ trợ checker viết bằng C++, Pascal, Java hoặc Python."
 
 #: judge/utils/problem_data.py:79
 msgid "How did you corrupt the checker arguments?"
 msgstr "Phá kiểu gì mà mất tiêu checker arguments rồi?"
 
-#: judge/utils/problem_data.py:91
+#: judge/utils/problem_data.py:81
+msgid "Use the Python checker type with a .py checker file."
+msgstr "Dùng kiểu trình chấm Python với file trình chấm .py."
+
+#: judge/utils/problem_data.py:95
 msgid "How did you corrupt the custom grader path?"
 msgstr "Phá kiểu gì mà mất tiêu grader rồi?"
 
-#: judge/utils/problem_data.py:110
+#: judge/utils/problem_data.py:114
 msgid "You must specify both input and output files."
 msgstr "Bạn phải chỉ định cả file dữ liệu đầu vào và file kết quả đầu ra."
 
-#: judge/utils/problem_data.py:114
+#: judge/utils/problem_data.py:118
 msgid "Input/Output file must be a string."
 msgstr "Tên file dữ liệu đầu vào/kết quả đầu ra phải là xâu."
 
-#: judge/utils/problem_data.py:125
+#: judge/utils/problem_data.py:129
 msgid "Only accept `.cpp` interactor"
 msgstr "Chỉ chấp nhận `.cpp` interactor"
 
-#: judge/utils/problem_data.py:137
+#: judge/utils/problem_data.py:141
 msgid "Only accept `.cpp` entry"
 msgstr "Chỉ chấp nhận file entry `.cpp`"
 
-#: judge/utils/problem_data.py:140
+#: judge/utils/problem_data.py:144
 msgid "Only accept `.h` header"
 msgstr "Chỉ chấp nhận file header `.h`"
 
-#: judge/utils/problem_data.py:160
+#: judge/utils/problem_data.py:164
 #, python-format
 msgid "Points must be defined for non-batch case #%d."
 msgstr "Test #%d phải được set điểm vì không nằm trong nhóm nào."
 
-#: judge/utils/problem_data.py:166
+#: judge/utils/problem_data.py:170
 #, python-format
 msgid "Input file for case %(case)d does not exist: %(file)s"
 msgstr "Không tìm thấy file dữ liệu đầu vào của case %(case)d: %(file)s"
 
-#: judge/utils/problem_data.py:169
+#: judge/utils/problem_data.py:173
 #, python-format
 msgid "Output file for case %(case)d does not exist: %(file)s"
 msgstr "Không tìm thấy file kết quả đầu ra của case %(case)d: %(file)s"
 
-#: judge/utils/problem_data.py:198
+#: judge/utils/problem_data.py:202
 #, python-format
 msgid "Batch start case #%d requires points."
 msgstr "Test #%d bắt đầu nhóm phải có điểm."
 
-#: judge/utils/problem_data.py:205
+#: judge/utils/problem_data.py:209
 #, python-format
 msgid ""
 "Dependencies must be a comma-separated list of integers for batch start case "
@@ -4561,30 +4573,30 @@ msgstr ""
 "Phụ thuộc phải là danh sách số nguyên cách nhau bởi dấu phẩy ở test bắt đầu "
 "nhóm #%d."
 
-#: judge/utils/problem_data.py:210
+#: judge/utils/problem_data.py:214
 #, python-format
 msgid "Dependencies must depend on previous batches for batch start case #%d."
 msgstr "Phụ thuộc chỉ được là các nhóm test trước đó ở test bắt đầu nhóm #%d."
 
-#: judge/utils/problem_data.py:213
+#: judge/utils/problem_data.py:217
 #, python-format
 msgid "Dependencies must be positive for batch start case #%d."
 msgstr "Phụ thuộc phải là số dương ở test bắt đầu nhóm #%d."
 
-#: judge/utils/problem_data.py:237
+#: judge/utils/problem_data.py:241
 #, python-format
 msgid "Attempt to end batch outside of one in case #%d."
 msgstr "Kết thúc nhóm nhưng không có bắt đầu ở case #%d"
 
-#: judge/utils/problem_data.py:249
+#: judge/utils/problem_data.py:253
 msgid "Total points must be greater than 0."
 msgstr "Tổng điểm của các test phải lớn hơn 0."
 
-#: judge/utils/problem_data.py:263
+#: judge/utils/problem_data.py:267
 msgid "How did you corrupt the zip path?"
 msgstr "Bạn đã làm hỏng đường dẫn zip như thế nào?"
 
-#: judge/utils/problem_data.py:269
+#: judge/utils/problem_data.py:273
 msgid "How did you corrupt the generator path?"
 msgstr "Bạn đã làm hỏng đường dẫn generator như thế nào?"
 
@@ -5606,31 +5618,39 @@ msgstr "Tập tin đầu vào"
 msgid "Output to file"
 msgstr "Tập tin đầu ra"
 
-#: judge/views/problem_data.py:72
+#: judge/views/problem_data.py:82
 msgid "Your zip file is invalid!"
 msgstr "File nén bị lỗi!"
 
-#: judge/views/problem_data.py:95
+#: judge/views/problem_data.py:94
+msgid "Only superusers can upload a Python checker."
+msgstr "Chỉ superuser mới được tải lên trình chấm Python."
+
+#: judge/views/problem_data.py:98
+msgid "Only superusers can set or change a Python checker."
+msgstr "Chỉ superuser mới được chọn hoặc thay đổi trình chấm Python."
+
+#: judge/views/problem_data.py:121
 msgid ""
 "Can be left blank. In case the output can be too long (over 20MB), please "
 "set this."
 msgstr ""
 "Có thể bỏ trống. Chỉ thiết lập nếu kết quả đầu ra có thể quá dài (hơn 20MB)."
 
-#: judge/views/problem_data.py:146 judge/views/problem_data.py:149
+#: judge/views/problem_data.py:172 judge/views/problem_data.py:175
 #, python-brace-format
 msgid "Comparing submissions for {0}"
 msgstr "So sánh các bài nộp cho {0}"
 
-#: judge/views/problem_data.py:189
+#: judge/views/problem_data.py:215
 msgid "No such submissions"
 msgstr "Không thấy bài nộp"
 
-#: judge/views/problem_data.py:189
+#: judge/views/problem_data.py:215
 msgid "Could not find any submissions."
 msgstr "Không tìm thấy bài nộp nào."
 
-#: judge/views/problem_data.py:217
+#: judge/views/problem_data.py:243
 #, python-format
 msgid ""
 "Problem %s has been archived, so it can no longer be edited. Restore it from "
@@ -5639,26 +5659,26 @@ msgstr ""
 "Bài tập %s đã được lưu trữ, không thể chỉnh sửa nữa. Hãy khôi phục từ kho "
 "lưu trữ nếu cần."
 
-#: judge/views/problem_data.py:232
+#: judge/views/problem_data.py:258
 msgid "Problem data archived"
 msgstr "Dữ liệu bài tập đã được lưu trữ"
 
-#: judge/views/problem_data.py:235
+#: judge/views/problem_data.py:261
 #, python-brace-format
 msgid "Editing data for {0}"
 msgstr "Sửa dữ liệu cho {0}"
 
-#: judge/views/problem_data.py:238
+#: judge/views/problem_data.py:264
 #, python-format
 msgid "Editing data for %s"
 msgstr "Chỉnh sửa các dữ liệu cho %s"
 
-#: judge/views/problem_data.py:302
+#: judge/views/problem_data.py:329
 #, python-format
 msgid "Too many testcases, number of testcases must not exceed %s"
 msgstr "Quá nhiều testcase, số lượng testcase không được vượt quá %s"
 
-#: judge/views/problem_data.py:314
+#: judge/views/problem_data.py:341
 #, python-format
 msgid ""
 "Storage limit exceeded for organization \"%(org)s\". Please delete some test "
@@ -5667,7 +5687,7 @@ msgstr ""
 "Dung lượng lưu trữ đã vượt giới hạn cho tổ chức \"%(org)s\". Vui lòng xóa "
 "một số dữ liệu test trước khi tải lên thêm."
 
-#: judge/views/problem_data.py:389 judge/views/problem_data.py:390
+#: judge/views/problem_data.py:416 judge/views/problem_data.py:417
 #, python-format
 msgid "Generated init.yml for %s"
 msgstr "Tạo file init.yml cho %s"
@@ -8572,8 +8592,8 @@ msgid "Treat checker points as percentage"
 msgstr "Coi điểm trình chấm là phần trăm"
 
 #: templates/problem/data.html:165
-msgid "Expected checker's extension must be in [cpp, pas, java], found "
-msgstr "Trình chấm ngoài phải có đuôi file là cpp, pas hoặc java, không phải "
+msgid "Expected checker's extension must be in [cpp, pas, java, py], found "
+msgstr "Trình chấm ngoài phải có đuôi file là cpp, pas, java hoặc py, không phải "
 
 #: templates/problem/data.html:283
 msgid "Instruction"
