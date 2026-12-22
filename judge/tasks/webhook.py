@@ -30,9 +30,11 @@ def get_webhook_config(event_name):
         }
     return webhook
 
+
 def get_env_prefix():
     env = (getattr(settings, 'ENVIRONMENT', '') or '').strip().upper()
     return f'[{env}] ' if env else ''
+
 
 def send_webhook(webhook_config, title, description, author, color='03b2f8', **kwargs):
     webhook = DiscordWebhook(url=webhook_config['url'], thread_id=webhook_config['thread_id'])
@@ -250,7 +252,7 @@ def queue_time_stats():
         f.seek(0)
         chart_bytes = f.read()
 
-    embed = DiscordEmbed(title=f'Queue time, {start_time:%Y-%m-%d}', color='03b2f8')
+    embed = DiscordEmbed(title=f'{get_env_prefix()}Queue time, {start_time:%Y-%m-%d}', color='03b2f8')
     embed.set_image('attachment://chart.png')
     webhook = DiscordWebhook(url=webhook_config['url'], thread_id=webhook_config['thread_id'])
     webhook.add_file(chart_bytes, 'chart.png')
