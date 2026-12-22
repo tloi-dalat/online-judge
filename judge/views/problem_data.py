@@ -66,11 +66,31 @@ class ProblemDataForm(ModelForm):
     io_output_file = CharField(max_length=100, label=gettext_lazy('Output to file'), required=False)
     checker_type = ChoiceField(choices=CUSTOM_CHECKERS, widget=Select2Widget(attrs={'style': 'width: 200px'}))
 
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+
     def clean_zipfile(self):
         if hasattr(self, 'zip_valid_err'):
             err_str = str(self.zip_valid_err)
             raise ValidationError(_('Your zip file is invalid!') + ' Error: ' + err_str)
-        return self.cleaned_data['zipfile']
+        zipfile = self.cleaned_data['zipfile']
+        if 'zipfile' in self.changed_data and zipfile and not zipfile.name.lower().endswith('.zip'):
+            raise ValidationError(_('The test data file name must end with .zip.'))
+        return zipfile
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if self.user.is_superuser:
+            return cleaned_data
+        custom_checker = cleaned_data.get('custom_checker')
+        if not custom_checker or not custom_checker.name.lower().endswith('.py'):
+            return cleaned_data
+        if 'custom_checker' in self.changed_data:
+            raise ValidationError(_('Only superusers can upload a Python checker.'))
+        if cleaned_data.get('checker') == 'bridged' and {'checker', 'checker_args'}.intersection(self.changed_data):
+            raise ValidationError(_('Only superusers can set or change a Python checker.'))
+        return cleaned_data
 
     clean_checker_args = checker_args_cleaner
     clean_grader_args = grader_args_cleaner
@@ -242,7 +262,8 @@ class ProblemDataView(TitleMixin, ProblemManagerMixin):
     def get_data_form(self, post=False):
         return ProblemDataForm(data=self.request.POST if post else None, prefix='problem-data',
                                files=self.request.FILES if post else None,
-                               instance=ProblemData.objects.get_or_create(problem=self.object)[0])
+                               instance=ProblemData.objects.get_or_create(problem=self.object)[0],
+                               user=self.request.user)
 
     def get_case_formset(self, files, post=False):
         return ProblemCaseFormSet(data=self.request.POST if post else None, prefix='cases', valid_files=files,

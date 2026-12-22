@@ -43,6 +43,10 @@ def reassemble_problem_data_zip(upload_id, problem_code):
     problem = Problem.objects.get(code=problem_code)
     data = ProblemData.objects.get_or_create(problem=problem)[0]
 
+    if not chunked_upload.filename.lower().endswith('.zip'):
+        chunked_upload.delete()
+        raise ProblemDataError(_('The test data file name must end with .zip.'))
+
     name = _problem_directory_file(problem.code, chunked_upload.filename)
     with chunked_upload.get_uploaded_file() as uploaded_file:
         saved_name = problem_data_storage.save(name, uploaded_file)
