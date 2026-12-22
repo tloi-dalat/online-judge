@@ -76,6 +76,9 @@ class ThrottledDiscordWebhookHandler(logging.Handler):
                 'url': webhook_config,
                 'thread_id': None,
             }
+        env = (getattr(settings, 'ENVIRONMENT', '') or '').strip().upper()
+        if env:
+            subject = f'[{env}] {subject}'
         prefix = settings.DISCORD_WEBHOOK_PREFIX.strip()
         content = f'{prefix}\n{subject}' if prefix else subject
         webhook = DiscordWebhook(url=webhook_config['url'], content=content, thread_id=webhook_config['thread_id'])

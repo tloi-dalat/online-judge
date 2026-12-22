@@ -30,12 +30,15 @@ def get_webhook_config(event_name):
         }
     return webhook
 
+def get_env_prefix():
+    env = (getattr(settings, 'ENVIRONMENT', '') or '').strip().upper()
+    return f'[{env}] ' if env else ''
 
 def send_webhook(webhook_config, title, description, author, color='03b2f8', **kwargs):
     webhook = DiscordWebhook(url=webhook_config['url'], thread_id=webhook_config['thread_id'])
 
     embed = DiscordEmbed(
-        title=title,
+        title=f'{get_env_prefix()}{title}',
         description=description,
         color=color,
         **kwargs,
