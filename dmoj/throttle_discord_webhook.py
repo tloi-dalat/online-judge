@@ -7,6 +7,8 @@ from django.conf import settings
 from django.core.cache import cache
 from django.views.debug import ExceptionReporter
 
+from judge.utils.env import get_env_prefix
+
 
 def new_webhook():
     cache.add('error_discord_webhook_throttle', 0, settings.VNOJ_DISCORD_WEBHOOK_THROTTLING[1])
@@ -76,6 +78,7 @@ class ThrottledDiscordWebhookHandler(logging.Handler):
                 'url': webhook_config,
                 'thread_id': None,
             }
+        subject = f'{get_env_prefix()}{subject}'
         prefix = settings.DISCORD_WEBHOOK_PREFIX.strip()
         content = f'{prefix}\n{subject}' if prefix else subject
         webhook = DiscordWebhook(url=webhook_config['url'], content=content, thread_id=webhook_config['thread_id'])

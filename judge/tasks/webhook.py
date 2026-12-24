@@ -15,6 +15,7 @@ from django.db.models.functions import Cast
 
 from judge.jinja2.gravatar import gravatar
 from judge.models import BlogPost, Comment, Contest, Problem, Submission, Ticket, TicketMessage
+from judge.utils.env import get_env_prefix
 
 __all__ = ('on_new_ticket', 'on_new_comment', 'on_new_problem', 'on_new_contest',
            'on_new_blogpost', 'on_new_ticket_message', 'on_long_queue')
@@ -35,7 +36,7 @@ def send_webhook(webhook_config, title, description, author, color='03b2f8', **k
     webhook = DiscordWebhook(url=webhook_config['url'], thread_id=webhook_config['thread_id'])
 
     embed = DiscordEmbed(
-        title=title,
+        title=f'{get_env_prefix()}{title}',
         description=description,
         color=color,
         **kwargs,
@@ -247,7 +248,7 @@ def queue_time_stats():
         f.seek(0)
         chart_bytes = f.read()
 
-    embed = DiscordEmbed(title=f'Queue time, {start_time:%Y-%m-%d}', color='03b2f8')
+    embed = DiscordEmbed(title=f'{get_env_prefix()}Queue time, {start_time:%Y-%m-%d}', color='03b2f8')
     embed.set_image('attachment://chart.png')
     webhook = DiscordWebhook(url=webhook_config['url'], thread_id=webhook_config['thread_id'])
     webhook.add_file(chart_bytes, 'chart.png')
