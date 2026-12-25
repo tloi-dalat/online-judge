@@ -209,10 +209,10 @@ LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
     'formatters': {
-        'file': {'format': '%(levelname)s %(asctime)s %(module)s %(message)s'},
+        'json': {'()': 'dmoj_otel.JsonFormatter'},
     },
     'handlers': {
-        'console': {'level': 'DEBUG', 'class': 'logging.StreamHandler', 'formatter': 'file'},
+        'console': {'level': 'DEBUG', 'class': 'logging.StreamHandler', 'formatter': 'json'},
         'mail_admins': {'level': 'ERROR', 'class': 'dmoj.throttle_mail.ThrottledEmailHandler'},
     },
     'loggers': {
