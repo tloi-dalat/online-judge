@@ -14,6 +14,7 @@ from django.core.cache.utils import make_template_fragment_key
 from django.db import transaction
 from django.db.models.signals import m2m_changed, post_delete, post_save
 from django.dispatch import receiver
+from impersonate.signals import session_begin, session_end
 from registration.models import RegistrationProfile
 from registration.signals import user_activated, user_registered
 
@@ -308,6 +309,16 @@ def auth_user_logged_out(sender, request, user, **kwargs):
 @receiver(user_login_failed)
 def auth_user_login_failed(sender, **kwargs):
     logger.warning('login failed')
+
+
+@receiver(session_begin)
+def impersonation_started(sender, impersonator, impersonating, request, **kwargs):
+    logger.warning('impersonation started', impersonator_id=impersonator.id, target_user_id=impersonating.id)
+
+
+@receiver(session_end)
+def impersonation_ended(sender, impersonator, impersonating, request, **kwargs):
+    logger.info('impersonation ended', impersonator_id=impersonator.id, target_user_id=impersonating.id)
 
 
 ADMIN_ACTIONS = {ADDITION: 'added', CHANGE: 'changed', DELETION: 'deleted'}

@@ -10,7 +10,8 @@ from django.contrib.auth import logout as auth_logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import Permission, User
-from django.contrib.auth.views import LoginView, PasswordChangeView, PasswordResetView, redirect_to_login
+from django.contrib.auth.views import LoginView, PasswordChangeView, PasswordResetConfirmView, PasswordResetView, \
+    redirect_to_login
 from django.contrib.contenttypes.models import ContentType
 from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured, PermissionDenied, ValidationError
@@ -768,3 +769,9 @@ class CustomPasswordResetView(PasswordResetView):
     def form_invalid(self, form):
         logger.info('password reset form invalid', error_fields=list(form.errors))
         return super().form_invalid(form)
+
+
+class CustomPasswordResetConfirmView(PasswordResetConfirmView):
+    def form_valid(self, form):
+        logger.info('password reset completed', target_user_id=form.user.id)
+        return super().form_valid(form)
