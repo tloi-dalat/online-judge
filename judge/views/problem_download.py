@@ -1,4 +1,5 @@
 import os
+import time
 import zipfile
 from io import BytesIO
 
@@ -40,6 +41,7 @@ class DownloadProblemFullPackage(LoginRequiredMixin, ProblemDownloadMixin, Singl
 
     def get(self, request, *args, **kwargs):
         problem = self.get_object()
+        start = time.monotonic()
 
         try:
             buffer = BytesIO()
@@ -56,7 +58,8 @@ class DownloadProblemFullPackage(LoginRequiredMixin, ProblemDownloadMixin, Singl
 
             response = HttpResponse(buffer.getvalue(), content_type='application/zip')
             response['Content-Disposition'] = f'attachment; filename="{problem.code}_package.zip"'
-            logger.info('problem package downloaded', problem_code=problem.code, size_bytes=buffer.tell())
+            logger.info('problem package downloaded', problem_code=problem.code, size_bytes=buffer.tell(),
+                        duration_ms=round((time.monotonic() - start) * 1000, 1))
             return response
 
         except Exception as e:

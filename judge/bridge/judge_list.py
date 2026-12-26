@@ -99,6 +99,7 @@ class JudgeList(object):
                 self.min_tier = min(judge.tier for judge in self.judges
                                     if judge.tier is not None and not judge.is_disabled)
             except ValueError:
+                logger.debug('no eligible judges for minimum tier', judge_count=len(self.judges))
                 self.min_tier = None
 
             if old != self.min_tier:
@@ -158,7 +159,7 @@ class JudgeList(object):
                 try:
                     del self.submission_map[sub]
                 except KeyError:
-                    pass
+                    logger.debug('removed judge had no tracked submission', judge_name=judge.name, submission_id=sub)
             self.judges.discard(judge)
             logger.info('judge removed', judge_name=judge.name, submission_id=sub, judge_count=len(self.judges))
             self._update_min_tier()
@@ -192,7 +193,7 @@ class JudgeList(object):
                 try:
                     node = self.node_map[submission]
                 except KeyError:
-                    pass
+                    logger.info('abort request for unknown submission', submission_id=submission)
                 else:
                     self.queue.remove(node)
                     del self.node_map[submission]
@@ -250,4 +251,5 @@ class JudgeList(object):
                 logger.info('queued submission', submission_id=id, problem_code=problem, language=language,
                             priority=priority, free_judge_count=len(available), queue_counts=list(self.queue.counts))
                 if self.queue.is_long_queue():
+                    logger.warning('long judge queue', queue_counts=list(self.queue.counts))
                     on_long_queue.delay(self.queue.counts)

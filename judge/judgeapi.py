@@ -65,6 +65,7 @@ def judge_submission(submission, rejudge=False, batch_rejudge=False, judge_id=No
         updates['is_pretested'] = all(ContestSubmission.objects.filter(submission=submission)
                                       .values_list('problem__contest__run_pretests_only', 'problem__is_pretested')[0])
     except IndexError:
+        logger.debug('submission not in a contest, using default priority', submission_id=submission.id)
         priority = DEFAULT_PRIORITY
     else:
         priority = CONTEST_SUBMISSION_PRIORITY
@@ -93,6 +94,7 @@ def judge_submission(submission, rejudge=False, batch_rejudge=False, judge_id=No
         if participation.live or participation.spectate:
             banned_judges = list(participation.contest.banned_judges.values_list('name', flat=True))
 
+    final_priority = BATCH_REJUDGE_PRIORITY if batch_rejudge else (REJUDGE_PRIORITY if rejudge else priority)
     start = time.monotonic()
     try:
         response = judge_request({
@@ -104,21 +106,25 @@ def judge_submission(submission, rejudge=False, batch_rejudge=False, judge_id=No
             'source': submission.source.source,
             'judge-id': judge_id,
             'banned-judges': banned_judges,
-            'priority': BATCH_REJUDGE_PRIORITY if batch_rejudge else (REJUDGE_PRIORITY if rejudge else priority),
+            'priority': final_priority,
         })
     except BaseException:
         logger.exception('failed to send submission to judge', submission_id=submission.id,
+                         problem_code=submission.problem.code, language=submission.language.key,
                          duration_ms=round((time.monotonic() - start) * 1000, 1))
         Submission.objects.filter(id=submission.id).update(status='IE', result='IE')
         success = False
     else:
         if response['name'] != 'submission-received' or response['submission-id'] != submission.id:
             logger.error('bridge rejected submission request', submission_id=submission.id,
-                         response_name=response['name'])
+                         response_name=response['name'], response_submission_id=response.get('submission-id'),
+                         priority=final_priority)
             Submission.objects.filter(id=submission.id).update(status='IE', result='IE')
         else:
-            logger.info('submission queued to judge', submission_id=submission.id, priority=priority,
-                        rejudge=rejudge, batch_rejudge=batch_rejudge,
+            logger.info('submission queued to judge', submission_id=submission.id,
+                        problem_code=submission.problem.code, profile_id=submission.user_id,
+                        language=submission.language.key, priority=final_priority, rejudge=rejudge,
+                        batch_rejudge=batch_rejudge, judge_name=judge_id, banned_judge_count=len(banned_judges),
                         duration_ms=round((time.monotonic() - start) * 1000, 1))
         _post_update_submission(submission)
         success = True
@@ -126,10 +132,12 @@ def judge_submission(submission, rejudge=False, batch_rejudge=False, judge_id=No
 
 
 def disconnect_judge(judge, force=False):
+    logger.info('requesting judge disconnect', judge_name=judge.name, force=force)
     judge_request({'name': 'disconnect-judge', 'judge-id': judge.name, 'force': force}, reply=False)
 
 
 def update_disable_judge(judge):
+    logger.info('requesting judge disable state update', judge_name=judge.name, is_disabled=judge.is_disabled)
     judge_request({'name': 'disable-judge', 'judge-id': judge.name, 'is-disabled': judge.is_disabled})
 
 
@@ -138,11 +146,14 @@ def abort_submission(submission):
     # We only want to try to abort a submission if it's still grading, otherwise this can lead to fully graded
     # submissions marked as aborted.
     if submission.status == 'D':
+        logger.info('abort skipped, submission already graded', submission_id=submission.id)
         return
+    logger.info('requesting submission abort', submission_id=submission.id, status=submission.status)
     response = judge_request({'name': 'terminate-submission', 'submission-id': submission.id})
     # This defaults to true, so that in the case the JudgeList fails to remove the submission from the queue,
     # and returns a bad-request, the submission is not falsely shown as "Aborted" when it will still be judged.
     if not response.get('judge-aborted', True):
+        logger.info('submission aborted before judging', submission_id=submission.id)
         Submission.objects.filter(id=submission.id).update(status='AB', result='AB', points=0)
         event.post('sub_%s' % Submission.get_id_secret(submission.id), {'type': 'aborted'})
         _post_update_submission(submission, done=True)

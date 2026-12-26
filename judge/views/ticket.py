@@ -137,6 +137,7 @@ class NewProblemTicketView(LoginRequiredMixin, ProblemMixin, TitleMixin, TicketC
 
     def form_valid(self, form):
         if not self.object.is_accessible_by(self.request.user):
+            logger.warning('ticket creation denied', problem_code=self.object.code)
             raise Http404()
         ticket = self.save_new_ticket(form, self.object)
         return HttpResponseRedirect(reverse('ticket', args=[ticket.id]))
@@ -161,6 +162,7 @@ class TicketMixin(LoginRequiredMixin):
         linked = ticket.linked_item
         if isinstance(linked, Problem) and linked.is_editable_by(self.request.user):
             return ticket
+        logger.warning('ticket access denied', ticket_id=ticket.id)
         raise PermissionDenied()
 
 

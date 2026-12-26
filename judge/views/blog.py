@@ -44,30 +44,30 @@ def vote_blog(request, delta):
         return HttpResponseBadRequest()
 
     if request.profile.is_new_user:
-        logger.info('blog vote rejected', reason='new_user')
+        logger.warning('blog vote rejected', reason='new_user')
         return HttpResponseBadRequest(_('You must solve at least %d problems before you can vote.')
                                       % settings.VNOJ_INTERACT_MIN_PROBLEM_COUNT,
                                       content_type='text/plain')
 
     if request.profile.mute:
-        logger.info('blog vote rejected', reason='muted')
+        logger.warning('blog vote rejected', reason='muted')
         suffix_msg = '' if request.profile.ban_reason is None else _(' Reason: ') + request.profile.ban_reason
         return HttpResponseBadRequest(_('Your part is silent, little toad.') + suffix_msg, content_type='text/plain')
 
     try:
         blog_id = int(request.POST['id'])
     except ValueError:
-        logger.info('blog vote rejected', reason='invalid_id')
+        logger.warning('blog vote rejected', reason='invalid_id')
         return HttpResponseBadRequest()
 
     try:
         blog = BlogPost.objects.filter(id=blog_id).get()
     except BlogPost.DoesNotExist:
-        logger.info('blog vote rejected', reason='not_found', blog_id=blog_id)
+        logger.warning('blog vote rejected', reason='not_found', blog_id=blog_id)
         return HttpResponseNotFound(_('Blog post not found.'), content_type='text/plain')
 
     if blog.authors.filter(id=request.profile.id).exists():
-        logger.info('blog vote rejected', reason='own_blog', blog_id=blog_id)
+        logger.warning('blog vote rejected', reason='own_blog', blog_id=blog_id)
         return HttpResponseBadRequest(_('You cannot vote your own blog'), content_type='text/plain')
 
     vote = BlogVote()
@@ -84,8 +84,9 @@ def vote_blog(request, delta):
                     vote = BlogVote.objects.get(blog_id=blog_id, voter=request.profile)
                 except BlogVote.DoesNotExist:
                     # We must continue racing in case this is exploited to manipulate votes.
+                    logger.warning('blog vote race retried', blog_id=blog_id)
                     continue
-                logger.info('blog vote rejected', reason='duplicate_vote', blog_id=blog_id)
+                logger.warning('blog vote rejected', reason='duplicate_vote', blog_id=blog_id)
                 return HttpResponseBadRequest(_('You cannot vote twice.'), content_type='text/plain')
         else:
             BlogPost.objects.get(id=blog_id).vote(delta)
@@ -110,6 +111,7 @@ class BlogPostMixin(object):
     def get_object(self, queryset=None):
         post = super(BlogPostMixin, self).get_object(queryset)
         if not post.is_editable_by(self.request.user):
+            logger.warning('blog post edit denied', blog_id=post.id)
             raise PermissionDenied()
         return post
 
@@ -438,8 +440,9 @@ class BlogPostEdit(BlogPostMixin, TitleMixin, UpdateView):
         with revisions.create_revision(atomic=True):
             revisions.set_comment(_('Edited from site'))
             revisions.set_user(self.request.user)
+            response = super(BlogPostEdit, self).form_valid(form)
             logger.info('blog post edited', blog_id=self.object.id)
-            return super(BlogPostEdit, self).form_valid(form)
+            return response
 
     def dispatch(self, request, *args, **kwargs):
         if request.official_contest_mode and not request.user.is_superuser:
@@ -458,9 +461,11 @@ class BlogPostDelete(BlogPostMixin, SingleObjectMixin, View):
 
     def post(self, request, *args, **kwargs):
         if not request.user.has_perm('judge.delete_blogpost'):
+            logger.warning('blog post delete denied')
             raise PermissionDenied()
 
         post = self.get_object()
-        logger.info('blog post deleted', blog_id=post.id)
+        blog_id = post.id
         post.delete()
+        logger.info('blog post deleted', blog_id=blog_id)
         return HttpResponseRedirect('/')

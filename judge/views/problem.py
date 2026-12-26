@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import time
 from datetime import timedelta
 from operator import itemgetter
 from random import randrange
@@ -54,6 +55,8 @@ def get_contest_problem(problem, profile):
     try:
         return problem.contests.get(contest_id=profile.current_contest.contest_id)
     except ObjectDoesNotExist:
+        logger.debug('problem not in current contest', problem_code=problem.code,
+                     contest_id=profile.current_contest.contest_id)
         return None
 
 
@@ -263,6 +266,8 @@ class ProblemRaw(ProblemMixin, TitleMixin, TemplateResponseMixin, SingleObjectMi
         try:
             trans = self.object.translations.get(language=self.request.LANGUAGE_CODE)
         except ProblemTranslation.DoesNotExist:
+            logger.debug('no problem translation', problem_code=self.object.code,
+                         language_code=self.request.LANGUAGE_CODE)
             trans = None
 
         context['problem_name'] = self.object.name if trans is None else trans.name
@@ -373,6 +378,7 @@ class ProblemSubmitMixin:
         try:
             has_test_data = self.object.data_files.has_yml()
         except ObjectDoesNotExist:
+            logger.debug('problem has no data files', problem_code=self.object.code)
             has_test_data = self.object.is_manually_managed
 
         return {
@@ -416,7 +422,8 @@ class ProblemSubmitMixin:
 
         # Must check for zero and not None. None means infinite submissions remaining.
         if self.remaining_submission_count == 0:
-            log.warning('submission rejected', reason='contest_submission_limit')
+            log.warning('submission rejected', reason='contest_submission_limit',
+                        contest_participation_id=request.profile.current_contest.id)
             return generic_message(request, _('Too many submissions'),
                                    _('You have exceeded the submission limit for this problem.')), None
 
@@ -481,7 +488,11 @@ class ProblemSubmitMixin:
             source = SubmissionSource(submission=new_submission, source=form.cleaned_data['source'] + source_url)
             source.save()
 
-        log.info('submission created', submission_id=new_submission.id, language=new_submission.language.key)
+        log.info('submission created', submission_id=new_submission.id, language=new_submission.language.key,
+                 contest_participation_id=request.profile.current_contest.id if contest_problem is not None else None,
+                 contest_key=new_submission.contest_object.key if contest_problem is not None else None,
+                 judge_name=form.cleaned_data['judge'] or None, has_file=bool(submission_file),
+                 resubmit_of=getattr(getattr(self, 'old_submission', None), 'id', None))
 
         # Save a query.
         new_submission.source = source
@@ -554,7 +565,7 @@ class ProblemDetail(ProblemMixin, ProblemClarificationsMixin, SolvedProblemMixin
         try:
             editorial = Solution.objects.get(problem=self.object)
         except ObjectDoesNotExist:
-            pass
+            logger.debug('problem has no editorial', problem_code=self.object.code)
         else:
             context['editorial'] = editorial
             context['editorial_blocked'] = editorial.is_accessible_by(user) and is_editorial_blocked_by_contest(
@@ -562,6 +573,8 @@ class ProblemDetail(ProblemMixin, ProblemClarificationsMixin, SolvedProblemMixin
         try:
             translation = self.object.translations.get(language=self.request.LANGUAGE_CODE)
         except ProblemTranslation.DoesNotExist:
+            logger.debug('no problem translation', problem_code=self.object.code,
+                         language_code=self.request.LANGUAGE_CODE)
             context['title'] = self.object.name
             context['language'] = settings.LANGUAGE_CODE
             context['description'] = self.object.description
@@ -627,6 +640,7 @@ class LatexError(Exception):
 
 
 class ProblemPdfView(ProblemMixin, SingleObjectMixin, View):
+    logger = structlog.get_logger('judge.problem.pdf')
     languages = set(map(itemgetter(0), settings.LANGUAGES))
 
     def get(self, request, *args, **kwargs):
@@ -641,14 +655,18 @@ class ProblemPdfView(ProblemMixin, SingleObjectMixin, View):
         pdf_basename = '%s.%s.pdf' % (problem.code, language)
 
         def render_problem_pdf():
+            self.logger.info('rendering problem pdf', language_code=language, problem_code=problem.code)
+            start = time.monotonic()
+
             with translation.override(language):
                 try:
                     trans = problem.translations.get(language=language)
                 except ProblemTranslation.DoesNotExist:
+                    self.logger.debug('no problem translation', problem_code=problem.code, language_code=language)
                     trans = None
 
                 problem_name = trans.name if trans else problem.name
-                return render_pdf(
+                pdf = render_pdf(
                     html=get_template('problem/raw.html').render({
                         'problem': problem,
                         'problem_name': problem_name,
@@ -657,6 +675,9 @@ class ProblemPdfView(ProblemMixin, SingleObjectMixin, View):
                     }).replace('"//', '"https://').replace("'//", "'https://"),
                     title=problem_name,
                 )
+                self.logger.info('rendered problem pdf', language_code=language, problem_code=problem.code,
+                                 duration_ms=round((time.monotonic() - start) * 1000, 1))
+                return pdf
 
         response = HttpResponse()
         response['Content-Type'] = 'application/pdf'
@@ -855,7 +876,7 @@ class ProblemList(QueryStringSortMixin, TitleMixin, SolvedProblemMixin, Infinite
             try:
                 self.selected_types = list(map(int, request.GET.getlist('type')))
             except ValueError:
-                pass
+                logger.debug('invalid problem type filter ignored')
 
         self.point_start = safe_float_or_none(request.GET.get('point_start'))
         self.point_end = safe_float_or_none(request.GET.get('point_end'))
@@ -1001,7 +1022,7 @@ class ProblemClone(ProblemMixin, PermissionRequiredMixin, TitleMixin, SingleObje
             revisions.set_user(self.request.user)
             revisions.set_comment(_('Cloned problem from %s') % old_code)
 
-        logger.info('problem cloned', source_problem_code=old_code, problem_code=problem.code)
+        logger.info('problem cloned', source_problem_code=old_code, problem_code=problem.code, problem_id=problem.id)
         return HttpResponseRedirect(reverse('problem_edit', args=(problem.code,)))
 
     def dispatch(self, request, *args, **kwargs):
@@ -1046,7 +1067,7 @@ class ProblemCreate(PermissionRequiredMixin, TitleMixin, CreateView):
             revisions.set_comment(_('Created on site'))
             revisions.set_user(self.request.user)
 
-        logger.info('problem created', problem_code=problem.code)
+        logger.info('problem created', problem_code=problem.code, problem_id=problem.id)
         return HttpResponseRedirect(self.get_success_url())
 
     def get_initial(self):
@@ -1058,10 +1079,12 @@ class ProblemCreate(PermissionRequiredMixin, TitleMixin, CreateView):
         try:
             initial['group'] = ProblemGroup.objects.get(name='Uncategorized').pk
         except ProblemGroup.DoesNotExist:
+            logger.debug('default problem group missing, using first group')
             initial['group'] = ProblemGroup.objects.order_by('id').first().pk
         try:
             initial['types'] = ProblemType.objects.get(name='uncategorized').pk
         except ProblemType.DoesNotExist:
+            logger.debug('default problem type missing, using first type')
             initial['types'] = ProblemType.objects.order_by('id').first().pk
         return initial
 
@@ -1239,7 +1262,7 @@ class ProblemEdit(ProblemMixin, TitleMixin, UpdateView):
                 revisions.set_comment(_('Edited from site'))
                 revisions.set_user(self.request.user)
 
-            logger.info('problem edited', problem_code=problem.code)
+            logger.info('problem edited', problem_code=problem.code, problem_id=problem.id)
             return HttpResponseRedirect(reverse('problem_detail', args=[self.object.code]))
 
         return self.render_to_response(self.get_context_data(object=self.object))
@@ -1273,7 +1296,7 @@ class ProblemEditTypeGroup(PermissionRequiredMixin, ProblemMixin, TitleMixin, Up
                 revisions.set_comment(_('Edited types/group from site'))
                 revisions.set_user(self.request.user)
 
-            logger.info('problem types and group edited', problem_code=problem.code)
+            logger.info('problem types and group edited', problem_code=problem.code, problem_id=problem.id)
             return HttpResponseRedirect(reverse('problem_detail', args=[self.object.code]))
 
         return self.render_to_response(self.get_context_data(object=self.object))
@@ -1305,6 +1328,7 @@ class ProblemDelete(ProblemMixin, TitleMixin, DetailView):
             self.object.mark_as_deleted()
             revisions.set_user(self.request.user)
             revisions.set_comment(_('Marked as deleted'))
+            logger.info('problem marked as deleted', problem_code=self.object.code, problem_id=self.object.id)
             next_url = request.POST.get('next', reverse('problem_list'))
             return HttpResponseRedirect(next_url)
 

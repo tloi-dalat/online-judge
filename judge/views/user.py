@@ -103,6 +103,7 @@ class UserPage(TitleMixin, UserMixin, DetailView):
         try:
             return super(UserPage, self).dispatch(request, *args, **kwargs)
         except Http404:
+            logger.debug('user page not found', handle=self.kwargs.get(self.slug_url_kwarg, None))
             return generic_message(request, _('No such user'), _('No user handle "%s".') %
                                    self.kwargs.get(self.slug_url_kwarg, None), status=404)
 
@@ -244,7 +245,8 @@ class UserBan(UserMixin, TitleMixin, SingleObjectFormView):
     def dispatch(self, request, *args, **kwargs):
         self.object = self.get_object()
         if not self.object.can_be_banned_by(self.request.user):
-            logger.warning('user ban denied', target_user_id=self.object.user.id)
+            logger.warning('user ban denied', target_user_id=self.object.user.id,
+                           target_username=self.object.user.username)
             raise PermissionDenied()
         return super().dispatch(request, *args, **kwargs)
 
@@ -386,6 +388,8 @@ class UserPerformancePointsAjax(UserProblemsPage):
             if start < 0 or end < 0 or start > end:
                 raise ValueError
         except ValueError:
+            logger.debug('pp breakdown invalid range', start=self.request.GET.get('start'),
+                         end=self.request.GET.get('end'))
             start, end = 0, 100
         hidden_problem_ids = frozenset()
         if not (self.request.user.has_perm('judge.see_private_contest') or
@@ -531,6 +535,7 @@ def edit_profile(request):
                 try:
                     subscription = Subscription.objects.get(user=request.user, newsletter_id=newsletter_id)
                 except Subscription.DoesNotExist:
+                    logger.debug('newsletter subscription not found')
                     if form.cleaned_data['newsletter']:
                         Subscription(user=request.user, newsletter_id=newsletter_id, subscribed=True).save()
                 else:
@@ -552,6 +557,7 @@ def edit_profile(request):
             try:
                 subscription = Subscription.objects.get(user=request.user, newsletter_id=newsletter_id)
             except Subscription.DoesNotExist:
+                logger.debug('newsletter subscription not found')
                 form.fields['newsletter'].initial = False
             else:
                 form.fields['newsletter'].initial = subscription.subscribed
@@ -754,3 +760,11 @@ class CustomPasswordResetView(PasswordResetView):
         }
 
         return super().post(request, *args, **kwargs)
+
+    def form_valid(self, form):
+        logger.info('password reset requested')
+        return super().form_valid(form)
+
+    def form_invalid(self, form):
+        logger.info('password reset form invalid', error_fields=list(form.errors))
+        return super().form_invalid(form)

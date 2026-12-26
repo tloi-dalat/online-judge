@@ -33,4 +33,5 @@ class Command(BaseCommand):
         profile = Profile(user=usr)
         profile.language = Language.objects.get(key=options['language'])
         profile.save()
-        logger.info('user created by command', user_id=usr.id, is_superuser=usr.is_superuser, is_staff=usr.is_staff)
+        logger.info('user created by command', user_id=usr.id, username=usr.username,
+                    is_superuser=usr.is_superuser, is_staff=usr.is_staff)

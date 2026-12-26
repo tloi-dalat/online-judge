@@ -645,6 +645,7 @@ class Problem(models.Model):
             try:
                 problem_data = self.data_files
             except AttributeError:
+                logger.debug('problem has no data files to rename', problem_id=self.id, problem_code=self.code)
                 # On create, self.__original_code is an empty string
                 if self.__original_code:
                     problem_data_storage.rename(self.__original_code, self.code)
@@ -660,7 +661,7 @@ class Problem(models.Model):
         #   - The `points` field got deferred (not sure about this?)
         # in both cases, we don't rescore submissions.
         if self.__original_points is not None and self.points != self.__original_points:
-            logger.info('problem points changed, rescore queued', problem_code=self.code,
+            logger.info('problem points changed, rescore queued', problem_id=self.id, problem_code=self.code,
                         old_points=self.__original_points, new_points=self.points)
             self._rescore()
             # same reason as update __original_code
@@ -684,7 +685,8 @@ class Problem(models.Model):
         """Soft-delete this problem. Use the garbage collector to permanently remove it after the grace period."""
         self.deleted_at = timezone.now()
         self.save(update_fields=['deleted_at'])
-        logger.info('problem marked as deleted', problem_code=self.code, organization_id=self.organization_id)
+        logger.info('problem marked as deleted', problem_id=self.id, problem_code=self.code,
+                    organization_id=self.organization_id)
         if invalidate_storage_cache and self.organization_id:
             from judge.utils.cache_helper import storage_pie_cache_factory
             storage_pie_cache_factory(self.organization_id).delete_cache()

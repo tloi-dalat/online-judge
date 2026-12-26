@@ -1,5 +1,6 @@
 import copy
 import json
+import time
 
 import structlog
 import yaml
@@ -333,13 +334,14 @@ class ProblemDataCompiler(object):
         problem_data_storage.invalidate_problem_metadata(self.problem)
 
         yml_file = '%s/init.yml' % self.problem.code
+        start = time.monotonic()
         try:
             init = self.make_init()
             if init:
                 init = yaml.safe_dump(init)
         except ProblemDataError as e:
             logger.warning('problem init generation failed', problem_code=self.problem.code,
-                           error=str(e.message))
+                           error=str(e.message), duration_ms=round((time.monotonic() - start) * 1000, 1))
             self.data.feedback = e.message
             self.data.save()
             problem_data_storage.delete(yml_file)
@@ -355,7 +357,7 @@ class ProblemDataCompiler(object):
                 problem_data_storage.delete(yml_file)
             logger.info('problem init generated', problem_code=self.problem.code, empty_init=not init,
                         file_count=len(self.files), has_checker=bool(self.data.checker),
-                        grader=self.data.grader or None)
+                        grader=self.data.grader or None, duration_ms=round((time.monotonic() - start) * 1000, 1))
 
     @classmethod
     def generate(cls, *args, **kwargs):

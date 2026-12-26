@@ -575,10 +575,19 @@ class CustomAuthenticationForm(TurnstileMixin, AuthenticationForm, SocialAuthMix
         try:
             user = User.objects.get(username=username)
         except User.DoesNotExist:
+            logger.debug('login user not found')
             user = None
-        if user is not None:
-            self.confirm_login_allowed(user)
-        return super(CustomAuthenticationForm, self).clean()
+        try:
+            if user is not None:
+                self.confirm_login_allowed(user)
+            return super(CustomAuthenticationForm, self).clean()
+        except ValidationError as e:
+            if user is None:
+                logger.warning('login rejected', reason=e.code, user_known=False)
+            else:
+                logger.warning('login rejected', reason=e.code, user_known=True, user_id=user.id,
+                               username=user.username)
+            raise
 
     def confirm_login_allowed(self, user):
         if user.profile.is_banned:
@@ -588,7 +597,6 @@ class CustomAuthenticationForm(TurnstileMixin, AuthenticationForm, SocialAuthMix
                     contest__is_organization_private=False,
                     is_disqualified=True,
                 ).select_related('contest').order_by('contest__end_time')
-            logger.warning('login rejected', reason='banned', user_id=user.id)
             raise forms.ValidationError(
                 _('This account has been banned. Reason: %s') % user.profile.ban_reason,
                 code='banned',
@@ -631,7 +639,8 @@ class TOTPForm(Form):
             raise ValidationError(_('Invalid code length.'))
         validator['regex_validator'](totp_or_scratch_code)
         if validator['verify'](totp_or_scratch_code, self.profile):
-            logger.warning('two factor code rejected', reason='invalid_code')
+            reason = 'invalid_totp' if len(totp_or_scratch_code) == TOTP_CODE_LENGTH else 'invalid_scratch'
+            logger.warning('two factor code rejected', reason=reason)
             raise ValidationError(validator['err'])
 
 

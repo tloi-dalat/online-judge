@@ -11,7 +11,8 @@ class VNOIOAuthValidator(OAuth2Validator):
 
     def get_additional_claims(self, request):
         user = request.user
-        logger.info('oauth claims issued', user_id=user.id, client_id=getattr(request.client, 'client_id', None))
+        logger.info('oauth claims issued', user_id=user.id, username=user.username,
+                    client_id=getattr(request.client, 'client_id', None))
         return {
             'email': user.email,
             'given_name': user.first_name,

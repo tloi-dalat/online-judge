@@ -281,6 +281,6 @@ class SubmissionAdmin(AdminFastPaginationMixin, VersionAdmin):
         if not request.user.has_perm('judge.edit_all_problem') and \
                 not submission.problem.is_editor(request.profile):
             raise PermissionDenied()
-        logger.info('admin rejudge requested', submission_id=submission.id)
+        logger.info('admin rejudge requested', submission_id=submission.id, problem_code=submission.problem.code)
         submission.judge(rejudge=True, rejudge_user=request.user)
         return HttpResponseRedirect(request.headers.get('referer', '/'))

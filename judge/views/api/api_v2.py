@@ -72,6 +72,8 @@ class APIMixin:
                 status=status_code,
             )
         else:
+            logger.exception('api request failed', view_name=type(self).__name__, path=self.request.path,
+                             error_type=exception_type.__name__)
             raise exception
 
     def render_to_response(self, context, **response_kwargs):
@@ -203,7 +205,9 @@ class APIContestSyncSubmissions(APIContestSyncBase):
         )
         if status == 'final':
             submissions = submissions.exclude(status__in=Submission.IN_PROGRESS_GRADING_STATUS)
-        submissions = submissions[:limit]
+        submissions = list(submissions[:limit])
+        logger.debug('api contest submissions synced', contest_key=contest.key, submission_count=len(submissions),
+                     limit=limit, status=status)
 
         return [
             {

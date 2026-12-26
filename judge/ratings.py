@@ -1,3 +1,4 @@
+import time
 from bisect import bisect
 from math import pi, sqrt, tanh
 from operator import attrgetter, itemgetter
@@ -144,6 +145,7 @@ def recalculate_ratings(ranking, old_mean, times_ranked, historical_p):
 def rate_contest(contest):
     from judge.models import Rating, Profile
 
+    start = time.monotonic()
     rating_subquery = Rating.objects.filter(user=OuterRef('user'))
     rating_sorted = rating_subquery.order_by('-contest__end_time')
     users = contest.users.order_by('is_disqualified', '-score', 'cumtime', 'tiebreaker') \
@@ -178,6 +180,7 @@ def rate_contest(contest):
         idx = user_id_to_idx[h['user_id']]
         historical_p[idx].append(h['performance'])
 
+    logger.info('contest rating started', contest_key=contest.key, participant_count=len(users))
     rating, mean, performance = recalculate_ratings(ranking, old_mean, times_ranked, historical_p)
 
     now = timezone.now()
@@ -190,7 +193,8 @@ def rate_contest(contest):
         Profile.objects.filter(contest_history__contest=contest, contest_history__virtual=0).update(
             rating=Subquery(Rating.objects.filter(user=OuterRef('id'))
                             .order_by('-contest__end_time').values('rating')[:1]))
-    logger.info('contest rated', contest_key=contest.key, rated_count=len(ratings))
+    logger.info('contest rated', contest_key=contest.key, rated_count=len(ratings),
+                duration_ms=round((time.monotonic() - start) * 1000, 1))
 
 
 RATING_LEVELS = ['Newbie', 'Pupil', 'Specialist', 'Expert', 'Candidate Master', 'Master', 'International Master',

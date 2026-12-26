@@ -2,6 +2,7 @@ import json
 import mimetypes
 import os
 import posixpath
+import time
 from itertools import chain
 from zipfile import BadZipfile, ZipFile
 
@@ -361,20 +362,23 @@ class ProblemDataView(TitleMixin, ProblemManagerMixin):
 
     def post(self, request, *args, **kwargs):
         self.object = problem = self.get_object()
+        start = time.monotonic()
         data_form = self.get_data_form(post=True)
         valid_files = self.get_valid_files(data_form, post=True)
         cases_formset = self.get_case_formset(valid_files, post=True)
         if self.check_valid(data_form, cases_formset):
             data = data_form.save()
-            for case in cases_formset.save(commit=False):
+            saved_cases = cases_formset.save(commit=False)
+            for case in saved_cases:
                 case.dataset_id = problem.id
                 case.save()
             for case in cases_formset.deleted_objects:
                 case.delete()
             ProblemDataCompiler.generate(problem, data, problem.cases.order_by('order'), valid_files)
             logger.info('problem test data updated', problem_code=problem.code, file_count=len(valid_files),
-                        deleted_case_count=len(cases_formset.deleted_objects),
-                        changed_fields=data_form.changed_data, zip_name=data.zipfile.name or None)
+                        changed_case_count=len(saved_cases), deleted_case_count=len(cases_formset.deleted_objects),
+                        changed_fields=data_form.changed_data, zip_name=data.zipfile.name or None,
+                        duration_ms=round((time.monotonic() - start) * 1000, 1))
             return HttpResponseRedirect(request.get_full_path())
         return self.render_to_response(self.get_context_data(data_form=data_form, cases_formset=cases_formset,
                                                              valid_files=valid_files))

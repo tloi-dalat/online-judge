@@ -45,6 +45,8 @@ class Command(BaseCommand):
         org.free_credit = settings.VNOJ_MONTHLY_FREE_CREDIT
 
         org.consume_credit(credit_problem + credit_contest)
+        logger.debug('organization current credit backfilled', organization_id=org.id,
+                     consumed_credit=credit_problem + credit_contest)
 
     def handle(self, *args, **options):
         # get current month
@@ -53,6 +55,9 @@ class Command(BaseCommand):
         logger.info('current credit backfill started', month_start=start.isoformat())
         run_start = time.monotonic()
 
+        org_count = 0
         for org in Organization.objects.all():
             self.backfill_current_credit(org, start)
-        logger.info('current credit backfill finished', duration_ms=round((time.monotonic() - run_start) * 1000, 1))
+            org_count += 1
+        logger.info('current credit backfill finished', organization_count=org_count,
+                    duration_ms=round((time.monotonic() - run_start) * 1000, 1))

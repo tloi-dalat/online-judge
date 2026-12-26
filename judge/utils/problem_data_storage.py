@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import time
 import zipfile
 
 import structlog
@@ -76,6 +77,7 @@ class StorageManager:
         try:
             return self._backends[name]
         except KeyError:
+            logger.error('problem storage backend not found', storage_name=name)
             raise ImproperlyConfigured(f'Storage backend "{name}" not found in config.')
 
     def default(self) -> ProblemStorage:
@@ -136,6 +138,7 @@ class ProblemDataStorage(Storage):
             try:
                 sid = Problem.objects.values_list('storage', flat=True).get(code=code)
             except Exception:
+                logger.debug('problem storage lookup failed, using default', problem_code=code, exc_info=True)
                 sid = ''
         return StorageManager.get_instance().get(sid or StorageManager.get_instance().default_name)
 
@@ -202,10 +205,12 @@ class ProblemDataStorage(Storage):
         try:
             data = problem.data_files
         except ProblemData.DoesNotExist:
+            logger.debug('problem has no data files', problem_code=problem.code)
             return metadata
         if not data.zipfile or not self.exists(data.zipfile.name):
             return metadata
 
+        start = time.monotonic()
         try:
             with zipfile.ZipFile(self.open(data.zipfile.name)) as archive:
                 metadata['files'] = [f for f in archive.namelist() if not f.endswith('/')]
@@ -214,7 +219,8 @@ class ProblemDataStorage(Storage):
             logger.warning('problem data zip unreadable', problem_code=problem.code, zip_name=data.zipfile.name,
                            exc_info=True)
         logger.debug('problem metadata built', problem_code=problem.code, file_count=len(metadata['files']),
-                     testcase_count=len(metadata['testcases']))
+                     testcase_count=len(metadata['testcases']),
+                     duration_ms=round((time.monotonic() - start) * 1000, 1))
         return metadata
 
     def _pretests_in_test_cases(self, problem):
@@ -222,6 +228,7 @@ class ProblemDataStorage(Storage):
             with self.open(f'{problem.code}/init.yml') as f:
                 return bool((yaml.safe_load(f) or {}).get('pretests_in_test_cases'))
         except Exception:
+            logger.debug('problem init yml not readable', problem_code=problem.code, exc_info=True)
             return False
 
     def _get_metadata_path(self, problem):
@@ -244,7 +251,7 @@ class ProblemDataStorage(Storage):
             metadata['testcases'] = {int(k): v for k, v in metadata['testcases'].items()}
             return metadata
         except (OSError, ValueError, KeyError, AttributeError):
-            pass
+            logger.debug('problem metadata cache miss', problem_code=problem.code)
 
         metadata = self._build_metadata(problem)
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -261,4 +268,4 @@ class ProblemDataStorage(Storage):
         try:
             os.remove(path)
         except FileNotFoundError:
-            pass
+            logger.debug('problem metadata cache already absent', problem_code=problem.code)

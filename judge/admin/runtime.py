@@ -103,6 +103,7 @@ class JudgeAdmin(VersionAdmin):
     def disconnect_view(self, request, id):
         judge = get_object_or_404(Judge, id=id)
         if not self.has_change_permission(request, judge):
+            logger.warning('judge admin action denied', action='disconnect', judge_id=judge.id)
             raise PermissionDenied()
         logger.info('judge admin action', action='disconnect', judge_id=judge.id)
         return self.disconnect_judge(id)
@@ -111,6 +112,7 @@ class JudgeAdmin(VersionAdmin):
     def terminate_view(self, request, id):
         judge = get_object_or_404(Judge, id=id)
         if not self.has_change_permission(request, judge):
+            logger.warning('judge admin action denied', action='terminate', judge_id=judge.id)
             raise PermissionDenied()
         logger.info('judge admin action', action='terminate', judge_id=judge.id)
         return self.disconnect_judge(id, force=True)
@@ -119,6 +121,7 @@ class JudgeAdmin(VersionAdmin):
     def disable_view(self, request, id):
         judge = get_object_or_404(Judge, id=id)
         if not self.has_change_permission(request, judge):
+            logger.warning('judge admin action denied', action='toggle_disabled', judge_id=judge.id)
             raise PermissionDenied()
         judge.toggle_disabled()
         logger.info('judge admin action', action='toggle_disabled', judge_id=judge.id, is_disabled=judge.is_disabled)

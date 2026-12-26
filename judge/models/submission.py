@@ -136,12 +136,16 @@ class Submission(models.Model):
             return
         if force_judge or not self.is_locked:
             if rejudge:
+                logger.debug('recording rejudge revision', submission_id=self.id,
+                             rejudge_user_id=rejudge_user.id if rejudge_user else None)
                 with revisions.create_revision(manage_manually=True):
                     if rejudge_user:
                         revisions.set_user(rejudge_user)
                     revisions.set_comment('Rejudged')
                     revisions.add_to_revision(self)
             judge_submission(self, *args, rejudge=rejudge, **kwargs)
+        else:
+            logger.info('submission not judged, locked', submission_id=self.id, rejudge=rejudge)
 
     judge.alters_data = True
 
@@ -181,6 +185,7 @@ class Submission(models.Model):
         try:
             contest = self.contest
         except AttributeError:
+            logger.debug('submission not in a contest, skipping contest update', submission_id=self.id)
             return
 
         contest_problem = contest.problem
@@ -210,7 +215,7 @@ class Submission(models.Model):
             try:
                 contest_object = self.contest_object
             except AttributeError:
-                pass
+                logger.debug('submission has no contest object', submission_id=self.id)
 
             if contest_object is not None and contest_object.is_organization_private and contest_object.organization:
                 organization = contest_object.organization

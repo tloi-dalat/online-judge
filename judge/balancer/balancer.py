@@ -76,6 +76,7 @@ class JudgeBalancer:
             bridge_id = self.judge_to_bridge[judge.name]
             del self.judge_to_bridge[judge.name]
             del self.bridge_to_judge[bridge_id]
+        logger.info('judge freed', judge_name=judge.name, bridge_id=bridge_id)
 
         self._try_judge()
 
@@ -126,17 +127,17 @@ class JudgeBalancer:
     def queue_submission(self, bridge_id: int, packet: dict):
         with self.lock:
             self.queue.append((bridge_id, packet))
-            logger.debug('submission queued', bridge_id=bridge_id, submission_id=packet.get('submission-id'),
-                         queue_length=len(self.queue))
+            logger.info('submission queued', bridge_id=bridge_id, submission_id=packet.get('submission-id'),
+                        queue_length=len(self.queue))
         self._try_judge()
 
     def abort_submission(self, bridge_id):
         try:
             judge = self.bridge_to_judge[bridge_id]
             judge.abort()
-            logger.debug('abort forwarded to judge', bridge_id=bridge_id, judge_name=judge.name)
+            logger.info('abort forwarded to judge', bridge_id=bridge_id, judge_name=judge.name)
         except KeyError:
-            pass
+            logger.info('abort requested but no judge paired', bridge_id=bridge_id)
 
     def forward_packet_to_bridge(self, judge_name, packet: dict):
         try:

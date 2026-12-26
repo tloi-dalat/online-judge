@@ -30,6 +30,7 @@ class MailgunActivationView(View):
 
             if signature != hmac.new(key=utf8bytes(settings.MAILGUN_ACCESS_KEY),
                                      msg=utf8bytes('%s%s' % (timestamp, token)), digestmod=hashlib.sha256).hexdigest():
+                logger.warning('mailgun request rejected', reason='invalid_signature', timestamp=timestamp)
                 raise PermissionDenied()
             _, sender = parseaddr(params.get('from'))
             if not sender:

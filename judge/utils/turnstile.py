@@ -40,7 +40,10 @@ class TurnstileField(forms.Field):
                 'response': value,
             }, timeout=settings.OJ_REQUESTS_TIMEOUT)
             response.raise_for_status()
-            success = response.json().get('success') is True
+            result = response.json()
+            success = result.get('success') is True
+            if not success:
+                logger.warning('turnstile verification rejected', error_codes=result.get('error-codes'))
         except (requests.RequestException, ValueError):
             logger.exception('turnstile siteverify request failed')
             success = False

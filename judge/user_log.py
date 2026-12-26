@@ -30,7 +30,8 @@ class LogUserAccessMiddleware(object):
             if ip:
                 updates['ip'] = ip
                 if profile is not None and ip != profile.ip:
-                    logger.info('user ip changed', user_id=request.user.pk, old_ip=profile.ip, new_ip=ip)
+                    logger.info('user ip changed', user_id=request.user.pk, username=request.user.username,
+                                old_ip=profile.ip, new_ip=ip)
             Profile.objects.filter(user_id=request.user.pk).update(**updates)
 
         return response

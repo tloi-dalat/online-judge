@@ -29,6 +29,8 @@ class Command(BaseCommand):
         try:
             trans = problem.translations.get(language=options['language'])
         except ProblemTranslation.DoesNotExist:
+            logger.debug('render pdf translation not found, using default', problem_code=problem.code,
+                         language=options['language'])
             trans = None
 
         with open(problem.code + '.pdf', 'wb') as f, translation.override(options['language']):

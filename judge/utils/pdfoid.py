@@ -1,4 +1,5 @@
 import base64
+import time
 
 import requests
 import structlog
@@ -28,22 +29,31 @@ def render_pdf(*, title: str, html: str, footer: bool = False) -> bytes:
     else:
         footer_template = None
 
-    response = requests.post(
-        PDFOID_URL,
-        data={
-            'html': html,
-            'title': title,
-            'footer-template': footer_template,
-            'wait-for-class': 'math-loaded',
-            'wait-for-duration-secs': 15,
-        },
-    )
+    start = time.monotonic()
+    logger.info('pdf render started', html_size=len(html), footer=footer)
+    try:
+        response = requests.post(
+            PDFOID_URL,
+            data={
+                'html': html,
+                'title': title,
+                'footer-template': footer_template,
+                'wait-for-class': 'math-loaded',
+                'wait-for-duration-secs': 15,
+            },
+        )
 
-    response.raise_for_status()
-    data = response.json()
+        response.raise_for_status()
+        data = response.json()
+    except Exception:
+        logger.exception('pdf render request failed', duration_ms=round((time.monotonic() - start) * 1000, 1))
+        raise
 
     if not data['success']:
-        logger.error('pdf render failed', error=data['error'])
+        logger.error('pdf render failed', error=data['error'],
+                     duration_ms=round((time.monotonic() - start) * 1000, 1))
         raise RuntimeError(data['error'])
 
-    return base64.b64decode(data['pdf'])
+    pdf = base64.b64decode(data['pdf'])
+    logger.info('pdf render finished', pdf_size=len(pdf), duration_ms=round((time.monotonic() - start) * 1000, 1))
+    return pdf

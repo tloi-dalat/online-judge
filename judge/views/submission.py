@@ -307,7 +307,8 @@ class SubmissionStatus(SubmissionDetailBase):
         try:
             lang_limit = submission.problem.language_limits.get(language=submission.language)
         except ObjectDoesNotExist:
-            pass
+            logger.debug('no language limit override', submission_id=submission.id,
+                         problem_code=submission.problem.code, language=submission.language.key)
         else:
             context['time_limit'] = lang_limit.time_limit
         return context
@@ -771,6 +772,7 @@ def single_submission(request):
     try:
         show_problem = int(request.GET.get('show_problem', '1'))
     except ValueError:
+        logger.debug('invalid show_problem parameter', submission_id=request.GET['id'])
         return HttpResponseBadRequest()
 
     authenticated = request.user.is_authenticated

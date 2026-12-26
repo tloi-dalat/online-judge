@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import time
 from datetime import date, timedelta, timezone as dt_timezone
 
 import structlog
@@ -568,7 +569,8 @@ class Contest(models.Model):
     def is_accessible_by(self, user):
         try:
             self.access_check(user)
-        except (self.Inaccessible, self.PrivateContest):
+        except (self.Inaccessible, self.PrivateContest) as e:
+            logger.debug('contest access denied', contest_key=self.key, user_id=user.id, reason=type(e).__name__)
             return False
         else:
             return True
@@ -656,12 +658,18 @@ class Contest(models.Model):
         return queryset
 
     def rate(self):
+        start = time.monotonic()
+        rated = 0
+        logger.info('contest rating recalculation started', contest_key=self.key)
         with transaction.atomic():
             Rating.objects.filter(contest__end_time__range=(self.end_time, self._now)).delete()
             for contest in Contest.objects.filter(
                 is_rated=True, end_time__range=(self.end_time, self._now),
             ).order_by('end_time'):
                 rate_contest(contest)
+                rated += 1
+        logger.info('contest rating recalculation finished', contest_key=self.key, rated_contest_count=rated,
+                    duration_ms=round((time.monotonic() - start) * 1000, 1))
 
     class Meta:
         permissions = (

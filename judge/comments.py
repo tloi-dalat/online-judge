@@ -178,7 +178,7 @@ class CommentedDetailView(TemplateResponseMixin, SingleObjectMixin, View):
                 try:
                     context['reply_parent_id'] = int(raw_parent)
                 except (TypeError, ValueError):
-                    pass
+                    logger.debug('comment reply parent id invalid', page=self.get_comment_page())
         elif self.skip_comment_list:
             return context
 

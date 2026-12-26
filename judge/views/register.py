@@ -92,6 +92,10 @@ class RegistrationView(OldRegistrationView):
             raise PermissionDenied()
         return super(RegistrationView, self).post(request, *args, **kwargs)
 
+    def form_invalid(self, form):
+        logger.info('registration form invalid', error_fields=list(form.errors))
+        return super(RegistrationView, self).form_invalid(form)
+
     @transaction.atomic
     def register(self, form):
         # We put the entire function inside a transaction
@@ -128,6 +132,12 @@ class RegistrationView(OldRegistrationView):
 class ActivationView(OldActivationView):
     title = _('Activation Key Invalid')
     template_name = 'registration/activate.html'
+
+    def activate(self, *args, **kwargs):
+        user = super(ActivationView, self).activate(*args, **kwargs)
+        if not user:
+            logger.warning('account activation failed')
+        return user
 
     def get_context_data(self, **kwargs):
         if 'title' not in kwargs:

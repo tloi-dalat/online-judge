@@ -43,6 +43,8 @@ class ManageProblemSubmissionActionMixin(ManageProblemSubmissionMixin):
         try:
             self.object = self.get_object()
         except Http404:
+            logger.warning('problem submission action rejected', problem_code=kwargs.get('problem'),
+                           reason='no_such_problem')
             return self.no_such_problem()
         else:
             return self.perform_action()

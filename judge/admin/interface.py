@@ -177,6 +177,7 @@ class LogEntryAdmin(admin.ModelAdmin):
                 link = format_html('<a href="{1}">{0}</a>', obj.object_repr,
                                    reverse('admin:%s_%s_change' % (ct.app_label, ct.model), args=(obj.object_id,)))
             except NoReverseMatch:
+                logger.debug('admin log entry link unresolvable', log_entry_id=obj.id, content_type_id=ct.id)
                 link = obj.object_repr
         return link
 

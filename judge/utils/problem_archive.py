@@ -1,3 +1,5 @@
+import time
+
 import requests
 import structlog
 from django.conf import settings
@@ -23,6 +25,7 @@ class ArchiveService:
         if settings.VNOJ_PROBLEM_ARCHIVE_SERVICE_TOKEN:
             headers['Authorization'] = 'Bearer %s' % settings.VNOJ_PROBLEM_ARCHIVE_SERVICE_TOKEN
 
+        start = time.monotonic()
         try:
             response = requests.request(
                 method, base.rstrip('/') + path,
@@ -30,8 +33,11 @@ class ArchiveService:
             )
             response.raise_for_status()
         except requests.RequestException:
-            logger.exception('archive service request failed', http_method=method, path=path)
+            logger.exception('archive service request failed', http_method=method, path=path,
+                             duration_ms=round((time.monotonic() - start) * 1000, 1))
             raise ArchiveServiceError('could not reach the archive service')
+        logger.debug('archive service request finished', http_method=method, path=path,
+                     status_code=response.status_code, duration_ms=round((time.monotonic() - start) * 1000, 1))
         return response
 
     def get_download_url(self, problem_code: str) -> str:
@@ -48,6 +54,7 @@ class ArchiveService:
     def restore(self, problem_code: str) -> None:
         """Ask the archive service to move `problem_code`'s data back to local storage."""
         self._request('POST', '/restore', params={'problem': problem_code})
+        logger.info('archive restore requested', problem_code=problem_code)
 
     def archive(self, problem_code: str, organization_slug: str) -> None:
         """Ask the archive service to move `problem_code`'s data to cold storage."""
@@ -68,6 +75,7 @@ def restore_problem_from_archive(problem) -> bool:
         problem_data = problem.data_files
         has_archived_data = problem_data.archived_size > 0
     except ProblemData.DoesNotExist:
+        logger.debug('problem has no data files to restore', problem_code=problem.code)
         problem_data = None
         has_archived_data = False
 

@@ -41,6 +41,7 @@ class ProblemDataPermissionMixin(ChunkedUploadLogMixin):
     def validate(self, request):
         problem = get_object_or_404(Problem, code=self.kwargs['problem'])
         if not problem.is_editable_by(request.user):
+            logger.warning('chunked upload permission denied', problem_code=problem.code)
             raise ChunkedUploadError(status=http_status.HTTP_403_FORBIDDEN,
                                      detail=_('You cannot edit this problem.'))
 
@@ -69,6 +70,7 @@ class PolygonPermissionMixin(ChunkedUploadLogMixin):
 
     def validate(self, request):
         if not request.user.has_perm('judge.import_polygon_package'):
+            logger.warning('polygon chunked upload permission denied')
             raise ChunkedUploadError(status=http_status.HTTP_403_FORBIDDEN,
                                      detail=_('You cannot import Polygon packages.'))
 

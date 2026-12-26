@@ -39,30 +39,30 @@ def vote_comment(request, delta):
         return HttpResponseBadRequest()
 
     if request.profile.is_new_user:
-        logger.info('comment vote rejected', reason='new_user')
+        logger.warning('comment vote rejected', reason='new_user')
         return HttpResponseBadRequest(_('You must solve at least %d problems before you can vote.')
                                       % settings.VNOJ_INTERACT_MIN_PROBLEM_COUNT,
                                       content_type='text/plain')
 
     if request.profile.mute:
-        logger.info('comment vote rejected', reason='muted')
+        logger.warning('comment vote rejected', reason='muted')
         suffix_msg = '' if request.profile.ban_reason is None else _(' Reason: ') + request.profile.ban_reason
         return HttpResponseBadRequest(_('Your part is silent, little toad.') + suffix_msg, content_type='text/plain')
 
     try:
         comment_id = int(request.POST['id'])
     except ValueError:
-        logger.info('comment vote rejected', reason='invalid_id')
+        logger.warning('comment vote rejected', reason='invalid_id')
         return HttpResponseBadRequest()
 
     comment = Comment.objects.filter(id=comment_id, hidden=False).first()
 
     if not comment:
-        logger.info('comment vote rejected', reason='not_found', comment_id=comment_id)
+        logger.warning('comment vote rejected', reason='not_found', comment_id=comment_id)
         return HttpResponseNotFound(_('Comment not found.'), content_type='text/plain')
 
     if comment.author == request.profile:
-        logger.info('comment vote rejected', reason='own_comment', comment_id=comment_id)
+        logger.warning('comment vote rejected', reason='own_comment', comment_id=comment_id)
         return HttpResponseBadRequest(_('You cannot vote on your own comments.'), content_type='text/plain')
 
     vote = CommentVote()
@@ -79,8 +79,9 @@ def vote_comment(request, delta):
                     vote = CommentVote.objects.get(comment_id=comment_id, voter=request.profile)
                 except CommentVote.DoesNotExist:
                     # We must continue racing in case this is exploited to manipulate votes.
+                    logger.warning('comment vote race retried', comment_id=comment_id)
                     continue
-                logger.info('comment vote rejected', reason='duplicate_vote', comment_id=comment_id)
+                logger.warning('comment vote rejected', reason='duplicate_vote', comment_id=comment_id)
                 return HttpResponseBadRequest(_('You cannot vote twice.'), content_type='text/plain')
         else:
             Comment.objects.get(id=comment_id).vote(delta)
@@ -204,6 +205,7 @@ class CommentVotesAjax(PermissionRequiredMixin, CommentMixin, DetailView):
 @require_POST
 def comment_hide(request):
     if not request.user.has_perm('judge.change_comment'):
+        logger.warning('comment hide denied')
         raise PermissionDenied()
     try:
         comment_id = int(request.POST['id'])
@@ -212,7 +214,7 @@ def comment_hide(request):
         return HttpResponseBadRequest()
 
     comment = get_object_or_404(Comment, id=comment_id)
-    comment.get_descendants(include_self=True).update(hidden=True)
+    hidden_count = comment.get_descendants(include_self=True).update(hidden=True)
     comment.author.calculate_contribution_points()
-    logger.info('comment hidden', comment_id=comment_id)
+    logger.info('comment hidden', comment_id=comment_id, hidden_count=hidden_count)
     return HttpResponse('ok')

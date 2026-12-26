@@ -49,6 +49,9 @@ def apply_comment_filter(queryset, options):
 @shared_task(bind=True)
 def prepare_user_data(self, profile_id, options):
     options = json.loads(options)
+    logger.info('user data preparation started', profile_id=profile_id,
+                submission_download=bool(options['submission_download']),
+                comment_download=bool(options['comment_download']))
     with Progress(self, 2, stage=_('Applying filters')) as p:
         # Force an update so that we get a progress bar.
         p.done = 0

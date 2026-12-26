@@ -1,10 +1,14 @@
+import time
 from collections import namedtuple
 
+import structlog
 from django.conf import settings
 from django.db import connection
 
 from judge.models import Submission
 from judge.timezone import from_database_time
+
+logger = structlog.get_logger(__name__)
 
 PP_WEIGHT_TABLE = [pow(settings.DMOJ_PP_STEP, i) for i in range(settings.DMOJ_PP_ENTRIES)]
 
@@ -14,6 +18,7 @@ PPBreakdown = namedtuple('PPBreakdown', 'points weight scaled_points problem_nam
 
 
 def get_pp_breakdown(user, start=0, end=settings.DMOJ_PP_ENTRIES, exclude_problem_ids=None):
+    query_start = time.monotonic()
     join_type = 'STRAIGHT_JOIN' if connection.vendor == 'mysql' else 'INNER JOIN'
 
     if exclude_problem_ids:
@@ -89,4 +94,6 @@ def get_pp_breakdown(user, start=0, end=settings.DMOJ_PP_ENTRIES, exclude_proble
             sub_lang=lang_short_display_name,
         ))
     has_more = end < min(len(PP_WEIGHT_TABLE), start + len(data))
+    logger.debug('pp breakdown computed', profile_id=user.id, entry_count=len(breakdown), offset=start,
+                 duration_ms=round((time.monotonic() - query_start) * 1000, 1))
     return breakdown, has_more

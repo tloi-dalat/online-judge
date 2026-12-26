@@ -234,8 +234,9 @@ class WebAuthnDeleteView(SingleObjectMixin, WebAuthnView):
             logger.warning('webauthn credential delete rejected', credential_id=credential.id,
                            reason='staff_2fa_required')
             return HttpResponseBadRequest(_('Staff may not disable 2FA'))
-        logger.info('webauthn credential deleted', credential_id=credential.id)
+        credential_id = credential.id
         credential.delete()
+        logger.info('webauthn credential deleted', credential_id=credential_id)
 
         return HttpResponse()
 

@@ -85,6 +85,7 @@ class JudgeHandler(ZlibPacketHandler):
 
         self._submission_cache_id = None
         self._submission_cache = {}
+        self._dispatched_at = None
         self.log = logger.bind(client_address=self.client_address)
 
     def on_connect(self):
@@ -121,6 +122,7 @@ class JudgeHandler(ZlibPacketHandler):
             return False
 
         if judge.is_blocked:
+            self.log.warning('judge authentication rejected, judge is blocked', judge_name=id)
             json_log.warning('judge event', **self._make_json_log(action='auth', judge_name=id,
                                                                   info='judge authenticated but is blocked'))
             return False
@@ -228,7 +230,7 @@ class JudgeHandler(ZlibPacketHandler):
             time, memory = (LanguageLimit.objects.filter(problem__id=pid, language__id=lid)
                             .values_list('time_limit', 'memory_limit').get())
         except LanguageLimit.DoesNotExist:
-            pass
+            self.log.debug('no language limit override', submission_id=submission, problem_id=pid, language_id=lid)
 
         return SubmissionData(
             time=time,
@@ -257,6 +259,7 @@ class JudgeHandler(ZlibPacketHandler):
             raise SubmissionUnavailable('submission %s vanished before it could be dispatched' % id)
 
         self._working = id
+        self._dispatched_at = time.monotonic()
         self._no_response_job = threading.Timer(20, self._kill_if_no_response)
         self.send({
             'name': 'submission-request',
@@ -374,7 +377,7 @@ class JudgeHandler(ZlibPacketHandler):
                                                            executors=list(self.executors.keys())))
 
     def on_grading_begin(self, packet):
-        self.log.info('grading begun', submission_id=packet['submission-id'])
+        self.log.info('grading begun', submission_id=packet['submission-id'], pretested=packet.get('pretested'))
         self.batch_id = None
 
         if Submission.objects.filter(id=packet['submission-id']).update(
@@ -388,7 +391,8 @@ class JudgeHandler(ZlibPacketHandler):
             self._unknown_submission(packet, 'grading-begin')
 
     def on_grading_end(self, packet):
-        self.log.info('grading ended', submission_id=packet['submission-id'])
+        self.log.info('grading ended', submission_id=packet['submission-id'],
+                      since_dispatch_ms=self._since_dispatch_ms())
         self._free_self(packet)
         self.batch_id = None
 
@@ -471,7 +475,7 @@ class JudgeHandler(ZlibPacketHandler):
 
     def on_compile_error(self, packet):
         self.log.info('submission failed to compile', submission_id=packet['submission-id'],
-                      compile_log_length=len(packet['log'] or ''))
+                      compile_log_length=len(packet['log'] or ''), since_dispatch_ms=self._since_dispatch_ms())
         self._free_self(packet)
 
         if Submission.objects.filter(id=packet['submission-id']).update(status='CE', result='CE', error=packet['log']):
@@ -496,7 +500,8 @@ class JudgeHandler(ZlibPacketHandler):
         try:
             raise ValueError('\n\n' + packet['message'])
         except ValueError:
-            self.log.exception('judge internal error', submission_id=packet['submission-id'])
+            self.log.exception('judge internal error', submission_id=packet['submission-id'],
+                               since_dispatch_ms=self._since_dispatch_ms())
         self._free_self(packet)
 
         id = packet['submission-id']
@@ -511,7 +516,8 @@ class JudgeHandler(ZlibPacketHandler):
                                      result='IE')
 
     def on_submission_terminated(self, packet):
-        self.log.info('submission aborted', submission_id=packet['submission-id'])
+        self.log.info('submission aborted', submission_id=packet['submission-id'],
+                      since_dispatch_ms=self._since_dispatch_ms())
         self._free_self(packet)
 
         if Submission.objects.filter(id=packet['submission-id']).update(status='AB', result='AB', points=0):
@@ -650,6 +656,11 @@ class JudgeHandler(ZlibPacketHandler):
             self.log.exception('ping error')
             self.close()
             raise
+
+    def _since_dispatch_ms(self):
+        if self._dispatched_at is None:
+            return None
+        return round((time.monotonic() - self._dispatched_at) * 1000, 1)
 
     def _unknown_submission(self, packet, action, **kwargs):
         self.log.warning('unknown submission', submission_id=packet['submission-id'], action=action)
