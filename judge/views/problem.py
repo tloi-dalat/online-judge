@@ -283,10 +283,6 @@ class ProblemRaw(ProblemMixin, TitleMixin, TemplateResponseMixin, SingleObjectMi
             ))
 
 
-user_logger = structlog.get_logger('judge.user')
-user_submit_ip_logger = structlog.get_logger('judge.user_submit_ip_logger')
-
-
 class ProblemSubmitMixin:
     @cached_property
     def contest_problem(self):
@@ -503,7 +499,7 @@ class ProblemSubmitMixin:
             ip = request.META['REMOTE_ADDR']
             # I didn't log the timestamp here because
             # the logger can handle it.
-            user_submit_ip_logger.info(
+            logger.info(
                 'user submitted in official contest mode',
                 ip=ip,
                 problem_code=new_submission.problem.code,
@@ -640,7 +636,6 @@ class LatexError(Exception):
 
 
 class ProblemPdfView(ProblemMixin, SingleObjectMixin, View):
-    logger = structlog.get_logger('judge.problem.pdf')
     languages = set(map(itemgetter(0), settings.LANGUAGES))
 
     def get(self, request, *args, **kwargs):
@@ -655,14 +650,14 @@ class ProblemPdfView(ProblemMixin, SingleObjectMixin, View):
         pdf_basename = '%s.%s.pdf' % (problem.code, language)
 
         def render_problem_pdf():
-            self.logger.info('rendering problem pdf', language_code=language, problem_code=problem.code)
+            logger.info('rendering problem pdf', language_code=language, problem_code=problem.code)
             start = time.monotonic()
 
             with translation.override(language):
                 try:
                     trans = problem.translations.get(language=language)
                 except ProblemTranslation.DoesNotExist:
-                    self.logger.debug('no problem translation', problem_code=problem.code, language_code=language)
+                    logger.debug('no problem translation', problem_code=problem.code, language_code=language)
                     trans = None
 
                 problem_name = trans.name if trans else problem.name
@@ -675,8 +670,8 @@ class ProblemPdfView(ProblemMixin, SingleObjectMixin, View):
                     }).replace('"//', '"https://').replace("'//", "'https://"),
                     title=problem_name,
                 )
-                self.logger.info('rendered problem pdf', language_code=language, problem_code=problem.code,
-                                 duration_ms=round((time.monotonic() - start) * 1000, 1))
+                logger.info('rendered problem pdf', language_code=language, problem_code=problem.code,
+                            duration_ms=round((time.monotonic() - start) * 1000, 1))
                 return pdf
 
         response = HttpResponse()
@@ -964,7 +959,7 @@ class ProblemSubmit(LoginRequiredMixin, ProblemMixin, TitleMixin, ProblemSubmitM
             return super().post(request, *args, **kwargs)
         except Http404:
             # Is this really necessary? This entire post() method could be removed if we don't log this.
-            user_logger.info(
+            logger.info(
                 'naughty user wants to submit without permission',
                 problem_code=kwargs.get(self.slug_url_kwarg),
             )

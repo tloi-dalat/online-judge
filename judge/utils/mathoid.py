@@ -12,7 +12,7 @@ from mistune import escape
 from judge.utils.file_cache import HashFileCache
 from judge.utils.unicode import utf8bytes, utf8text
 
-logger = structlog.get_logger('judge.mathoid')
+logger = structlog.get_logger(__name__)
 reescape = re.compile(r'(?<!\\)(?:\\{2})*[$]')
 
 REPLACES = [

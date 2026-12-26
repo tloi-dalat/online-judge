@@ -6,7 +6,7 @@ import structlog
 from django.conf import settings
 from django.utils.translation import gettext
 
-logger = structlog.get_logger('judge.problem.pdf')
+logger = structlog.get_logger(__name__)
 
 
 PDFOID_URL = settings.DMOJ_PDF_PDFOID_URL

@@ -6,7 +6,7 @@ from django.conf import settings
 
 from judge.models.problem_data import ProblemData
 
-logger = structlog.get_logger('judge.problem.archive')
+logger = structlog.get_logger(__name__)
 
 
 class ArchiveServiceError(Exception):

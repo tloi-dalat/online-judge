@@ -5,7 +5,7 @@ from django.conf import settings
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
-logger = structlog.get_logger('judge.turnstile')
+logger = structlog.get_logger(__name__)
 
 
 def turnstile_enabled():

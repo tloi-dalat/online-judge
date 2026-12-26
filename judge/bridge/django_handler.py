@@ -6,7 +6,7 @@ from django import db
 
 from judge.bridge.base_handler import Disconnect, ZlibPacketHandler
 
-logger = structlog.get_logger('judge.bridge')
+logger = structlog.get_logger(__name__)
 size_pack = struct.Struct('!I')
 
 

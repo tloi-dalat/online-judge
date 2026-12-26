@@ -15,7 +15,7 @@ from registration.models import RegistrationProfile
 
 from judge.utils.unicode import utf8bytes
 
-logger = structlog.get_logger('judge.mail.activate')
+logger = structlog.get_logger(__name__)
 
 
 class MailgunActivationView(View):

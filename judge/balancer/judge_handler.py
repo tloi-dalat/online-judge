@@ -7,7 +7,7 @@ from django.conf import settings
 
 from judge.bridge.base_handler import ZlibPacketHandler, proxy_list
 
-logger = structlog.get_logger('judge.balancer')
+logger = structlog.get_logger(__name__)
 
 
 class JudgeHandler(ZlibPacketHandler):

@@ -3,7 +3,7 @@ from django.utils.safestring import SafeData, mark_safe
 from lxml import html
 from lxml.etree import ParserError, XMLSyntaxError
 
-logger = structlog.get_logger('judge.html')
+logger = structlog.get_logger(__name__)
 
 
 class HTMLTreeString(SafeData):

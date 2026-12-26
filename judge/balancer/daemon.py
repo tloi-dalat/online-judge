@@ -5,7 +5,7 @@ import structlog
 
 from judge.balancer.balancer import JudgeBalancer
 
-logger = structlog.get_logger('judge.balancer')
+logger = structlog.get_logger(__name__)
 
 
 def balancer_daemon(config):

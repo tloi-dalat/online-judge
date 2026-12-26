@@ -557,7 +557,6 @@ class ContestAllProblemsRaw(ContestMixin, TitleMixin, DetailView):
 
 
 class ContestAllProblemsPdf(ContestMixin, SingleObjectMixin, View):
-    logger = structlog.get_logger('judge.problem.pdf')
     languages = set(map(itemgetter(0), settings.LANGUAGES))
 
     def get(self, request, *args, **kwargs):
@@ -566,19 +565,19 @@ class ContestAllProblemsPdf(ContestMixin, SingleObjectMixin, View):
 
         language = kwargs.get('language', self.request.LANGUAGE_CODE)
         if language not in self.languages:
-            self.logger.warning('contest pdf rejected', contest_key=kwargs.get(self.slug_url_kwarg),
-                                language=language, reason='unknown_language')
+            logger.warning('contest pdf rejected', contest_key=kwargs.get(self.slug_url_kwarg),
+                           language=language, reason='unknown_language')
             raise Http404()
 
         self.object = contest = self.get_object()
         if not self.can_view_all_problems:
-            self.logger.warning('contest pdf rejected', contest_key=contest.key, reason='cannot_view_all_problems')
+            logger.warning('contest pdf rejected', contest_key=contest.key, reason='cannot_view_all_problems')
             raise Http404()
 
         pdf_basename = get_contest_pdf_basename(contest.id, language)
 
         def render_contest_pdf():
-            self.logger.info('rendering contest pdf', language=language, contest_key=contest.key)
+            logger.info('rendering contest pdf', language=language, contest_key=contest.key)
             start = time_module.monotonic()
 
             try:
@@ -592,11 +591,11 @@ class ContestAllProblemsPdf(ContestMixin, SingleObjectMixin, View):
                         title=contest.name,
                     )
             except Exception:
-                self.logger.exception('contest pdf render failed', language=language, contest_key=contest.key,
-                                      duration_ms=round((time_module.monotonic() - start) * 1000, 1))
+                logger.exception('contest pdf render failed', language=language, contest_key=contest.key,
+                                 duration_ms=round((time_module.monotonic() - start) * 1000, 1))
                 raise
-            self.logger.info('contest pdf rendered', language=language, contest_key=contest.key,
-                             size_bytes=len(pdf), duration_ms=round((time_module.monotonic() - start) * 1000, 1))
+            logger.info('contest pdf rendered', language=language, contest_key=contest.key,
+                        size_bytes=len(pdf), duration_ms=round((time_module.monotonic() - start) * 1000, 1))
             return pdf
 
         response = HttpResponse()

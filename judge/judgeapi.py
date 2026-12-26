@@ -11,7 +11,7 @@ from django.utils import timezone
 from judge import event_poster as event
 from judge.judge_priority import BATCH_REJUDGE_PRIORITY, CONTEST_SUBMISSION_PRIORITY, DEFAULT_PRIORITY, REJUDGE_PRIORITY
 
-logger = structlog.get_logger('judge.judgeapi')
+logger = structlog.get_logger(__name__)
 size_pack = struct.Struct('!I')
 
 

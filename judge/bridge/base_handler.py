@@ -9,7 +9,7 @@ from netaddr import IPGlob, IPSet
 
 from judge.utils.unicode import utf8text
 
-logger = structlog.get_logger('judge.bridge')
+logger = structlog.get_logger(__name__)
 
 size_pack = struct.Struct('!I')
 assert size_pack.size == 4

@@ -19,7 +19,7 @@ from social_django.middleware import SocialAuthExceptionMiddleware as OldSocialA
 from judge.forms import ProfileForm
 from judge.models import Language, Profile
 
-logger = structlog.get_logger('judge.social_auth')
+logger = structlog.get_logger(__name__)
 
 
 class GitHubSecureEmailOAuth2(GithubOAuth2):

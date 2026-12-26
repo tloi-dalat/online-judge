@@ -17,7 +17,7 @@ from judge.utils.camo import client as camo_client
 from .sanitizer_whitelist import mathml_attrs, mathml_tags, safe_style_attrs
 from .. import registry
 
-logger = structlog.get_logger('judge.html')
+logger = structlog.get_logger(__name__)
 
 _GRAPH_FENCE_RE = re.compile(
     r'(`{3,})[ \t]*(graph|tree)((?:[ \t]+\w+)*)[ \t]*\n(.*?)\n\1[ \t]*(?:\n|$)',

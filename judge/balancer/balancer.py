@@ -12,7 +12,7 @@ from judge.balancer.judge_handler import JudgeHandler
 from judge.bridge.server import Server
 
 
-logger = structlog.get_logger('judge.balancer')
+logger = structlog.get_logger(__name__)
 
 
 class JudgeBalancer:

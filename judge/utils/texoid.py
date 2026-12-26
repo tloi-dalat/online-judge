@@ -11,7 +11,7 @@ from django.core.cache import caches
 from judge.utils.file_cache import HashFileCache
 from judge.utils.unicode import utf8bytes
 
-logger = structlog.get_logger('judge.texoid')
+logger = structlog.get_logger(__name__)
 
 TEXOID_ENABLED = hasattr(settings, 'TEXOID_URL')
 

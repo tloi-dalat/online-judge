@@ -19,7 +19,7 @@ from judge.utils.celery import Progress
 
 __all__ = ('rescore_contest', 'run_moss', 'prepare_contest_data', 'send_contest_announcement')
 rewildcard = re.compile(r'\*+')
-logger = structlog.get_logger('judge.celery')
+logger = structlog.get_logger(__name__)
 
 
 @shared_task(bind=True)

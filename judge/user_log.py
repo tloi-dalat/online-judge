@@ -5,7 +5,7 @@ from django.utils.timezone import now
 
 from judge.models import Profile
 
-logger = structlog.get_logger('judge.user_log')
+logger = structlog.get_logger(__name__)
 
 LAST_ACCESS_UPDATE_INTERVAL = timedelta(minutes=10)
 

@@ -19,7 +19,7 @@ if hasattr(settings, 'CELERY_RESULT_BACKEND_SECRET'):
 app.autodiscover_tasks()
 
 # Logger to enable reporting of errors.
-logger = structlog.get_logger('judge.celery')
+logger = structlog.get_logger(__name__)
 
 # Load periodic tasks
 app.conf.beat_schedule = {

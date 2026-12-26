@@ -14,7 +14,7 @@ try:
 except ImportError:
     from pyllist import dllist
 
-logger = structlog.get_logger('judge.bridge')
+logger = structlog.get_logger(__name__)
 
 PriorityMarker = namedtuple('PriorityMarker', 'priority')
 
