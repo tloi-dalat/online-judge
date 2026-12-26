@@ -1,6 +1,8 @@
 import copy
 import json
+import time
 
+import structlog
 import yaml
 from django.conf import settings
 from django.core.files.base import ContentFile
@@ -9,6 +11,8 @@ from django.utils.translation import gettext as _
 from judge.utils.problem_data_storage import ProblemDataStorage, StorageManager, split_path_first
 
 __all__ = ['ProblemDataStorage', 'StorageManager']
+
+logger = structlog.get_logger(__name__)
 
 
 class ProblemDataError(Exception):
@@ -330,11 +334,14 @@ class ProblemDataCompiler(object):
         problem_data_storage.invalidate_problem_metadata(self.problem)
 
         yml_file = '%s/init.yml' % self.problem.code
+        start = time.monotonic()
         try:
             init = self.make_init()
             if init:
                 init = yaml.safe_dump(init)
         except ProblemDataError as e:
+            logger.warning('problem init generation failed', problem_code=self.problem.code,
+                           error=str(e.message), duration_ms=round((time.monotonic() - start) * 1000, 1))
             self.data.feedback = e.message
             self.data.save()
             problem_data_storage.delete(yml_file)
@@ -348,6 +355,9 @@ class ProblemDataCompiler(object):
                 # judge-server#670 will not update cache on empty init.yml,
                 # but will do so if there is no init.yml, so we delete the init.yml
                 problem_data_storage.delete(yml_file)
+            logger.info('problem init generated', problem_code=self.problem.code, empty_init=not init,
+                        file_count=len(self.files), has_checker=bool(self.data.checker),
+                        grader=self.data.grader or None, duration_ms=round((time.monotonic() - start) * 1000, 1))
 
     @classmethod
     def generate(cls, *args, **kwargs):

@@ -1,12 +1,11 @@
-import logging
-
 import requests
+import structlog
 from django import forms
 from django.conf import settings
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
-logger = logging.getLogger('judge.turnstile')
+logger = structlog.get_logger('judge.turnstile')
 
 
 def turnstile_enabled():
@@ -41,9 +40,12 @@ class TurnstileField(forms.Field):
                 'response': value,
             }, timeout=settings.OJ_REQUESTS_TIMEOUT)
             response.raise_for_status()
-            success = response.json().get('success') is True
+            result = response.json()
+            success = result.get('success') is True
+            if not success:
+                logger.warning('turnstile verification rejected', error_codes=result.get('error-codes'))
         except (requests.RequestException, ValueError):
-            logger.exception('Turnstile siteverify request failed')
+            logger.exception('turnstile siteverify request failed')
             success = False
         if not success:
             raise forms.ValidationError(self.error_messages['invalid'], code='invalid')

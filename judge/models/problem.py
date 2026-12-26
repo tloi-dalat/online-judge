@@ -1,6 +1,7 @@
 import json
 from operator import attrgetter
 
+import structlog
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericRelation
 from django.core.cache import cache
@@ -24,6 +25,8 @@ from judge.utils.url import get_absolute_pdf_url
 
 __all__ = ['ProblemGroup', 'ProblemType', 'OrganizationProblemTag', 'Problem', 'ProblemTranslation',
            'ProblemClarification', 'License', 'Solution', 'SubmissionSourceAccess', 'TranslatedProblemQuerySet']
+
+logger = structlog.get_logger(__name__)
 
 
 def disallowed_characters_validator(text):
@@ -639,9 +642,13 @@ class Problem(models.Model):
         if is_clone:
             return
         if self.code != self.__original_code:
+            if self.__original_code:
+                logger.info('problem code changed', problem_id=self.id, old_problem_code=self.__original_code,
+                            new_problem_code=self.code)
             try:
                 problem_data = self.data_files
             except AttributeError:
+                logger.debug('problem has no data files to rename', problem_id=self.id, problem_code=self.code)
                 # On create, self.__original_code is an empty string
                 if self.__original_code:
                     problem_data_storage.rename(self.__original_code, self.code)
@@ -657,6 +664,8 @@ class Problem(models.Model):
         #   - The `points` field got deferred (not sure about this?)
         # in both cases, we don't rescore submissions.
         if self.__original_points is not None and self.points != self.__original_points:
+            logger.info('problem points changed, rescore queued', problem_id=self.id, problem_code=self.code,
+                        old_points=self.__original_points, new_points=self.points)
             self._rescore()
             # same reason as update __original_code
             self.__original_points = self.points
@@ -679,6 +688,8 @@ class Problem(models.Model):
         """Soft-delete this problem. Use the garbage collector to permanently remove it after the grace period."""
         self.deleted_at = timezone.now()
         self.save(update_fields=['deleted_at'])
+        logger.info('problem marked as deleted', problem_id=self.id, problem_code=self.code,
+                    organization_id=self.organization_id)
         if invalidate_storage_cache and self.organization_id:
             from judge.utils.cache_helper import storage_pie_cache_factory
             storage_pie_cache_factory(self.organization_id).delete_cache()

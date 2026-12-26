@@ -5,6 +5,7 @@ from io import BytesIO
 
 import pyotp
 import qrcode
+import structlog
 import webauthn
 from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -22,6 +23,8 @@ from judge.jinja2.gravatar import gravatar
 from judge.models import WebAuthnCredential
 from judge.utils.two_factor import WebAuthnJSONEncoder, webauthn_encode
 from judge.utils.views import TitleMixin
+
+logger = structlog.get_logger(__name__)
 
 
 class TOTPView(TitleMixin, LoginRequiredMixin, FormView):
@@ -70,6 +73,7 @@ class TOTPEnableView(TOTPView):
 
     def post(self, request, *args, **kwargs):
         if not request.session['totp_enable_key']:
+            logger.warning('totp enable rejected', user_id=request.user.id, reason='no_server_key')
             return HttpResponseBadRequest('No TOTP key generated on server side?')
         return super(TOTPEnableView, self).post(request, *args, **kwargs)
 
@@ -86,6 +90,8 @@ class TOTPEnableView(TOTPView):
         self.profile.is_totp_enabled = True
         self.profile.totp_key = self.request.session['totp_enable_key']
         self.profile.save(update_fields=['is_totp_enabled', 'totp_key'])
+        logger.info('totp enabled', user_id=self.request.user.id, username=self.request.user.username,
+                    is_refresh=self.is_refresh)
         # Make sure users don't get prompted to enter code right after enabling
         self.request.session['2fa_passed'] = True
         del self.request.session['totp_enable_key']
@@ -128,6 +134,7 @@ class TOTPDisableView(TOTPView):
         self.profile.totp_key = None
         self.profile.scratch_codes = None
         self.profile.save()
+        logger.info('totp disabled', user_id=self.request.user.id, username=self.request.user.username)
         return self.next_page()
 
 
@@ -161,12 +168,15 @@ class WebAuthnAttestationView(WebAuthnView):
 
     def post(self, request, *args, **kwargs):
         if not request.session.get('webauthn_attest'):
+            logger.warning('webauthn registration rejected', user_id=request.user.id, reason='no_challenge')
             return HttpResponseBadRequest()
 
         if 'credential' not in request.POST or len(request.POST['credential']) > 65536:
+            logger.warning('webauthn registration rejected', user_id=request.user.id, reason='invalid_response')
             return HttpResponseBadRequest(_('Invalid WebAuthn response'))
 
         if 'name' not in request.POST or len(request.POST['name']) > 100:
+            logger.warning('webauthn registration rejected', user_id=request.user.id, reason='invalid_name')
             return HttpResponseBadRequest(_('Invalid name'))
 
         credential = json.loads(request.POST['credential'])
@@ -182,6 +192,8 @@ class WebAuthnAttestationView(WebAuthnView):
         try:
             credential = response.verify()
         except Exception as e:
+            logger.warning('webauthn registration rejected', user_id=request.user.id, reason='verify_failed',
+                           exc_info=True)
             return HttpResponseBadRequest(str(e))
 
         model = WebAuthnCredential(
@@ -195,6 +207,8 @@ class WebAuthnAttestationView(WebAuthnView):
         if not request.profile.is_webauthn_enabled:
             request.profile.is_webauthn_enabled = True
             request.profile.save(update_fields=['is_webauthn_enabled'])
+        logger.info('webauthn credential registered', user_id=request.user.id, username=request.user.username,
+                    credential_id=model.id)
         return HttpResponse('OK')
 
 
@@ -220,8 +234,13 @@ class WebAuthnDeleteView(SingleObjectMixin, WebAuthnView):
 
         if settings.DMOJ_REQUIRE_STAFF_2FA and self.request.user.is_staff and \
                 count <= 1 and not request.profile.is_totp_enabled:
+            logger.warning('webauthn credential delete rejected', user_id=request.user.id, credential_id=credential.id,
+                           reason='staff_2fa_required')
             return HttpResponseBadRequest(_('Staff may not disable 2FA'))
+        credential_id = credential.id
         credential.delete()
+        logger.info('webauthn credential deleted', user_id=request.user.id, username=request.user.username,
+                    credential_id=credential_id)
 
         return HttpResponse()
 

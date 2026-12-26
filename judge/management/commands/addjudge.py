@@ -1,6 +1,9 @@
+import structlog
 from django.core.management.base import BaseCommand
 
 from judge.models import Judge
+
+logger = structlog.get_logger(__name__)
 
 
 class Command(BaseCommand):
@@ -15,3 +18,4 @@ class Command(BaseCommand):
         judge.name = options['name']
         judge.auth_key = options['auth_key']
         judge.save()
+        logger.info('judge created', judge_id=judge.id, judge_name=judge.name)

@@ -1,6 +1,7 @@
 # coding=utf-8
 import re
 
+import structlog
 from django import forms
 from django.conf import settings
 from django.contrib.auth.models import User
@@ -23,6 +24,8 @@ from judge.utils.turnstile import TurnstileMixin
 from judge.widgets import Select2MultipleWidget, Select2Widget
 
 bad_mail_regex = list(map(re.compile, settings.BAD_MAIL_PROVIDER_REGEX))
+
+logger = structlog.get_logger(__name__)
 
 
 class CustomRegistrationForm(TurnstileMixin, RegistrationForm):
@@ -52,6 +55,7 @@ class CustomRegistrationForm(TurnstileMixin, RegistrationForm):
             domain = self.cleaned_data['email'].split('@')[-1].lower()
             if (domain in settings.BAD_MAIL_PROVIDERS or
                     any(regex.match(domain) for regex in bad_mail_regex)):
+                logger.warning('registration rejected bad mail provider', mail_domain=domain)
                 raise forms.ValidationError(gettext('Your email provider is not allowed due to history of abuse. '
                                                     'Please use a reputable email provider.'))
         return self.cleaned_data['email']
@@ -84,8 +88,13 @@ class RegistrationView(OldRegistrationView):
 
     def post(self, request, *args, **kwargs):
         if settings.OAUTH_ONLY:
+            logger.warning('registration rejected oauth only')
             raise PermissionDenied()
         return super(RegistrationView, self).post(request, *args, **kwargs)
+
+    def form_invalid(self, form):
+        logger.info('registration form invalid', error_fields=list(form.errors))
+        return super(RegistrationView, self).form_invalid(form)
 
     @transaction.atomic
     def register(self, form):
@@ -111,6 +120,8 @@ class RegistrationView(OldRegistrationView):
 
         if newsletter_id is not None and cleaned_data['newsletter']:
             Subscription(user=user, newsletter_id=newsletter_id, subscribed=True).save()
+        logger.info('registration succeeded', user_id=user.id, username=user.username,
+                    organization_ids=[org.id for org in cleaned_data['organizations']])
         return user
 
     def get_initial(self, *args, **kwargs):
@@ -123,6 +134,14 @@ class RegistrationView(OldRegistrationView):
 class ActivationView(OldActivationView):
     title = _('Activation Key Invalid')
     template_name = 'registration/activate.html'
+
+    def activate(self, *args, **kwargs):
+        user = super(ActivationView, self).activate(*args, **kwargs)
+        if user:
+            logger.info('account activated', user_id=user.id, username=user.username)
+        else:
+            logger.warning('account activation failed')
+        return user
 
     def get_context_data(self, **kwargs):
         if 'title' not in kwargs:

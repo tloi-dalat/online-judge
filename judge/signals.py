@@ -2,6 +2,7 @@ import errno
 import os
 from typing import Optional
 
+import structlog
 from django.conf import settings
 from django.contrib.flatpages.models import FlatPage
 from django.core.cache import cache
@@ -21,6 +22,8 @@ from judge.tasks import on_new_comment
 from judge.template_context import NAVIGATION_BAR_CACHE_KEY
 from judge.utils.pdfoid import get_contest_pdf_basename
 from judge.views.register import RegistrationView
+
+logger = structlog.get_logger(__name__)
 
 
 def get_pdf_path(basename: str) -> Optional[str]:
@@ -76,6 +79,7 @@ def problem_update(sender, instance, **kwargs):
             unlink_if_exists(cached_pdf_filename)
 
     delete_contest_pdfs_for_problem(instance.id)
+    logger.debug('problem cache invalidated', problem_id=instance.id, problem_code=instance.code)
 
 
 @receiver(post_save, sender=ProblemTranslation)
@@ -86,6 +90,7 @@ def problem_translation_update(sender, instance, **kwargs):
 
 @receiver(post_delete, sender=Problem)
 def problem_delete(sender, instance, **kwargs):
+    logger.info('problem deleted, scheduling data cleanup', problem_id=instance.id, problem_code=instance.code)
     transaction.on_commit(lambda: problem_data_storage.delete_problem(instance))
 
 
@@ -96,6 +101,7 @@ def profile_update(sender, instance, **kwargs):
 
     cache.delete_many([make_template_fragment_key('user_about', (instance.id, engine))
                        for engine in EFFECTIVE_MATH_ENGINES])
+    logger.debug('profile cache invalidated', profile_id=instance.id)
 
 
 @receiver(post_delete, sender=WebAuthnCredential)
@@ -104,6 +110,7 @@ def webauthn_delete(sender, instance, **kwargs):
     if profile.webauthn_credentials.count() == 0:
         profile.is_webauthn_enabled = False
         profile.save(update_fields=['is_webauthn_enabled'])
+        logger.info('webauthn disabled after last credential deleted', profile_id=profile.id)
 
 
 @receiver(post_save, sender=Contest)
@@ -115,6 +122,7 @@ def contest_update(sender, instance, **kwargs):
                       [make_template_fragment_key('contest_html', (instance.id, engine))
                        for engine in EFFECTIVE_MATH_ENGINES])
     delete_contest_pdfs([instance.id])
+    logger.debug('contest cache invalidated', contest_id=instance.id, contest_key=instance.key)
 
 
 @receiver(post_save, sender=ContestProblem)
@@ -127,28 +135,35 @@ def contest_problem_delete(sender, instance, **kwargs):
     delete_contest_pdfs([instance.contest_id])
     # `contest_object` is the `Contest` object indirectly associated with the `Submission` object
     # `contest` is the `ContestSubmission` object associated with the `Submission` object
-    Submission.objects.filter(contest_object=instance.contest, contest__isnull=True).update(contest_object=None)
+    updated_count = (Submission.objects.filter(contest_object=instance.contest, contest__isnull=True)
+                     .update(contest_object=None))
+    logger.info('contest problem removed', contest_id=instance.contest_id, problem_id=instance.problem_id,
+                detached_submission_count=updated_count)
 
 
 @receiver(post_save, sender=License)
 def license_update(sender, instance, **kwargs):
     cache.delete(make_template_fragment_key('license_html', (instance.id,)))
+    logger.debug('license cache invalidated', license_id=instance.id)
 
 
 @receiver(post_save, sender=Language)
 def language_update(sender, instance, **kwargs):
     cache.delete_many([make_template_fragment_key('language_html', (instance.id,)),
                        'lang:cn_map'])
+    logger.debug('language cache invalidated', language_id=instance.id)
 
 
 @receiver(post_save, sender=Judge)
 def judge_update(sender, instance, **kwargs):
     cache.delete(make_template_fragment_key('judge_html', (instance.id,)))
+    logger.debug('judge cache invalidated', judge_id=instance.id)
 
 
 @receiver(post_save, sender=Comment)
 def comment_update(sender, instance, created, **kwargs):
     cache.delete('comment_feed:%d' % instance.id)
+    logger.debug('comment cache invalidated', comment_id=instance.id)
     if not created:
         return
     on_new_comment.delay(instance.id)
@@ -163,10 +178,13 @@ def post_update(sender, instance, **kwargs):
     ])
     cache.delete_many([make_template_fragment_key('post_content', (instance.id, engine))
                        for engine in EFFECTIVE_MATH_ENGINES])
+    logger.debug('blog post cache invalidated', blog_id=instance.id)
 
 
 @receiver(post_delete, sender=Submission)
 def submission_delete(sender, instance, **kwargs):
+    logger.info('submission deleted', submission_id=instance.id, problem_id=instance.problem_id,
+                profile_id=instance.user_id)
     finished_submission(instance)
     instance.user._updating_stats_only = True
     instance.user.calculate_points()
@@ -185,6 +203,7 @@ def contest_submission_delete(sender, instance, **kwargs):
 def organization_update(sender, instance, **kwargs):
     cache.delete_many([make_template_fragment_key('organization_html', (instance.id, engine))
                        for engine in EFFECTIVE_MATH_ENGINES])
+    logger.debug('organization cache invalidated', organization_id=instance.id)
 
 
 @receiver(m2m_changed, sender=Organization.admins.through)
@@ -193,22 +212,26 @@ def organization_admin_update(sender, instance, action, **kwargs):
         pks = kwargs.get('pk_set') or set()
         for profile in Profile.objects.filter(pk__in=pks):
             profile.organizations.add(instance)
+        logger.info('organization admins added', organization_id=instance.id, profile_ids=sorted(pks))
 
 
 @receiver(post_save, sender=MiscConfig)
 def misc_config_update(sender, instance, **kwargs):
     cache.delete('misc_config')
+    logger.debug('misc config cache invalidated', config_key=instance.key)
 
 
 @receiver(post_delete, sender=MiscConfig)
 def misc_config_delete(sender, instance, **kwargs):
     cache.delete('misc_config')
+    logger.debug('misc config cache invalidated', config_key=instance.key)
 
 
 @receiver(post_save, sender=NavigationBar)
 @receiver(post_delete, sender=NavigationBar)
 def navigation_bar_update(sender, instance, **kwargs):
     cache.delete(NAVIGATION_BAR_CACHE_KEY)
+    logger.debug('navigation bar cache invalidated', navigation_bar_id=instance.id)
 
 
 @receiver(post_save, sender=ContestSubmission)
@@ -219,6 +242,7 @@ def contest_submission_update(sender, instance, **kwargs):
 @receiver(post_save, sender=FlatPage)
 def flatpage_update(sender, instance, **kwargs):
     cache.delete(make_template_fragment_key('flatpage', (instance.url, )))
+    logger.debug('flatpage cache invalidated', flatpage_id=instance.id)
 
 
 @receiver(m2m_changed, sender=Profile.organizations.through)
@@ -238,6 +262,7 @@ def contest_announcement_create(sender, instance, created, **kwargs):
     if not created:
         return
 
+    logger.info('contest announcement created', announcement_id=instance.id, contest_id=instance.contest_id)
     instance.send()
 
 
@@ -256,3 +281,4 @@ def registration_user_registered(sender, user, request, **kwargs):
         with transaction.atomic():
             user.save()
             profile.save()
+        logger.info('user auto activated', user_id=user.id, username=user.username)

@@ -4,6 +4,7 @@ import re
 import struct
 from urllib.parse import quote
 
+import structlog
 from django.conf import settings
 from django.contrib import auth
 from django.contrib.auth.models import User
@@ -23,6 +24,8 @@ try:
 except ImportError:
     uwsgi = None
 
+logger = structlog.get_logger(__name__)
+
 
 class ShortCircuitMiddleware:
     def __init__(self, get_response):
@@ -32,6 +35,7 @@ class ShortCircuitMiddleware:
         try:
             callback, args, kwargs = resolve(request.path_info, getattr(request, 'urlconf', None))
         except Resolver404:
+            logger.debug('short circuit path not resolved', path=request.path_info)
             callback, args, kwargs = None, None, None
 
         if getattr(callback, 'short_circuit_middleware', False):
@@ -61,12 +65,15 @@ class DMOJLoginMiddleware(object):
             if (has_2fa and not request.session.get('2fa_passed', False) and
                     request.path not in (login_2fa_path, logout_path, webauthn_path) and
                     not request.path.startswith(settings.STATIC_URL)):
+                logger.debug('two factor required redirect', user_id=request.user.id, username=request.user.username)
                 return HttpResponseRedirect(login_2fa_path + '?next=' + quote(request.get_full_path()))
             elif (request.session.get('password_pwned', False) and
                     request.path not in (change_password_path, change_password_done_path,
                                          login_2fa_path, logout_path) and
                     not request.path.startswith(settings.STATIC_URL) and
                     not request.official_contest_mode):
+                logger.info('pwned password change required redirect', user_id=request.user.id,
+                            username=request.user.username)
                 return HttpResponseRedirect(change_password_path + '?next=' + quote(request.get_full_path()))
         else:
             request.profile = None
@@ -86,6 +93,8 @@ class IPBasedAuthMiddleware:
         if ip == '':
             # Header doesn't exist, logging out
             if request.user.is_authenticated:
+                logger.info('ip auth header missing, logging out', user_id=request.user.id,
+                            username=request.user.username)
                 self.logout(request)
             return
 
@@ -95,6 +104,8 @@ class IPBasedAuthMiddleware:
                 return
 
             # The associated IP address doesn't match the header, logging out
+            logger.info('ip auth address mismatch, logging out', user_id=request.user.id,
+                        username=request.user.username)
             self.logout(request)
 
         # Switch to the user associated with the IP address
@@ -103,6 +114,7 @@ class IPBasedAuthMiddleware:
             # User is valid, logging the user in
             request.user = user
             auth.login(request, user)
+            logger.info('ip auth login', user_id=user.id, username=user.username)
 
     def logout(self, request):
         # Logging the user out if the session used IP-based backend
@@ -110,6 +122,7 @@ class IPBasedAuthMiddleware:
             backend = auth.load_backend(request.session.get(auth.BACKEND_SESSION_KEY, ''))
         except ImportError:
             # Failed to load the backend, logout the user
+            logger.warning('ip auth session backend load failed, logging out', user_id=request.user.id, exc_info=True)
             auth.logout(request)
         else:
             if isinstance(backend, IPBasedAuthBackend):
@@ -158,8 +171,10 @@ class APIMiddleware(object):
 
         token = self.header_pattern.match(full_token)
         if not token:
+            logger.warning('api invalid authorization header', path=request.path)
             return HttpResponse('Invalid authorization header', status=400)
         if request.path.startswith(reverse('admin:index')):
+            logger.warning('api token used for admin path', path=request.path)
             return HttpResponse('Admin inaccessible', status=403)
 
         try:
@@ -178,7 +193,9 @@ class APIMiddleware(object):
             request._cached_user = request.user
             request.csrf_processing_done = True
             request.session['2fa_passed'] = True
-        except (User.DoesNotExist, HTTPError):
+        except (User.DoesNotExist, HTTPError) as e:
+            reason = 'user_not_found' if isinstance(e, User.DoesNotExist) else 'token_mismatch'
+            logger.warning('api token rejected', user_id=id, reason=reason, path=request.path)
             response = HttpResponse('Invalid token')
             response['WWW-Authenticate'] = 'Bearer realm="API"'
             response.status_code = 401

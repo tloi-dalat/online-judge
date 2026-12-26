@@ -4,6 +4,7 @@ from collections import namedtuple
 from itertools import groupby
 from operator import attrgetter
 
+import structlog
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -32,6 +33,8 @@ from judge.utils.problem_data import get_problem_metadata, order_judge_cases
 from judge.utils.problems import get_result_data, user_completed_ids, user_editable_ids, user_tester_ids
 from judge.utils.raw_sql import join_sql_subquery, use_straight_join
 from judge.utils.views import DiggPaginatorMixin, TitleMixin, add_file_response, generic_message
+
+logger = structlog.get_logger(__name__)
 
 
 def submission_related(queryset):
@@ -74,6 +77,7 @@ class SubmissionDetailBase(LoginRequiredMixin, TitleMixin, SubmissionMixin, Deta
         try:
             return super().get(request, *args, **kwargs)
         except SubmissionPermissionDenied as e:
+            logger.info('submission view denied', submission_id=e.submission.id, user_id=request.user.id)
             return self.no_permission(e.submission)
 
     def no_permission(self, submission):
@@ -132,6 +136,8 @@ class SubmissionSource(SubmissionDetailBase):
         try:
             return super().get(request, *args, **kwargs)
         except SubmissionSourcePermissionDenied:
+            logger.info('file-only submission source view denied', submission_id=kwargs.get(self.pk_url_kwarg),
+                        user_id=request.user.id)
             return generic_message(request, 'Access denied', 'This source cannot be viewed by normal users.', 404)
 
 
@@ -148,6 +154,8 @@ def SubmissionSourceDiff(request):
     second_sub = get_object_or_404(Submission, id=second_id, language__file_only=False)
 
     if not first_sub.can_see_detail(request.user) or not second_sub.can_see_detail(request.user):
+        logger.info('submission source diff denied', first_submission_id=first_sub.id,
+                    second_submission_id=second_sub.id, user_id=request.user.id)
         raise PermissionDenied()
 
     title = _('Comparing submission %(first)s with %(second)s') % {
@@ -300,7 +308,8 @@ class SubmissionStatus(SubmissionDetailBase):
         try:
             lang_limit = submission.problem.language_limits.get(language=submission.language)
         except ObjectDoesNotExist:
-            pass
+            logger.debug('no language limit override', submission_id=submission.id,
+                         problem_code=submission.problem.code, language=submission.language.key)
         else:
             context['time_limit'] = lang_limit.time_limit
         return context
@@ -322,6 +331,8 @@ class SubmissionSourceRaw(SubmissionSource):
             submission = self.get_object()
             return HttpResponse(submission.source.source, content_type='text/plain')
         except PermissionDenied:
+            logger.info('raw submission source denied', submission_id=kwargs.get(self.pk_url_kwarg),
+                        user_id=request.user.id)
             return HttpResponseNotFound()
 
 
@@ -346,9 +357,13 @@ class SubmissionSourceDownload(SubmissionDetailBase):
             file_path = default_storage.path(os.path.join(settings.SUBMISSION_FILE_UPLOAD_MEDIA_DIR, problem_code,
                                                           str(user_id), os.path.basename(url_path)))
             add_file_response(request, response, url_path, file_path)
+            logger.info('submission file downloaded', submission_id=id, problem_code=problem_code,
+                        user_id=request.user.id)
 
             return response
         except PermissionDenied:
+            logger.info('submission file download denied', submission_id=kwargs.get(self.pk_url_kwarg),
+                        user_id=request.user.id)
             return HttpResponseNotFound()
 
 
@@ -357,7 +372,10 @@ def abort_submission(request, submission):
     submission = get_object_or_404(Submission, id=int(submission))
     if (not request.user.has_perm('judge.abort_any_submission') and
        (submission.rejudged_date is not None or request.profile != submission.user or request.official_contest_mode)):
+        logger.warning('submission abort denied', submission_id=submission.id, user_id=request.user.id)
         raise PermissionDenied()
+    logger.info('submission abort requested', submission_id=submission.id, user_id=request.user.id,
+                status=submission.status)
     submission.abort()
     return HttpResponseRedirect(reverse('submission_status', args=(submission.id,)))
 
@@ -759,6 +777,7 @@ def single_submission(request):
     try:
         show_problem = int(request.GET.get('show_problem', '1'))
     except ValueError:
+        logger.debug('invalid show_problem parameter', submission_id=request.GET['id'])
         return HttpResponseBadRequest()
 
     authenticated = request.user.is_authenticated

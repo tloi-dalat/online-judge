@@ -1,6 +1,6 @@
-import logging
 import socket
 
+import structlog
 from celery import Celery
 from celery.schedules import crontab
 from celery.signals import task_failure
@@ -19,7 +19,7 @@ if hasattr(settings, 'CELERY_RESULT_BACKEND_SECRET'):
 app.autodiscover_tasks()
 
 # Logger to enable reporting of errors.
-logger = logging.getLogger('judge.celery')
+logger = structlog.get_logger('judge.celery')
 
 # Load periodic tasks
 app.conf.beat_schedule = {
@@ -63,5 +63,5 @@ app.conf.beat_schedule = {
 
 @task_failure.connect()
 def celery_failure_log(sender, task_id, exception, traceback, *args, **kwargs):
-    logger.error('Celery Task %s: %s on %s', sender.name, task_id, socket.gethostname(),  # noqa: G201
-                 exc_info=(type(exception), exception, traceback))
+    logger.error('celery task failed', task_name=sender.name, task_id=task_id,  # noqa: G201
+                 hostname=socket.gethostname(), exc_info=(type(exception), exception, traceback))

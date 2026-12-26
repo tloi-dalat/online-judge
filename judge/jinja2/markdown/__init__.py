@@ -1,11 +1,11 @@
 import base64
 import html as _html_module
 import json as _json_module
-import logging
 import re
 
 import markdown2
 import nh3
+import structlog
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from lxml import html
@@ -17,7 +17,7 @@ from judge.utils.camo import client as camo_client
 from .sanitizer_whitelist import mathml_attrs, mathml_tags, safe_style_attrs
 from .. import registry
 
-logger = logging.getLogger('judge.html')
+logger = structlog.get_logger('judge.html')
 
 _GRAPH_FENCE_RE = re.compile(
     r'(`{3,})[ \t]*(graph|tree)((?:[ \t]+\w+)*)[ \t]*\n(.*?)\n\1[ \t]*(?:\n|$)',
@@ -118,7 +118,7 @@ def fragments_to_tree(fragment):
         parsed = html.fragments_fromstring(fragment, parser=html.HTMLParser(recover=True))
     except (XMLSyntaxError, ParserError) as e:
         if fragment and (not isinstance(e, ParserError) or e.args[0] != 'Document is empty'):
-            logger.exception('Failed to parse HTML string')
+            logger.exception('html parse failed', html_length=len(fragment))
         return tree
 
     if parsed and isinstance(parsed[0], str):

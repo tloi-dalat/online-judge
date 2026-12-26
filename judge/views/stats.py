@@ -1,6 +1,7 @@
 import bisect
 import datetime
 
+import structlog
 from django.conf import settings
 from django.db.models import Count, DateField, F, FloatField, Q
 from django.db.models.functions import Cast
@@ -11,6 +12,8 @@ from django.utils.translation import gettext_lazy as _
 
 from judge.models import Language, Problem, Submission
 from judge.utils.stats import get_bar_chart, get_pie_chart, get_stacked_bar_chart
+
+logger = structlog.get_logger(__name__)
 
 
 def generate_day_labels(start_date, end_date, utc_offset):
@@ -143,16 +146,19 @@ def all_data(request):
     end_date = request.POST.get('end_date')
     utc_offset = request.POST.get('utc_offset')
     if not start_date or not end_date or not utc_offset:
+        logger.warning('stats request rejected', reason='missing_parameters', user_id=request.user.id)
         return HttpResponseBadRequest()
 
     start_date = parse_datetime(start_date)
     end_date = parse_datetime(end_date)
     if not start_date or not end_date:
+        logger.warning('stats request rejected', reason='invalid_dates', user_id=request.user.id)
         return HttpResponseBadRequest()
 
     try:
         utc_offset = datetime.timedelta(minutes=int(utc_offset))
     except Exception:
+        logger.warning('stats request rejected', reason='invalid_utc_offset', user_id=request.user.id)
         return HttpResponseBadRequest()
 
     return JsonResponse({

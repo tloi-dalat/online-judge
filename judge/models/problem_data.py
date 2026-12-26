@@ -1,5 +1,6 @@
 import os
 
+import structlog
 from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
@@ -9,6 +10,8 @@ from judge.utils.problem_data import ProblemDataStorage
 __all__ = ['problem_data_storage', 'problem_directory_file', 'ProblemData', 'ProblemTestCase', 'CHECKERS']
 
 problem_data_storage = ProblemDataStorage()
+
+logger = structlog.get_logger(__name__)
 
 
 def _problem_directory_file(code, filename):
@@ -116,7 +119,8 @@ class ProblemData(models.Model):
                 try:
                     total_size += field.size
                 except Exception:
-                    pass
+                    logger.warning('problem data file size unavailable', problem_id=self.problem_id,
+                                   file_name=field.name, exc_info=True)
         self.zipfile_size = total_size
 
     def save(self, *args, **kwargs):
@@ -125,6 +129,8 @@ class ProblemData(models.Model):
         super(ProblemData, self).save(*args, **kwargs)
 
     def _update_code(self, original, new):
+        logger.info('problem data code changed', problem_id=self.problem_id, old_problem_code=original,
+                    new_problem_code=new)
         problem_data_storage.rename(original, new)
         if self.zipfile:
             self.zipfile.name = _problem_directory_file(new, self.zipfile.name)

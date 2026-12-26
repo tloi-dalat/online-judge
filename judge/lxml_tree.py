@@ -1,10 +1,9 @@
-import logging
-
+import structlog
 from django.utils.safestring import SafeData, mark_safe
 from lxml import html
 from lxml.etree import ParserError, XMLSyntaxError
 
-logger = logging.getLogger('judge.html')
+logger = structlog.get_logger('judge.html')
 
 
 class HTMLTreeString(SafeData):
@@ -13,7 +12,7 @@ class HTMLTreeString(SafeData):
             self._tree = html.fromstring(str, parser=html.HTMLParser(recover=True))
         except (XMLSyntaxError, ParserError) as e:
             if str and (not isinstance(e, ParserError) or e.args[0] != 'Document is empty'):
-                logger.exception('Failed to parse HTML string')
+                logger.exception('html parse failed', html_length=len(str))
             self._tree = html.Element('div')
 
     def __getattr__(self, attr):

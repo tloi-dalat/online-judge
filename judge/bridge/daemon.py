@@ -1,8 +1,8 @@
-import logging
 import signal
 import threading
 from functools import partial
 
+import structlog
 from django.conf import settings
 
 from judge.bridge.django_handler import DjangoHandler
@@ -11,7 +11,7 @@ from judge.bridge.judge_list import JudgeList
 from judge.bridge.server import Server
 from judge.models import Judge, Submission
 
-logger = logging.getLogger('judge.bridge')
+logger = structlog.get_logger('judge.bridge')
 
 
 def reset_judges():
@@ -20,8 +20,9 @@ def reset_judges():
 
 def judge_daemon():
     reset_judges()
-    Submission.objects.filter(status__in=Submission.IN_PROGRESS_GRADING_STATUS) \
+    reset_count = Submission.objects.filter(status__in=Submission.IN_PROGRESS_GRADING_STATUS) \
         .update(status='IE', result='IE', error=None)
+    logger.info('bridge starting', in_progress_submissions_marked_ie=reset_count)
     judges = JudgeList()
 
     judge_server = Server(
@@ -36,7 +37,7 @@ def judge_daemon():
     stop = threading.Event()
 
     def signal_handler(signum, _):
-        logger.info('Exiting due to %s', signal.Signals(signum).name)
+        logger.info('bridge exiting', signal_name=signal.Signals(signum).name)
         stop.set()
 
     signal.signal(signal.SIGINT, signal_handler)

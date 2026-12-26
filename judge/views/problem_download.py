@@ -1,8 +1,10 @@
 import os
+import time
 import zipfile
 from io import BytesIO
 
 import requests
+import structlog
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
@@ -17,6 +19,8 @@ from judge.utils.problem_archive import ArchiveServiceError, archive_service
 from judge.utils.url import get_absolute_pdf_url
 from judge.views.problem import ProblemMixin
 
+logger = structlog.get_logger(__name__)
+
 
 class ProblemDownloadMixin(ProblemMixin):
     """Mixin to check if user can download problem data"""
@@ -27,6 +31,7 @@ class ProblemDownloadMixin(ProblemMixin):
         # Check if user has permission to download problem data
         # Only editors (authors, curators) can download
         if not problem.is_editable_by(user):
+            logger.warning('problem download denied', problem_code=problem.code, user_id=user.id)
             raise Http404()
         return problem
 
@@ -36,6 +41,7 @@ class DownloadProblemFullPackage(LoginRequiredMixin, ProblemDownloadMixin, Singl
 
     def get(self, request, *args, **kwargs):
         problem = self.get_object()
+        start = time.monotonic()
 
         try:
             buffer = BytesIO()
@@ -52,9 +58,12 @@ class DownloadProblemFullPackage(LoginRequiredMixin, ProblemDownloadMixin, Singl
 
             response = HttpResponse(buffer.getvalue(), content_type='application/zip')
             response['Content-Disposition'] = f'attachment; filename="{problem.code}_package.zip"'
+            logger.info('problem package downloaded', problem_code=problem.code, user_id=request.user.id,
+                        size_bytes=buffer.tell(), duration_ms=round((time.monotonic() - start) * 1000, 1))
             return response
 
         except Exception as e:
+            logger.exception('problem package download failed', problem_code=problem.code, user_id=request.user.id)
             return JsonResponse({'error': str(e)}, status=500)
 
     def _add_file_to_zip(self, zip_file, data_files, field_name):
@@ -67,8 +76,10 @@ class DownloadProblemFullPackage(LoginRequiredMixin, ProblemDownloadMixin, Singl
                     with problem_data_storage.open(file_path, 'rb') as f:
                         zip_file.writestr(file_basename, f.read())
                 else:
+                    logger.warning('problem package file missing', field=field_name, file_path=file_path)
                     zip_file.writestr(f'{field_name}_error.txt', f'File recorded but not found on disk: {file_path}')
         except Exception as e:
+            logger.exception('problem package file failed', field=field_name)
             zip_file.writestr(f'{field_name}_error.txt', f'Error processing {field_name}: {str(e)}')
 
     def _add_pdf(self, zip_file, problem):
@@ -84,8 +95,10 @@ class DownloadProblemFullPackage(LoginRequiredMixin, ProblemDownloadMixin, Singl
 
             zip_file.writestr('statement.pdf', response.content)
         except requests.exceptions.RequestException as e:
+            logger.warning('problem package pdf download failed', problem_code=problem.code, exc_info=True)
             zip_file.writestr('statement_pdf_error.txt', f'Failed to download PDF ({problem.pdf_url}): {str(e)}')
         except Exception as e:
+            logger.exception('problem package pdf failed', problem_code=problem.code)
             zip_file.writestr('statement_pdf_error.txt', f'Error processing PDF ({problem.pdf_url}): {str(e)}')
 
     def _add_statement(self, zip_file, problem: Problem):
@@ -95,6 +108,7 @@ class DownloadProblemFullPackage(LoginRequiredMixin, ProblemDownloadMixin, Singl
             if statement:
                 zip_file.writestr('statement.md', statement)
         except Exception as e:
+            logger.exception('problem package statement failed', problem_code=problem.code)
             zip_file.writestr('statement_md_error.txt', f'Error processing statement: {str(e)}')
 
 
@@ -111,13 +125,18 @@ class DownloadArchivedProblemData(LoginRequiredMixin, ProblemDownloadMixin, Sing
     def get(self, request, *args, **kwargs):
         problem = self.get_object()
         if not problem.is_archived:
+            logger.warning('archived problem download rejected', problem_code=problem.code, user_id=request.user.id,
+                           reason='not_archived')
             raise Http404()
 
         try:
             url = archive_service.get_download_url(problem.code)
         except ArchiveServiceError:
+            logger.warning('archived problem download failed', problem_code=problem.code, user_id=request.user.id,
+                           exc_info=True)
             messages.error(request, _('Could not fetch the archived data of %s. Please try again later.')
                            % problem.code)
             return HttpResponseRedirect(self._back_url(problem))
 
+        logger.info('archived problem download redirected', problem_code=problem.code, user_id=request.user.id)
         return HttpResponseRedirect(url)

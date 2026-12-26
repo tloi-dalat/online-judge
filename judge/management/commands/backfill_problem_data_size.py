@@ -1,6 +1,11 @@
+import time
+
+import structlog
 from django.core.management.base import BaseCommand
 
 from judge.models import ProblemData, problem_data_storage
+
+logger = structlog.get_logger(__name__)
 
 
 class Command(BaseCommand):
@@ -26,6 +31,9 @@ class Command(BaseCommand):
         batch = []
 
         self.stdout.write(f'Processing {total_count} problems...\n')
+        logger.info('problem data size backfill started', total_count=total_count, dry_run=dry_run)
+        start = time.monotonic()
+        missing_file_count = 0
 
         for problem_data in problem_data_list:
             old_zipfile_size = problem_data.zipfile_size
@@ -37,7 +45,9 @@ class Command(BaseCommand):
                     try:
                         total_size += problem_data_storage.size(val.name)
                     except (OSError, FileNotFoundError):
-                        pass
+                        missing_file_count += 1
+                        logger.warning('problem data file size unavailable', problem_id=problem_data.problem_id,
+                                       field_name=field, exc_info=True)
 
             new_zipfile_size = total_size
 
@@ -60,6 +70,9 @@ class Command(BaseCommand):
         if batch and not dry_run:
             ProblemData.objects.bulk_update(batch, ['zipfile_size'])
 
+        logger.info('problem data size backfill finished', total_count=total_count, updated_count=updated_count,
+                    missing_file_count=missing_file_count, dry_run=dry_run,
+                    duration_ms=round((time.monotonic() - start) * 1000, 1))
         if dry_run:
             self.stdout.write(self.style.WARNING(f'\nDRY RUN: Would update {updated_count}/{total_count} problems'))
         else:

@@ -2,11 +2,13 @@ import json
 import socket
 import threading
 
+import structlog
 from django.conf import settings
 from websocket import WebSocketException, create_connection
 
 __all__ = ['EventPostingError', 'EventPoster', 'post', 'last']
 _local = threading.local()
+logger = structlog.get_logger(__name__)
 
 
 class EventPostingError(RuntimeError):
@@ -23,6 +25,7 @@ class EventPoster(object):
             self._conn.send(json.dumps({'command': 'auth', 'key': settings.EVENT_DAEMON_KEY}))
             resp = json.loads(self._conn.recv())
             if resp['status'] == 'error':
+                logger.error('event daemon auth failed', error_code=resp['code'])
                 raise EventPostingError(resp['code'])
 
     def post(self, channel, message, tries=0):
@@ -30,12 +33,14 @@ class EventPoster(object):
             self._conn.send(json.dumps({'command': 'post', 'channel': channel, 'message': message}))
             resp = json.loads(self._conn.recv())
             if resp['status'] == 'error':
+                logger.error('event post rejected', channel=channel, error_code=resp['code'])
                 raise EventPostingError(resp['code'])
             else:
                 return resp['id']
         except WebSocketException:
             if tries > 10:
                 raise
+            logger.warning('event post failed, reconnecting', channel=channel, tries=tries, exc_info=True)
             self._connect()
             return self.post(channel, message, tries + 1)
 
@@ -44,12 +49,14 @@ class EventPoster(object):
             self._conn.send('{"command": "last-msg"}')
             resp = json.loads(self._conn.recv())
             if resp['status'] == 'error':
+                logger.error('event last message rejected', error_code=resp['code'])
                 raise EventPostingError(resp['code'])
             else:
                 return resp['id']
         except WebSocketException:
             if tries > 10:
                 raise
+            logger.warning('event last message failed, reconnecting', tries=tries, exc_info=True)
             self._connect()
             return self.last(tries + 1)
 
@@ -64,6 +71,7 @@ def post(channel, message):
     try:
         return _get_poster().post(channel, message)
     except (WebSocketException, socket.error):
+        logger.exception('event post failed', channel=channel)
         try:
             del _local.poster
         except AttributeError:
@@ -75,6 +83,7 @@ def last():
     try:
         return _get_poster().last()
     except (WebSocketException, socket.error):
+        logger.exception('event last message failed')
         try:
             del _local.poster
         except AttributeError:

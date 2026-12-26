@@ -1,3 +1,4 @@
+import structlog
 from django import forms
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
@@ -22,6 +23,8 @@ from judge.dblock import LockModel
 from judge.models import Comment, CommentLock
 from judge.utils.diggpaginator import DiggPaginator
 from judge.widgets import MartorWidget
+
+logger = structlog.get_logger(__name__)
 
 
 class CommentForm(ModelForm):
@@ -111,22 +114,29 @@ class CommentedDetailView(TemplateResponseMixin, SingleObjectMixin, View):
         page = self.get_comment_page()
 
         if self.is_comment_locked():
+            logger.warning('comment rejected', reason='page_locked', page=page, user_id=request.user.id)
             return HttpResponseForbidden()
 
         parent = request.POST.get('parent')
         if parent:
             if len(parent) > 10:
+                logger.warning('comment rejected', reason='invalid_parent', page=page, user_id=request.user.id)
                 return HttpResponseBadRequest()
             try:
                 parent = int(parent)
             except ValueError:
+                logger.warning('comment rejected', reason='invalid_parent', page=page, user_id=request.user.id)
                 return HttpResponseBadRequest()
             try:
                 parent_comment = Comment.objects.get(hidden=False, id=parent, page=page)
             except Comment.DoesNotExist:
+                logger.warning('comment rejected', reason='parent_not_found', page=page, parent_id=parent,
+                               user_id=request.user.id)
                 return HttpResponseNotFound()
             if not (self.request.user.has_perm('judge.change_comment') or
                     parent_comment.time > timezone.now() - settings.DMOJ_COMMENT_REPLY_TIMEFRAME):
+                logger.warning('comment rejected', reason='reply_timeframe_expired', page=page, parent_id=parent,
+                               user_id=request.user.id)
                 return HttpResponseForbidden()
 
         form = CommentForm(request, request.POST)
@@ -138,8 +148,12 @@ class CommentedDetailView(TemplateResponseMixin, SingleObjectMixin, View):
                 revisions.set_user(request.user)
                 revisions.set_comment(_('Posted comment'))
                 comment.save()
+            logger.info('comment created', comment_id=comment.id, page=page, parent_id=comment.parent_id,
+                        user_id=request.user.id)
             return HttpResponseRedirect(request.path + '#comments')
 
+        logger.warning('comment rejected', reason='form_invalid', page=page, user_id=request.user.id,
+                       error_fields=sorted(form.errors.keys()))
         context = self.get_context_data(object=self.object, comment_form=form)
         return self.render_to_response(context)
 
@@ -168,7 +182,7 @@ class CommentedDetailView(TemplateResponseMixin, SingleObjectMixin, View):
                 try:
                     context['reply_parent_id'] = int(raw_parent)
                 except (TypeError, ValueError):
-                    pass
+                    logger.debug('comment reply parent id invalid', page=self.get_comment_page())
         elif self.skip_comment_list:
             return context
 

@@ -1,8 +1,8 @@
-import logging
 from collections import namedtuple
 from random import random
 from threading import RLock
 
+import structlog
 from django.conf import settings
 
 from judge.bridge.judge_handler import SubmissionUnavailable
@@ -14,7 +14,7 @@ try:
 except ImportError:
     from pyllist import dllist
 
-logger = logging.getLogger('judge.bridge')
+logger = structlog.get_logger('judge.bridge')
 
 PriorityMarker = namedtuple('PriorityMarker', 'priority')
 
@@ -73,17 +73,20 @@ class JudgeList(object):
                         try:
                             judge.submit(id, problem, language, source)
                         except SubmissionUnavailable:
-                            logger.error('Dropping queued submission %d, it is no longer available', id)
+                            logger.error('dropping queued submission, no longer available', submission_id=id,
+                                         judge_name=judge.name)
                             self.queue.remove(node)
                             del self.node_map[id]
                             # The judge is fine, so let it pick up the next queued submission.
                             return self._handle_free_judge(judge)
                         except Exception:
-                            logger.exception('Failed to dispatch %d (%s, %s) to %s', id, problem, language, judge.name)
+                            logger.exception('failed to dispatch queued submission', submission_id=id,
+                                             problem_code=problem, language=language, judge_name=judge.name)
                             self.judges.remove(judge)
                             return
                         self.submission_map[id] = judge
-                        logger.info('Dispatched queued submission %d: %s', id, judge.name)
+                        logger.info('dispatched queued submission', submission_id=id, problem_code=problem,
+                                    language=language, judge_name=judge.name, priority=node.value[-1])
                         self.queue.remove(node)
                         del self.node_map[id]
                         break
@@ -96,10 +99,11 @@ class JudgeList(object):
                 self.min_tier = min(judge.tier for judge in self.judges
                                     if judge.tier is not None and not judge.is_disabled)
             except ValueError:
+                logger.debug('no eligible judges for minimum tier', judge_count=len(self.judges))
                 self.min_tier = None
 
             if old != self.min_tier:
-                logger.info('Minimum tier changed from %s to %s', old, self.min_tier)
+                logger.info('minimum judge tier changed', old_tier=old, new_tier=self.min_tier)
 
             # We must be adding a judge, let register handle the new judge.
             if old is None:
@@ -109,7 +113,7 @@ class JudgeList(object):
             # This is only possible when removing a judge.
             if self.min_tier is not None and self.min_tier > old:
                 for judge in self.current_tier_judges():
-                    logger.info('Minimum tier increased, trying to dispatch to judge: %s', judge.name)
+                    logger.info('minimum tier increased, trying to dispatch to judge', judge_name=judge.name)
                     if not judge.working:
                         self._handle_free_judge(judge)
 
@@ -125,6 +129,7 @@ class JudgeList(object):
         return free_judges <= 1
 
     def register(self, judge):
+        logger.info('registering judge', judge_name=judge.name, tier=judge.tier)
         with self.lock:
             # Disconnect all judges with the same name, see <https://github.com/DMOJ/online-judge/issues/828>
             self.disconnect(judge, force=True)
@@ -136,12 +141,14 @@ class JudgeList(object):
         with self.lock:
             for judge in self.judges:
                 if judge.name == judge_id:
+                    logger.info('disconnecting judge', judge_name=judge.name, force=force)
                     judge.disconnect(force=force)
 
     def update_disable_judge(self, judge_id, is_disabled):
         with self.lock:
             for judge in self.judges:
                 if judge.name == judge_id:
+                    logger.info('judge disable state changed', judge_name=judge.name, is_disabled=is_disabled)
                     judge.is_disabled = is_disabled
             self._update_min_tier()
 
@@ -152,8 +159,9 @@ class JudgeList(object):
                 try:
                     del self.submission_map[sub]
                 except KeyError:
-                    pass
+                    logger.debug('removed judge had no tracked submission', judge_name=judge.name, submission_id=sub)
             self.judges.discard(judge)
+            logger.info('judge removed', judge_name=judge.name, submission_id=sub, judge_count=len(self.judges))
             self._update_min_tier()
 
             # Since we reserve a judge for high priority submissions when there are more than one,
@@ -168,26 +176,28 @@ class JudgeList(object):
         return iter(self.judges)
 
     def on_judge_free(self, judge, submission):
-        logger.info('Judge available after grading %d: %s', submission, judge.name)
+        logger.info('judge available after grading', submission_id=submission, judge_name=judge.name)
         with self.lock:
             del self.submission_map[submission]
             judge._working = False
             self._handle_free_judge(judge)
 
     def abort(self, submission):
-        logger.info('Abort request: %d', submission)
+        logger.info('abort request', submission_id=submission)
         with self.lock:
             try:
                 self.submission_map[submission].abort()
+                logger.info('abort sent to judge', submission_id=submission)
                 return True
             except KeyError:
                 try:
                     node = self.node_map[submission]
                 except KeyError:
-                    pass
+                    logger.info('abort request for unknown submission', submission_id=submission)
                 else:
                     self.queue.remove(node)
                     del self.node_map[submission]
+                    logger.info('aborted submission removed from queue', submission_id=submission)
                 return False
 
     def check_priority(self, priority):
@@ -196,6 +206,7 @@ class JudgeList(object):
     def judge(self, id, problem, storage, language, source, judge_id, priority, banned_judges=[]):
         with self.lock:
             if id in self.submission_map or id in self.node_map:
+                logger.info('submission already judging or queued, ignoring', submission_id=id)
                 # Already judging, don't queue again. This can happen during batch rejudges, rejudges should be
                 # idempotent.
                 return
@@ -210,9 +221,11 @@ class JudgeList(object):
             ]
             available = [judge for judge in candidates if not judge.working and not judge.is_disabled]
             if judge_id:
-                logger.info('Specified judge %s is%savailable', judge_id, ' ' if available else ' not ')
+                logger.info('specified judge availability', submission_id=id, judge_name=judge_id,
+                            available=bool(available))
             else:
-                logger.info('Free judges: %d', len(available))
+                logger.info('free judges', submission_id=id, free_judge_count=len(available),
+                            candidate_count=len(candidates))
 
             if len(candidates) > 1 and len(available) == 1 and priority >= REJUDGE_PRIORITY:
                 available = []
@@ -220,14 +233,16 @@ class JudgeList(object):
             if available:
                 # Schedule the submission on the judge reporting least load.
                 judge = min(available, key=lambda judge: (judge.load, random()))
-                logger.info('Dispatched submission %d to: %s', id, judge.name)
+                logger.info('dispatched submission', submission_id=id, problem_code=problem, language=language,
+                            judge_name=judge.name, priority=priority)
                 try:
                     judge.submit(id, problem, language, source)
                 except SubmissionUnavailable:
-                    logger.error('Dropping submission %d, it is no longer available', id)
+                    logger.error('dropping submission, no longer available', submission_id=id, judge_name=judge.name)
                     return
                 except Exception:
-                    logger.exception('Failed to dispatch %d (%s, %s) to %s', id, problem, language, judge.name)
+                    logger.exception('failed to dispatch submission', submission_id=id, problem_code=problem,
+                                     language=language, judge_name=judge.name)
                     self.judges.discard(judge)
                     return self.judge(id, problem, storage, language, source, judge_id, priority, banned_judges)
                 self.submission_map[id] = judge
@@ -236,6 +251,8 @@ class JudgeList(object):
                     (id, problem, storage, language, source, judge_id, banned_judges),
                     priority,
                 )
-                logger.info('Queued submission: %d', id)
+                logger.info('queued submission', submission_id=id, problem_code=problem, language=language,
+                            priority=priority, queue_counts=list(self.queue.counts))
                 if self.queue.is_long_queue():
+                    logger.warning('long judge queue', queue_counts=list(self.queue.counts))
                     on_long_queue.delay(self.queue.counts)

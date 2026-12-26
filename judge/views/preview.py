@@ -1,5 +1,8 @@
+import structlog
 from django.http import HttpResponseBadRequest
 from django.views.generic.base import ContextMixin, TemplateResponseMixin, View
+
+logger = structlog.get_logger(__name__)
 
 
 class MarkdownPreviewView(TemplateResponseMixin, ContextMixin, View):
@@ -7,6 +10,7 @@ class MarkdownPreviewView(TemplateResponseMixin, ContextMixin, View):
         try:
             self.preview_data = data = request.POST['content']
         except KeyError:
+            logger.warning('markdown preview rejected', reason='missing_content', view_name=type(self).__name__)
             return HttpResponseBadRequest('No preview data specified.')
 
         return self.render_to_response(self.get_context_data(

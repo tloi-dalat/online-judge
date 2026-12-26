@@ -1,8 +1,12 @@
 import os
+import time
 
+import structlog
 from django.core.management.base import BaseCommand, CommandError
 
 from judge.models import Contest, ContestParticipation
+
+logger = structlog.get_logger(__name__)
 
 
 class Command(BaseCommand):
@@ -24,6 +28,8 @@ class Command(BaseCommand):
             raise CommandError('output directory already exists')
 
         os.makedirs(output_dir)
+        logger.info('contest submissions export started', contest_key=contest_key)
+        start = time.monotonic()
 
         users = contest.users.filter(virtual=ContestParticipation.LIVE).select_related('user__user')
 
@@ -57,4 +63,6 @@ class Command(BaseCommand):
                     with open(os.path.join(user_history_dir, f'{problem}_{sub_id}.{ext}'), 'w') as f:
                         f.write(source)
 
+        logger.info('contest submissions export finished', contest_key=contest_key, user_count=user_count,
+                    submission_count=submission_count, duration_ms=round((time.monotonic() - start) * 1000, 1))
         print(f'Exported {submission_count} submissions by {user_count} users')

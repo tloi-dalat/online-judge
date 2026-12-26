@@ -1,3 +1,4 @@
+import structlog
 from django.conf import settings
 from django.contrib.auth.models import Group
 from django.shortcuts import render
@@ -5,6 +6,8 @@ from django.template.defaultfilters import filesizeformat
 from django.utils.translation import gettext as _
 
 from judge.models import Problem
+
+logger = structlog.get_logger(__name__)
 
 
 def archived_problems_queryset(organization):
@@ -17,6 +20,8 @@ def archived_problems_queryset(organization):
 
 
 def quota_error_response(request, organization):
+    logger.info('organization quota exceeded', org_id=organization.id, org_slug=organization.slug,
+                user_id=request.user.id)
     return render(request, 'organization/quota-error.html', {
         'title': _('Problem limit reached'),
         'message': _('This organization has reached its maximum number of problems (%(max_problems)d) and/or '
@@ -64,3 +69,5 @@ def add_admin_to_group(form):
     g = Group.objects.get(name=settings.GROUP_PERMISSION_FOR_ORG_ADMIN)
     for admin in all_admins:
         admin.user.groups.add(g)
+    logger.info('organization admins added to group', org_id=org.id, org_slug=org.slug,
+                admin_profile_ids=[admin.id for admin in all_admins])

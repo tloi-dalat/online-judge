@@ -1,8 +1,8 @@
-import logging
 import re
 from operator import itemgetter
 from urllib.parse import quote
 
+import structlog
 from django import forms
 from django.contrib.auth import password_validation
 from django.contrib.auth.models import User
@@ -19,7 +19,7 @@ from social_django.middleware import SocialAuthExceptionMiddleware as OldSocialA
 from judge.forms import ProfileForm
 from judge.models import Language, Profile
 
-logger = logging.getLogger('judge.social_auth')
+logger = structlog.get_logger('judge.social_auth')
 
 
 class GitHubSecureEmailOAuth2(GithubOAuth2):
@@ -30,6 +30,7 @@ class GitHubSecureEmailOAuth2(GithubOAuth2):
         try:
             emails = self._user_data(access_token, '/emails')
         except (HTTPError, ValueError, TypeError):
+            logger.warning('github emails fetch failed', exc_info=True)
             emails = []
 
         emails = [(e.get('email'), e.get('primary'), 0) for e in emails if isinstance(e, dict) and e.get('verified')]
@@ -55,6 +56,7 @@ def slugify_username(username, renotword=re.compile(r'[^\w]')):
 
 def verify_email(backend, details, *args, **kwargs):
     if not details['email']:
+        logger.warning('social auth email missing', provider=backend.name)
         raise InvalidEmail(backend)
 
 
@@ -86,8 +88,11 @@ def get_username_password(backend, user, username=None, *args, **kwargs):
         if request.POST:
             form = SocialPostAuthForm(request.POST)
             if form.is_valid():
+                logger.info('social auth username selected', provider=backend.name,
+                            username=form.cleaned_data['username'])
                 return {'username': form.cleaned_data['username'],
                         'password': form.cleaned_data['password']}
+            logger.info('social auth username form invalid', provider=backend.name, error_fields=list(form.errors))
         else:
             form = SocialPostAuthForm(initial={'username': username})
         return render(request, 'registration/username_select.html', {
@@ -99,6 +104,7 @@ def add_password(user, password=None, *args, **kwargs):
     if password:
         user.set_password(password)
         user.save()
+        logger.info('social auth password set', user_id=user.id, username=user.username)
 
 
 @partial
@@ -107,19 +113,23 @@ def make_profile(backend, user, response, is_new=False, *args, **kwargs):
         if not hasattr(user, 'profile'):
             profile = Profile(user=user)
             profile.language = Language.get_default_language()
-            logger.info('Info from %s: %s', backend.name, response)
+            logger.info('social auth new profile created', provider=backend.name, user_id=user.id,
+                        username=user.username)
             profile.save()
             form = ProfileForm(instance=profile, user=user)
         else:
             data = backend.strategy.request_data()
-            logger.info(data)
             form = ProfileForm(data, instance=user.profile, user=user)
             if form.is_valid():
                 with revisions.create_revision(atomic=True):
                     form.save()
                     revisions.set_user(user)
                     revisions.set_comment('Updated on registration')
+                    logger.info('social auth profile completed', provider=backend.name, user_id=user.id,
+                                username=user.username)
                     return
+            logger.info('social auth profile form invalid', provider=backend.name, user_id=user.id,
+                        error_fields=list(form.errors))
         return render(backend.strategy.request, 'registration/profile_creation.html', {
             'title': 'Create your profile', 'form': form,
         })
@@ -128,5 +138,8 @@ def make_profile(backend, user, response, is_new=False, *args, **kwargs):
 class SocialAuthExceptionMiddleware(OldSocialAuthExceptionMiddleware):
     def process_exception(self, request, exception):
         if isinstance(exception, SocialAuthBaseException):
+            backend = getattr(request, 'backend', None)
+            logger.warning('social auth error', provider=getattr(backend, 'name', None),
+                           error_type=type(exception).__name__, error=str(exception), exc_info=True)
             return HttpResponseRedirect('%s?message=%s' % (reverse('social_auth_error'),
                                                            quote(self.get_message(request, exception))))

@@ -1,3 +1,4 @@
+import structlog
 from django.contrib import admin
 from django.forms import DecimalField, ModelForm
 from django.urls import reverse_lazy
@@ -7,6 +8,8 @@ from reversion.admin import VersionAdmin
 
 from judge.models import Organization, OrganizationQuota
 from judge.widgets import AdminHeavySelect2MultipleWidget, AdminMartorWidget
+
+logger = structlog.get_logger(__name__)
 
 _GB = 1024 ** 3
 
@@ -94,12 +97,18 @@ class OrganizationAdmin(VersionAdmin):
             return True
         return obj.is_admin(request.profile)
 
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        logger.info('admin organization saved', org_id=obj.id, org_slug=obj.slug, is_new=not change,
+                    by_user_id=request.user.id, changed_fields=form.changed_data)
+
     @admin.display(description=_('Recalculate scores'))
     def recalculate_points(self, request, queryset):
         count = 0
         for org in queryset:
             org.calculate_points()
             count += 1
+        logger.info('admin recalculated organization points', by_user_id=request.user.id, count=count)
         self.message_user(request, ngettext('%d organization has scores recalculated.',
                                             '%d organizations have scores recalculated.',
                                             count) % count)

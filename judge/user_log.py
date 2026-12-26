@@ -1,11 +1,11 @@
-import logging
 from datetime import timedelta
 
+import structlog
 from django.utils.timezone import now
 
 from judge.models import Profile
 
-logger = logging.getLogger('judge.user_log')
+logger = structlog.get_logger('judge.user_log')
 
 LAST_ACCESS_UPDATE_INTERVAL = timedelta(minutes=10)
 
@@ -30,7 +30,8 @@ class LogUserAccessMiddleware(object):
             if ip:
                 updates['ip'] = ip
                 if profile is not None and ip != profile.ip:
-                    logger.info('%s,%s,%s', request.user.username, profile.ip, ip)
+                    logger.info('user ip changed', user_id=request.user.pk, username=request.user.username,
+                                old_ip=profile.ip, new_ip=ip)
             Profile.objects.filter(user_id=request.user.pk).update(**updates)
 
         return response

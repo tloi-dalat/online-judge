@@ -1,3 +1,4 @@
+import structlog
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as OldUserAdmin
 from django.contrib.auth.models import Permission
@@ -10,6 +11,8 @@ from reversion.admin import VersionAdmin
 from judge.models import Profile, WebAuthnCredential
 from judge.utils.views import NoBatchDeleteMixin
 from judge.widgets import AdminAceWidget, AdminMartorWidget, AdminSelect2MultipleWidget, AdminSelect2Widget
+
+logger = structlog.get_logger(__name__)
 
 
 class ProfileForm(ModelForm):
@@ -131,6 +134,7 @@ class ProfileAdmin(NoBatchDeleteMixin, VersionAdmin):
         for profile in queryset:
             profile.calculate_points()
             count += 1
+        logger.info('admin recalculated user points', by_user_id=request.user.id, count=count)
         self.message_user(request, ngettext('%d user had scores recalculated.',
                                             '%d users had scores recalculated.',
                                             count) % count)
@@ -141,6 +145,7 @@ class ProfileAdmin(NoBatchDeleteMixin, VersionAdmin):
         for profile in queryset:
             profile.calculate_contribution_points()
             count += 1
+        logger.info('admin recalculated user contribution points', by_user_id=request.user.id, count=count)
         self.message_user(request, ngettext('%d user has contribution scores recalculated.',
                                             '%d users have contribution scores recalculated.',
                                             count) % count)
@@ -159,6 +164,8 @@ class ProfileAdmin(NoBatchDeleteMixin, VersionAdmin):
         if form.changed_data and 'ban_reason' in form.changed_data and form.cleaned_data['ban_reason'] == '':
             obj.ban_reason = None
             obj.save()
+        logger.info('admin profile saved', profile_id=obj.id, user_id=obj.user_id, by_user_id=request.user.id,
+                    changed_fields=form.changed_data)
 
 
 class UserAdmin(OldUserAdmin):
@@ -181,3 +188,7 @@ class UserAdmin(OldUserAdmin):
         super().save_model(request, obj, form, change)
         if not change:
             Profile.objects.create(user=obj)
+            logger.info('admin user created', user_id=obj.id, username=obj.username, by_user_id=request.user.id)
+        else:
+            logger.info('admin user changed', user_id=obj.id, username=obj.username, by_user_id=request.user.id,
+                        changed_fields=form.changed_data)

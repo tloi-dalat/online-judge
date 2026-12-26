@@ -1,10 +1,10 @@
 import hmac
-import logging
 import threading
 from collections import deque
 from functools import partial
 from threading import RLock
 
+import structlog
 from django.conf import settings
 
 from judge.balancer.bridge_handler import BridgeHandler
@@ -12,7 +12,7 @@ from judge.balancer.judge_handler import JudgeHandler
 from judge.bridge.server import Server
 
 
-logger = logging.getLogger('judge.balancer')
+logger = structlog.get_logger('judge.balancer')
 
 
 class JudgeBalancer:
@@ -54,6 +54,7 @@ class JudgeBalancer:
                 judge = self.bridge_to_judge[bridge_id]
                 del self.judge_to_bridge[judge.name]
                 del self.bridge_to_judge[bridge_id]
+                logger.info('bridge pairing reset', bridge_id=bridge_id, judge_name=judge.name)
 
     def _try_judge(self):
         with self.lock:
@@ -65,6 +66,9 @@ class JudgeBalancer:
                 self.bridge_to_judge[bridge_id] = judge
 
                 packet['storage-namespace'] = self.config['bridges'][bridge_id].get('storage_namespace')
+                logger.info('routed submission to judge', bridge_id=bridge_id, judge_name=judge.name,
+                            submission_id=packet.get('submission-id'), problem_code=packet.get('problem-id'),
+                            language=packet.get('language'), queue_length=len(self.queue))
                 judge.submit(packet)
 
     def free_judge(self, judge):
@@ -72,16 +76,19 @@ class JudgeBalancer:
             bridge_id = self.judge_to_bridge[judge.name]
             del self.judge_to_bridge[judge.name]
             del self.bridge_to_judge[bridge_id]
+        logger.info('judge freed', judge_name=judge.name, bridge_id=bridge_id)
 
         self._try_judge()
 
     def authenticate_judge(self, judge_id, key, client_address):
         judge_config = ([judge for judge in self.config['judges'] if judge['id'] == judge_id] or [None])[0]
         if judge_config is None:
+            logger.warning('judge authentication failure, unknown judge', judge_name=judge_id,
+                           client_address=client_address)
             return False
 
         if not hmac.compare_digest(judge_config.get('key'), key):
-            logger.warning('Judge authentication failure: %s', client_address)
+            logger.warning('judge authentication failure', judge_name=judge_id, client_address=client_address)
             return False
 
         return True
@@ -91,6 +98,7 @@ class JudgeBalancer:
             # Disconnect all judges with the same name, see <https://github.com/DMOJ/online-judge/issues/828>
             self.disconnect(judge, force=True)
             self.judges.add(judge)
+            logger.info('judge registered', judge_name=judge.name, judge_count=len(self.judges))
             self._try_judge()
 
     def disconnect(self, judge_id, force=False):
@@ -106,6 +114,7 @@ class JudgeBalancer:
                 del self.judge_to_bridge[judge.name]
                 del self.bridge_to_judge[bridge_id]
             self.judges.discard(judge)
+            logger.info('judge removed', judge_name=judge.name, bridge_id=bridge_id, judge_count=len(self.judges))
 
     def set_runtime_versions(self, executors):
         self.executors = executors
@@ -118,18 +127,22 @@ class JudgeBalancer:
     def queue_submission(self, bridge_id: int, packet: dict):
         with self.lock:
             self.queue.append((bridge_id, packet))
+            logger.info('submission queued', bridge_id=bridge_id, submission_id=packet.get('submission-id'),
+                        queue_length=len(self.queue))
         self._try_judge()
 
     def abort_submission(self, bridge_id):
         try:
             judge = self.bridge_to_judge[bridge_id]
             judge.abort()
+            logger.info('abort forwarded to judge', bridge_id=bridge_id, judge_name=judge.name)
         except KeyError:
-            pass
+            logger.info('abort requested but no judge paired', bridge_id=bridge_id)
 
     def forward_packet_to_bridge(self, judge_name, packet: dict):
         try:
             bridge_id = self.judge_to_bridge[judge_name]
             self.bridges[bridge_id].send_packet(packet)
         except KeyError:
-            pass
+            logger.warning('dropping packet, judge not paired with a bridge', judge_name=judge_name,
+                           packet_name=packet.get('name'), submission_id=packet.get('submission-id'))

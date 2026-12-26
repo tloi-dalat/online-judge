@@ -1,10 +1,11 @@
 import fnmatch
 import json
-import logging
 import os
 import re
+import time
 import zipfile
 
+import structlog
 from celery import shared_task
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
@@ -18,21 +19,26 @@ from judge.utils.celery import Progress
 
 __all__ = ('rescore_contest', 'run_moss', 'prepare_contest_data', 'send_contest_announcement')
 rewildcard = re.compile(r'\*+')
-logger = logging.getLogger('judge.celery')
+logger = structlog.get_logger('judge.celery')
 
 
 @shared_task(bind=True)
 def rescore_contest(self, contest_key):
+    start = time.monotonic()
     contest = Contest.objects.get(key=contest_key)
     participations = contest.users
 
     rescored = 0
-    with Progress(self, participations.count(), stage=_('Recalculating contest scores')) as p:
+    total = participations.count()
+    logger.info('contest rescore started', contest_key=contest_key, participation_count=total)
+    with Progress(self, total, stage=_('Recalculating contest scores')) as p:
         for participation in participations.iterator():
             participation.recompute_results()
             rescored += 1
             if rescored % 10 == 0:
                 p.done = rescored
+    logger.info('contest rescore finished', contest_key=contest_key, rescored_count=rescored,
+                duration_ms=round((time.monotonic() - start) * 1000, 1))
     return rescored
 
 
@@ -40,13 +46,17 @@ def rescore_contest(self, contest_key):
 def run_moss(self, contest_key):
     moss_api_key = settings.MOSS_API_KEY
     if moss_api_key is None:
+        logger.error('moss api key not configured', contest_key=contest_key)
         raise ImproperlyConfigured('No MOSS API Key supplied')
 
+    start = time.monotonic()
     contest = Contest.objects.get(key=contest_key)
     ContestMoss.objects.filter(contest=contest).delete()
 
     length = len(ContestMoss.LANG_MAPPING) * contest.problems.count()
     moss_results = []
+    failed = 0
+    logger.info('contest moss started', contest_key=contest_key, job_count=length)
 
     with Progress(self, length, stage=_('Running MOSS')) as p:
         for problem in contest.problems.all():
@@ -78,13 +88,20 @@ def run_moss(self, contest_key):
 
                         result.url = moss_call.process()
                         result.submission_count = len(users)
+                        logger.debug('contest moss problem processed', contest_key=contest.key,
+                                     problem_code=problem.code, language=dmoj_lang, user_count=len(users))
                     except Exception:
-                        logger.exception('Error running MOSS for %s - %s', contest.key, problem.code)
+                        failed += 1
+                        logger.exception('contest moss problem failed', contest_key=contest.key,
+                                         problem_code=problem.code, language=dmoj_lang)
 
                 moss_results.append(result)
                 p.did(1)
 
     ContestMoss.objects.bulk_create(moss_results)
+    logger.info('contest moss finished', contest_key=contest_key, result_count=len(moss_results),
+                failed_count=failed,
+                duration_ms=round((time.monotonic() - start) * 1000, 1))
 
     return len(moss_results)
 
@@ -92,6 +109,8 @@ def run_moss(self, contest_key):
 @shared_task(bind=True)
 def prepare_contest_data(self, contest_id, options):
     options = json.loads(options)
+    start = time.monotonic()
+    logger.info('contest data preparation started', contest_id=contest_id)
 
     with Progress(self, 1, stage=_('Applying filters')) as p:
         # Force an update so that we get a progress bar.
@@ -147,6 +166,8 @@ def prepare_contest_data(self, contest_id, options):
 
         data_file.close()
 
+    logger.info('contest data preparation finished', contest_id=contest_id, submission_count=length,
+                duration_ms=round((time.monotonic() - start) * 1000, 1))
     return length
 
 
@@ -155,6 +176,7 @@ def send_contest_announcement(announcement_id):
     try:
         announcement = ContestAnnouncement.objects.select_related('contest').get(pk=announcement_id)
     except ContestAnnouncement.DoesNotExist:
+        logger.warning('contest announcement not found', announcement_id=announcement_id)
         return
 
     contest = announcement.contest
@@ -163,6 +185,8 @@ def send_contest_announcement(announcement_id):
         .values_list('user_id', flat=True).distinct(),
     )
     if not recipient_ids:
+        logger.info('contest announcement has no recipients', announcement_id=announcement_id,
+                    contest_key=contest.key)
         return
 
     make_notification(
@@ -171,3 +195,5 @@ def send_contest_announcement(announcement_id):
         broadcast_channel='contest_%s' % contest.id_secret,
         priority=Notification.Priority.CONTEST_ANNOUNCEMENT,
     )
+    logger.info('contest announcement sent', announcement_id=announcement_id, contest_key=contest.key,
+                recipient_count=len(recipient_ids))

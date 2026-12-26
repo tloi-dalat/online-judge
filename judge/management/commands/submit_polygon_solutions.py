@@ -1,12 +1,15 @@
 import os
 import zipfile
 
+import structlog
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import translation
 from lxml import etree as ET
 
 from judge.models import Language, Problem, Profile, Submission, SubmissionSource
+
+logger = structlog.get_logger(__name__)
 
 
 class Command(BaseCommand):
@@ -26,10 +29,12 @@ class Command(BaseCommand):
 
         package = zipfile.ZipFile(options['package'], 'r')
         if 'problem.xml' not in package.namelist():
+            logger.warning('polygon solutions package missing problem xml', problem_code=problem.code)
             raise CommandError('problem.xml not found')
 
         root = ET.fromstring(package.read('problem.xml'))
         solutions = root.find('.//solutions')
+        submitted = 0
         for solution in solutions.getchildren():
             source = solution.find('source')
             source_path = source.get('path')
@@ -81,6 +86,8 @@ class Command(BaseCommand):
                 source_code = header + package.read(source_path).decode('utf-8')
                 language = Language.objects.get(key='RUST')
             else:
+                logger.warning('polygon solution language unsupported', problem_code=problem.code,
+                               polygon_language=source_lang, source_path=source_path)
                 print('Unsupported language', source_lang)
                 continue
 
@@ -92,3 +99,8 @@ class Command(BaseCommand):
 
             submission.source = source
             submission.judge(force_judge=True)
+            submitted += 1
+            logger.info('polygon solution submitted', problem_code=problem.code, submission_id=submission.id,
+                        user_id=submitter.user_id, language=language.key, solution_tag=solution.get('tag'))
+
+        logger.info('polygon solutions submitted', problem_code=problem.code, submitted_count=submitted)

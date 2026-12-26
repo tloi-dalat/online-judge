@@ -1,3 +1,4 @@
+import structlog
 from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.template.loader import get_template
@@ -5,6 +6,8 @@ from django.utils import translation
 
 from judge.models import Problem, ProblemTranslation
 from judge.utils.pdfoid import render_pdf
+
+logger = structlog.get_logger(__name__)
 
 
 class Command(BaseCommand):
@@ -19,12 +22,15 @@ class Command(BaseCommand):
         try:
             problem = Problem.objects.get(code=options['code'])
         except Problem.DoesNotExist:
+            logger.warning('render pdf problem not found', problem_code=options['code'])
             print('Bad problem code')
             return
 
         try:
             trans = problem.translations.get(language=options['language'])
         except ProblemTranslation.DoesNotExist:
+            logger.debug('render pdf translation not found, using default', problem_code=problem.code,
+                         language=options['language'])
             trans = None
 
         with open(problem.code + '.pdf', 'wb') as f, translation.override(options['language']):
@@ -38,3 +44,4 @@ class Command(BaseCommand):
                 }).replace('"//', '"https://').replace("'//", "'https://"),
                 title=problem_name,
             ))
+        logger.info('problem pdf rendered', problem_code=problem.code, language=options['language'])

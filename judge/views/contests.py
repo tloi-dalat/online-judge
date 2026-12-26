@@ -1,12 +1,13 @@
 import json
-import logging
 import os
+import time as time_module
 from calendar import Calendar, SUNDAY
 from collections import defaultdict, namedtuple
 from datetime import date, datetime, time, timedelta, timezone as dt_timezone
 from functools import partial
 from operator import attrgetter, itemgetter
 
+import structlog
 from django import forms
 from django.conf import settings
 from django.contrib.auth.context_processors import PermWrapper
@@ -66,6 +67,8 @@ __all__ = ['ContestList', 'ContestDetail', 'ContestRanking', 'ContestJoin', 'Con
            'ContestBalloons', 'ContestParticipationDisqualify',
            'ContestProblemMakePublic', 'ContestProblemSetSource']
 
+logger = structlog.get_logger(__name__)
+
 
 def _find_contest(request, key, private_check=True):
     try:
@@ -73,6 +76,7 @@ def _find_contest(request, key, private_check=True):
         if private_check and not contest.is_accessible_by(request.user):
             raise ObjectDoesNotExist()
     except ObjectDoesNotExist:
+        logger.info('contest not found or inaccessible', contest_key=key, user_id=request.user.id)
         return generic_message(request, _('No such contest'),
                                _('Could not find a contest with the key "%s".') % key, status=404), False
     return contest, True
@@ -294,6 +298,8 @@ class ContestMixin(object):
                     )
                 )
             except ContestParticipation.DoesNotExist:
+                logger.debug('contest live participation not found', contest_key=self.object.key,
+                             user_id=self.request.user.id)
                 context['live_participation'] = None
                 context['has_joined'] = False
             else:
@@ -344,6 +350,8 @@ class ContestMixin(object):
             return super(ContestMixin, self).dispatch(request, *args, **kwargs)
         except Http404:
             key = kwargs.get(self.slug_url_kwarg, None)
+            logger.info('contest not found or inaccessible', contest_key=key, user_id=request.user.id,
+                        path=request.path)
             if key:
                 return generic_message(request, _('No such contest'),
                                        _('Could not find a contest with the key "%s".') % key)
@@ -351,10 +359,15 @@ class ContestMixin(object):
                 return generic_message(request, _('No such contest'),
                                        _('Could not find such contest.'))
         except PrivateContestError as e:
+            logger.warning('contest access denied', contest_key=kwargs.get(self.slug_url_kwarg),
+                           user_id=request.user.id, reason='private', is_private=e.is_private,
+                           is_organization_private=e.is_organization_private)
             return render(request, 'contest/private.html', {
                 'error': e, 'title': _('Access to contest "%s" denied') % e.name,
             }, status=403)
         except PermissionDenied as e:
+            logger.warning('contest permission denied', contest_key=kwargs.get(self.slug_url_kwarg),
+                           user_id=request.user.id, reason=str(e), path=request.path)
             return generic_message(request, _('Permission denied'), e)
 
     def show_entry_form(self, form=None):
@@ -371,12 +384,18 @@ class ContestMixin(object):
         contest = self.object
         form = ContestEntryForm(request.POST)
         if not form.is_valid():
+            logger.warning('contest entry rejected', contest_key=contest.key, user_id=request.user.id,
+                           reason='invalid_form')
             return self.show_entry_form(form)
         if not self.can_edit and contest.terms and not form.cleaned_data.get('terms_agreed'):
+            logger.info('contest entry rejected', contest_key=contest.key, user_id=request.user.id,
+                        reason='terms_not_agreed')
             form.add_error('terms_agreed', _('You must agree to the terms to continue.'))
             return self.show_entry_form(form)
         if not self.can_edit and contest.access_code and \
                 form.cleaned_data.get('access_code') != contest.access_code:
+            logger.warning('contest entry rejected', contest_key=contest.key, user_id=request.user.id,
+                           reason='wrong_access_code')
             form.add_error('access_code', _('Wrong access code.'))
             return self.show_entry_form(form)
         return action(request)
@@ -544,7 +563,7 @@ class ContestAllProblemsRaw(ContestMixin, TitleMixin, DetailView):
 
 
 class ContestAllProblemsPdf(ContestMixin, SingleObjectMixin, View):
-    logger = logging.getLogger('judge.problem.pdf')
+    logger = structlog.get_logger('judge.problem.pdf')
     languages = set(map(itemgetter(0), settings.LANGUAGES))
 
     def get(self, request, *args, **kwargs):
@@ -553,26 +572,39 @@ class ContestAllProblemsPdf(ContestMixin, SingleObjectMixin, View):
 
         language = kwargs.get('language', self.request.LANGUAGE_CODE)
         if language not in self.languages:
+            self.logger.warning('contest pdf rejected', contest_key=kwargs.get(self.slug_url_kwarg),
+                                language=language, reason='unknown_language')
             raise Http404()
 
         self.object = contest = self.get_object()
         if not self.can_view_all_problems:
+            self.logger.warning('contest pdf rejected', contest_key=contest.key, user_id=request.user.id,
+                                reason='cannot_view_all_problems')
             raise Http404()
 
         pdf_basename = get_contest_pdf_basename(contest.id, language)
 
         def render_contest_pdf():
-            self.logger.info('Rendering contest PDF in %s: %s', language, contest.key)
+            self.logger.info('rendering contest pdf', language=language, contest_key=contest.key)
+            start = time_module.monotonic()
 
-            with translation.override(language):
-                return render_pdf(
-                    html=get_template('contest/all-problems-raw.html').render({
-                        'contest': contest,
-                        'problems_data': get_contest_problems_for_print(contest, language),
-                        'url': request.build_absolute_uri(),
-                    }).replace('"//', '"https://').replace("'//", "'https://"),
-                    title=contest.name,
-                )
+            try:
+                with translation.override(language):
+                    pdf = render_pdf(
+                        html=get_template('contest/all-problems-raw.html').render({
+                            'contest': contest,
+                            'problems_data': get_contest_problems_for_print(contest, language),
+                            'url': request.build_absolute_uri(),
+                        }).replace('"//', '"https://').replace("'//", "'https://"),
+                        title=contest.name,
+                    )
+            except Exception:
+                self.logger.exception('contest pdf render failed', language=language, contest_key=contest.key,
+                                      duration_ms=round((time_module.monotonic() - start) * 1000, 1))
+                raise
+            self.logger.info('contest pdf rendered', language=language, contest_key=contest.key,
+                             size_bytes=len(pdf), duration_ms=round((time_module.monotonic() - start) * 1000, 1))
+            return pdf
 
         response = HttpResponse()
         response['Content-Type'] = 'application/pdf'
@@ -606,6 +638,8 @@ class ContestClone(ContestMixin, PermissionRequiredMixin, TitleMixin, SingleObje
     def get_object(self, queryset=None):
         contest = super().get_object(queryset)
         if not contest.is_editable_by(self.request.user):
+            logger.warning('contest clone denied', contest_key=contest.key, user_id=self.request.user.id,
+                           reason='not_editable')
             raise PermissionDenied(_('You are not allowed to edit this contest.'))
         return contest
 
@@ -642,6 +676,9 @@ class ContestClone(ContestMixin, PermissionRequiredMixin, TitleMixin, SingleObje
             revisions.set_user(self.request.user)
             revisions.set_comment(_('Cloned contest from %s') % old_key)
 
+        logger.info('contest cloned', source_contest_key=old_key, contest_key=contest.key, contest_id=contest.id,
+                    user_id=self.request.user.id, problem_count=len(contest_problems))
+
         return HttpResponseRedirect(reverse('contest_edit', args=(contest.key,)))
 
 
@@ -653,6 +690,8 @@ class ContestAnnounce(ContestMixin, TitleMixin, SingleObjectFormView):
     def get_object(self, queryset=None):
         contest = super().get_object(queryset)
         if not contest.is_editable_by(self.request.user):
+            logger.warning('contest announcement denied', contest_key=contest.key, user_id=self.request.user.id,
+                           reason='not_editable')
             raise PermissionDenied(_('You are not allowed to edit this contest.'))
         return contest
 
@@ -662,6 +701,8 @@ class ContestAnnounce(ContestMixin, TitleMixin, SingleObjectFormView):
         announcement = form.save(commit=False)
         announcement.contest = contest
         announcement.save()
+        logger.info('contest announcement created', contest_key=contest.key, announcement_id=announcement.id,
+                    user_id=self.request.user.id)
 
         return HttpResponseRedirect(reverse('contest_view', args=(contest.key,)))
 
@@ -686,25 +727,35 @@ class ContestRegister(LoginRequiredMixin, ContestMixin, SingleObjectMixin, View)
 
     def register_contest(self, request):
         if self.is_editor or self.is_tester:
+            logger.info('contest registration rejected', contest_key=self.object.key, user_id=request.user.id,
+                        reason='editor_or_tester')
             return generic_message(request, _('Cannot register'),
                                    _('You cannot register for this contest.'))
         contest = self.object
         profile = request.profile
 
         if not request.user.is_superuser and contest.banned_users.filter(id=profile.id).exists():
+            logger.warning('contest registration rejected', contest_key=contest.key, user_id=request.user.id,
+                           reason='banned')
             return generic_message(request, _('Banned from joining'),
                                    _('You have been declared persona non grata for this contest. '
                                      'You are permanently barred from joining this contest.'))
 
         if not contest.require_registration:
+            logger.info('contest registration rejected', contest_key=contest.key, user_id=request.user.id,
+                        reason='registration_not_required')
             return generic_message(request, _('Cannot register'),
                                    _('Registration is not required for this contest.'))
 
         if not contest.can_register:
+            logger.info('contest registration rejected', contest_key=contest.key, user_id=request.user.id,
+                        reason='registration_closed')
             return generic_message(request, _('Cannot register'),
                                    _('You cannot register for this contest now.'))
 
         if contest.ended:
+            logger.info('contest registration rejected', contest_key=contest.key, user_id=request.user.id,
+                        reason='ended')
             return generic_message(request, _('Contest has ended'),
                                    _('"%s" has ended.') % contest.name)
         else:
@@ -713,11 +764,15 @@ class ContestRegister(LoginRequiredMixin, ContestMixin, SingleObjectMixin, View)
                     contest=contest, user=profile, virtual=0,
                 )
             except ContestParticipation.DoesNotExist:
-                ContestParticipation.objects.create(
+                participation = ContestParticipation.objects.create(
                     contest=contest, user=profile, virtual=0,
                     real_start=datetime(1970, 1, 1, tzinfo=dt_timezone.utc),
                 )
+                logger.info('contest registered', contest_key=contest.key, user_id=request.user.id,
+                            participation_id=participation.id)
             else:
+                logger.info('contest registration rejected', contest_key=contest.key, user_id=request.user.id,
+                            reason='already_registered')
                 return generic_message(request, _('Already registered'),
                                        _('You have already registered for this contest.'))
 
@@ -740,12 +795,16 @@ class ContestJoin(LoginRequiredMixin, ContestMixin, SingleObjectMixin, View):
         can_only_spectate = self.is_editor or self.is_tester
 
         if not contest.can_join and not can_only_spectate:
+            logger.info('contest join rejected', contest_key=contest.key, user_id=request.user.id,
+                        reason='not_ongoing')
             return generic_message(request, _('Contest not ongoing'),
                                    _('"%s" is not currently ongoing.') % contest.name)
 
         profile = request.profile
 
         if not request.user.is_superuser and contest.banned_users.filter(id=profile.id).exists():
+            logger.warning('contest join rejected', contest_key=contest.key, user_id=request.user.id,
+                           reason='banned')
             return generic_message(request, _('Banned from joining'),
                                    _('You have been declared persona non grata for this contest. '
                                      'You are permanently barred from joining this contest.'))
@@ -760,6 +819,8 @@ class ContestJoin(LoginRequiredMixin, ContestMixin, SingleObjectMixin, View):
 
         if contest.ended:
             if contest.disallow_virtual:
+                logger.info('contest join rejected', contest_key=contest.key, user_id=request.user.id,
+                            reason='virtual_disallowed')
                 return generic_message(request, _('Virtual joining not allowed'),
                                        _('Virtual joining is not allowed for this contest.'))
 
@@ -773,7 +834,8 @@ class ContestJoin(LoginRequiredMixin, ContestMixin, SingleObjectMixin, View):
                     )
                 # There is obviously a race condition here, so we keep trying until we win the race.
                 except IntegrityError:
-                    pass
+                    logger.debug('contest virtual join race, retrying', contest_key=contest.key,
+                                 user_id=request.user.id, virtual_id=virtual_id)
                 else:
                     break
         else:
@@ -785,6 +847,8 @@ class ContestJoin(LoginRequiredMixin, ContestMixin, SingleObjectMixin, View):
                 )
             except ContestParticipation.DoesNotExist:
                 if contest.require_registration and not contest.can_register and not can_only_spectate:
+                    logger.info('contest join rejected', contest_key=contest.key, user_id=request.user.id,
+                                reason='not_registered')
                     return generic_message(request, _('Not registered'),
                                            _('You are not registered for this contest.'))
 
@@ -806,6 +870,14 @@ class ContestJoin(LoginRequiredMixin, ContestMixin, SingleObjectMixin, View):
 
         profile.current_contest = participation
         profile.save()
+        if participation.spectate:
+            join_type = 'spectate'
+        elif participation.virtual > 0:
+            join_type = 'virtual'
+        else:
+            join_type = 'live'
+        logger.info('contest joined', contest_key=contest.key, user_id=request.user.id,
+                    participation_id=participation.id, join_type=join_type, virtual=participation.virtual)
         contest._updating_stats_only = True
         contest.update_user_count()
         return HttpResponseRedirect(reverse('contest_view', args=(contest.key,)))
@@ -814,6 +886,8 @@ class ContestJoin(LoginRequiredMixin, ContestMixin, SingleObjectMixin, View):
 class ContestLeave(LoginRequiredMixin, ContestMixin, SingleObjectMixin, View):
     def dispatch(self, request, *args, **kwargs):
         if request.method != 'POST':
+            logger.warning('contest leave rejected', contest_key=kwargs.get(self.slug_url_kwarg),
+                           user_id=request.user.id, reason='not_post')
             return HttpResponseForbidden()
 
         return super(ContestLeave, self).dispatch(request, *args, **kwargs)
@@ -823,10 +897,15 @@ class ContestLeave(LoginRequiredMixin, ContestMixin, SingleObjectMixin, View):
 
         profile = request.profile
         if profile.current_contest is None or profile.current_contest.contest_id != contest.id:
+            logger.info('contest leave rejected', contest_key=contest.key, user_id=request.user.id,
+                        reason='not_in_contest')
             return generic_message(request, _('No such contest'),
                                    _('You are not in contest "%s".') % contest.key, 404)
 
+        participation_id = profile.current_contest_id
         profile.remove_contest()
+        logger.info('contest left', contest_key=contest.key, user_id=request.user.id,
+                    participation_id=participation_id)
         return HttpResponseRedirect(reverse('contest_view', args=(contest.key,)))
 
 
@@ -1361,8 +1440,12 @@ class ContestRanking(ContestRankingBase):
             return self._build_ranking_json_data()
         cached = cache.get(self.json_cache_key)
         if cached is None:
+            start = time_module.monotonic()
             cached = self._build_ranking_json_data()
             cache.set(self.json_cache_key, cached, self.object.scoreboard_cache_timeout)
+            logger.info('contest ranking rebuilt', contest_key=self.object.key,
+                        participant_count=len(cached['participations']), show_virtual=self.show_virtual,
+                        is_frozen=self.is_frozen, duration_ms=round((time_module.monotonic() - start) * 1000, 1))
         return cached
 
     def _inject_replay_url(self, data):
@@ -1418,6 +1501,8 @@ class ContestPublicRanking(ContestRanking):
         self.object = self.get_object()
         ranking_access_code = self.object.ranking_access_code
         if not ranking_access_code or ranking_access_code != request.GET.get('code'):
+            logger.warning('contest public ranking denied', contest_key=self.object.key, user_id=request.user.id,
+                           reason='no_access_code' if not ranking_access_code else 'wrong_access_code')
             return generic_message(request, _('Ranking access code required'),
                                    _('You need to provide a valid ranking access code to access this page.'))
 
@@ -1522,6 +1607,7 @@ class ContestBalloons(ContestMixin, TitleMixin, DetailView):
         if self.can_edit or request.user.has_perm('judge.view_contest_balloons'):
             return super().dispatch(request, *args, **kwargs)
         else:
+            logger.warning('contest balloons access denied', contest_key=self.object.key, user_id=request.user.id)
             return HttpResponseForbidden()
 
 
@@ -1529,6 +1615,7 @@ class ContestParticipationDisqualify(ContestMixin, SingleObjectMixin, View):
     def get_object(self, queryset=None):
         contest = super().get_object(queryset)
         if not contest.is_editable_by(self.request.user):
+            logger.warning('contest disqualify denied', contest_key=contest.key, user_id=self.request.user.id)
             raise Http404()
         return contest
 
@@ -1538,8 +1625,11 @@ class ContestParticipationDisqualify(ContestMixin, SingleObjectMixin, View):
         try:
             participation = self.object.users.get(pk=request.POST.get('participation'))
         except ObjectDoesNotExist:
-            pass
+            logger.warning('contest disqualify participation not found', contest_key=self.object.key,
+                           user_id=request.user.id, participation_id=request.POST.get('participation'))
         else:
+            logger.info('contest disqualify toggled', contest_key=self.object.key, user_id=request.user.id,
+                        participation_id=participation.id, disqualified=not participation.is_disqualified)
             participation.set_disqualified(not participation.is_disqualified)
         return HttpResponseRedirect(reverse('contest_ranking', args=(self.object.key,)))
 
@@ -1605,10 +1695,13 @@ class ContestReplayData(ContestMixin, SingleObjectMixin, View):
         contest = self.get_object()
 
         if not contest.can_replay:
+            logger.info('contest replay rejected', contest_key=contest.key, reason='not_replayable')
             raise Http404()
 
         version = kwargs['version']
         if version != contest.replay_version:
+            logger.info('contest replay rejected', contest_key=contest.key, reason='stale_version',
+                        requested_version=version, replay_version=contest.replay_version)
             raise Http404()
 
         filepath, filename = self.prepare_replay_data(contest)
@@ -1626,7 +1719,12 @@ class ContestReplayData(ContestMixin, SingleObjectMixin, View):
     def prepare_replay_data(self, contest):
         filepath, filename = contest_replay_data_path(contest)
         if not os.path.exists(filepath):
-            write_contest_replay_data(contest, build_contest_replay_data(contest))
+            start = time_module.monotonic()
+            data = build_contest_replay_data(contest)
+            write_contest_replay_data(contest, data)
+            logger.info('contest replay data built', contest_key=contest.key, replay_version=contest.replay_version,
+                        participant_count=len(data['participations']), submission_count=len(data['subs']),
+                        duration_ms=round((time_module.monotonic() - start) * 1000, 1))
         return filepath, filename
 
 
@@ -1637,6 +1735,8 @@ class ContestMossMixin(ContestMixin, PermissionRequiredMixin):
     def get_object(self, queryset=None):
         contest = super().get_object(queryset)
         if settings.MOSS_API_KEY is None or not contest.is_editable_by(self.request.user):
+            logger.warning('contest moss denied', contest_key=contest.key, user_id=self.request.user.id,
+                           reason='moss_not_configured' if settings.MOSS_API_KEY is None else 'not_editable')
             raise Http404()
         return contest
 
@@ -1671,6 +1771,7 @@ class ContestMossView(ContestMossMixin, TitleMixin, DetailView):
     def post(self, request, *args, **kwargs):
         self.object = self.get_object()
         status = run_moss.delay(self.object.key)
+        logger.info('contest moss scheduled', contest_key=self.object.key, user_id=request.user.id, task_id=status.id)
         return redirect_to_task_status(
             status, message=_('Running MOSS for %s...') % (self.object.name,),
             redirect=reverse('contest_moss', args=(self.object.key,)),
@@ -1680,7 +1781,9 @@ class ContestMossView(ContestMossMixin, TitleMixin, DetailView):
 class ContestMossDelete(ContestMossMixin, SingleObjectMixin, View):
     def post(self, request, *args, **kwargs):
         self.object = self.get_object()
-        ContestMoss.objects.filter(contest=self.object).delete()
+        deleted_count, _deleted = ContestMoss.objects.filter(contest=self.object).delete()
+        logger.info('contest moss results deleted', contest_key=self.object.key, user_id=request.user.id,
+                    deleted_count=deleted_count)
         return HttpResponseRedirect(reverse('contest_moss', args=(self.object.key,)))
 
 
@@ -1740,21 +1843,29 @@ class CreateContest(PermissionRequiredMixin, TitleMixin, CreateView):
                 form.instance.disallow_virtual = True
             with revisions.create_revision(atomic=True):
                 self.save_contest_form(form)
-                for problem in form_set.save(commit=False):
+                problems = form_set.save(commit=False)
+                for problem in problems:
                     problem.contest = self.object
                     problem.save()
 
                 revisions.set_comment(_('Created on site'))
                 revisions.set_user(self.request.user)
             on_new_contest.delay(self.object.key)
+            logger.info('contest created', contest_key=self.object.key, contest_id=self.object.id,
+                        user_id=request.user.id, problem_count=len(problems),
+                        organization_id=self.object.organization_id)
             return HttpResponseRedirect(self.get_success_url())
         else:
+            logger.warning('contest create validation failed', user_id=request.user.id,
+                           error_fields=sorted(form.errors.keys()),
+                           problem_error_count=sum(1 for errors in form_set.errors if errors))
             return self.render_to_response(self.get_context_data(*args, **kwargs))
 
     def dispatch(self, request, *args, **kwargs):
         try:
             return super().dispatch(request, *args, **kwargs)
         except PermissionDenied as e:
+            logger.warning('contest create denied', user_id=request.user.id, reason=str(e))
             return generic_message(request, _('Permission denied'), e)
 
 
@@ -1818,11 +1929,18 @@ class EditContest(ContestMixin, LoginRequiredMixin, TitleMixin, UpdateView):
                 revisions.set_comment(_('Edited from site'))
                 revisions.set_user(self.request.user)
 
-                if any(f in form.changed_data for f in ('frozen_last_minutes', 'format_name')):
+                rescore_queued = any(f in form.changed_data for f in ('frozen_last_minutes', 'format_name'))
+                if rescore_queued:
                     transaction.on_commit(rescore_contest.s(self.object.key).delay)
 
+            logger.info('contest updated', contest_key=self.object.key, user_id=request.user.id,
+                        changed_fields=form.changed_data, changed_problem_count=len(problems),
+                        deleted_problem_count=len(form_set.deleted_objects), rescore_queued=rescore_queued)
             return HttpResponseRedirect(self.get_success_url())
         else:
+            logger.warning('contest edit validation failed', contest_key=self.object.key, user_id=request.user.id,
+                           error_fields=sorted(form.errors.keys()),
+                           problem_error_count=sum(1 for errors in form_set.errors if errors))
             return self.render_to_response(self.get_context_data(object=self.object))
 
 
@@ -1833,7 +1951,9 @@ class ContestDelete(LoginRequiredMixin, ContestMixin, SingleObjectMixin, View):
             raise PermissionDenied(_('You are not allowed to delete this contest.'))
         if contest.ratings.exists():
             raise PermissionDenied(_('Rated contests cannot be deleted.'))
+        contest_key, contest_id = contest.key, contest.id
         contest.delete()
+        logger.info('contest deleted', contest_key=contest_key, contest_id=contest_id, user_id=request.user.id)
         return HttpResponseRedirect(reverse('contest_list'))
 
 
@@ -1896,6 +2016,8 @@ class ContestPrepareData(ContestDataMixin, TitleMixin, SingleObjectMixin, FormVi
         self.object.save()
         status = prepare_contest_data.delay(self.object.id, json.dumps(form.cleaned_data))
         cache.set(self.data_cache_key, status.id)
+        logger.info('contest data preparation scheduled', contest_key=self.object.key, user_id=self.request.user.id,
+                    task_id=status.id)
         return HttpResponseRedirect(self.build_task_url(status.id))
 
     def get_context_data(self, **kwargs):
@@ -1918,6 +2040,8 @@ class ContestPrepareData(ContestDataMixin, TitleMixin, SingleObjectMixin, FormVi
     def post(self, request, *args, **kwargs):
         self.object = self.get_object()
         if not self.can_prepare_data or self.in_progress_url is not None:
+            logger.warning('contest data preparation rejected', contest_key=self.object.key, user_id=request.user.id,
+                           reason='rate_limited' if not self.can_prepare_data else 'in_progress')
             raise PermissionDenied('You are not allowed to prepare new data.')
         return super().post(request, *args, **kwargs)
 
@@ -1927,8 +2051,11 @@ class ContestDownloadData(ContestDataMixin, SingleObjectMixin, View):
         self.object = self.get_object()
 
         if not os.path.exists(self.data_path):
+            logger.info('contest data download rejected', contest_key=self.object.key, user_id=request.user.id,
+                        reason='not_prepared')
             raise Http404()
 
+        logger.info('contest data downloaded', contest_key=self.object.key, user_id=request.user.id)
         response = HttpResponse()
 
         if hasattr(settings, 'DMOJ_CONTEST_DATA_INTERNAL'):
@@ -1956,6 +2083,7 @@ class ContestProblemMakePublic(LoginRequiredMixin, ContestMixin, SingleObjectMix
             raise PermissionDenied(_('You do not have permission to edit this contest.'))
 
         now = timezone.now()
+        made_public = 0
         contest_problems = contest.contest_problems.prefetch_related('problem').all()
         for contest_problem in contest_problems:
             problem = contest_problem.problem
@@ -1972,10 +2100,14 @@ class ContestProblemMakePublic(LoginRequiredMixin, ContestMixin, SingleObjectMix
                 problem.date = timezone.localtime(contest.end_time) + timedelta(seconds=contest_problem.order)
                 problem.save(update_fields=['is_public', 'date'])
                 rescore_problem.delay(problem.id)
+                made_public += 1
+                logger.debug('contest problem made public', contest_key=contest.key, problem_code=problem.code)
 
             if is_editable:
                 Solution.objects.filter(problem=problem, is_public=False).update(is_public=True, publish_on=now)
 
+        logger.info('contest problems made public', contest_key=contest.key, user_id=request.user.id,
+                    problem_count=made_public)
         return HttpResponseRedirect(reverse('contest_view', args=(contest.key,)))
 
 
@@ -1991,5 +2123,7 @@ class ContestProblemSetSource(LoginRequiredMixin, ContestMixin, SingleObjectMixi
             raise PermissionDenied()
 
         contest = self.get_object()
-        Problem.objects.filter(contests__contest=contest, source='').update(source='c:%s' % contest.key)
+        updated = Problem.objects.filter(contests__contest=contest, source='').update(source='c:%s' % contest.key)
+        logger.info('contest problem source set', contest_key=contest.key, user_id=request.user.id,
+                    problem_count=updated)
         return HttpResponseRedirect(reverse('contest_view', args=(contest.key,)))

@@ -6,10 +6,12 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import zipfile
 from operator import itemgetter
 from typing import BinaryIO, List, Union
 
+import structlog
 from django.conf import settings
 from django.core.files import File
 from django.core.files.storage import default_storage
@@ -23,6 +25,8 @@ from judge.utils.problem_data import ProblemDataCompiler
 from judge.views.widgets import django_uploader
 
 __all__ = ['ImportPolygonError', 'PolygonImporter']
+
+logger = structlog.get_logger(__name__)
 
 
 PANDOC_FILTER = r"""
@@ -245,11 +249,18 @@ def pandoc_tex_to_markdown(tex):
         with open(os.path.join(tmp_dir, 'filter.lua'), 'w', encoding='utf-8') as f:
             f.write(PANDOC_FILTER)
 
-        subprocess.run(
-            ['pandoc', '--lua-filter=filter.lua', '-t', 'gfm', '-o', 'temp.md', 'temp.tex'],
-            cwd=tmp_dir,
-            check=True,
-        )
+        start = time.monotonic()
+        try:
+            subprocess.run(
+                ['pandoc', '--lua-filter=filter.lua', '-t', 'gfm', '-o', 'temp.md', 'temp.tex'],
+                cwd=tmp_dir,
+                check=True,
+            )
+        except subprocess.CalledProcessError as e:
+            logger.error('pandoc conversion failed', return_code=e.returncode, tex_size=len(tex))
+            raise
+        logger.debug('pandoc conversion finished', tex_size=len(tex),
+                     duration_ms=round((time.monotonic() - start) * 1000, 1))
 
         with open(os.path.join(tmp_dir, 'temp.md'), 'r', encoding='utf-8') as f:
             md = f.read()
@@ -311,6 +322,8 @@ class PolygonImporter:
         self.meta['curators'] = curators or []
 
         self.validate()
+        logger.info('polygon package validated', problem_code=code, do_update=do_update, interactive=interactive,
+                    package_file_count=len(self.package.namelist()))
 
     def validate(self):
         testset = self.root.find('.//testset[@name="tests"]')
@@ -326,15 +339,28 @@ class PolygonImporter:
             raise ImportPolygonError('not full package')
 
     def run(self):
+        start = time.monotonic()
+        code = self.meta['code']
+        logger.info('polygon import started', problem_code=code)
         try:
             self.meta['image_cache'] = {}
             self.meta['tmp_dir'] = tempfile.TemporaryDirectory()
             self.parse_assets()
+            logger.debug('polygon assets parsed', problem_code=code, grader=self.meta['grader'],
+                         checker=self.meta['checker'])
             self.parse_tests()
+            logger.debug('polygon tests parsed', problem_code=code, case_count=len(self.meta['cases_data']),
+                         batch_count=len(self.meta['batches']), normal_case_count=len(self.meta['normal_cases']))
             self.parse_statements()
+            logger.debug('polygon statements parsed', problem_code=code,
+                         translation_count=len(self.meta['translations']),
+                         image_count=len(self.meta['image_cache']))
             self.parse_solutions()
             self.update_or_create_problem()
         except Exception:
+            logger.warning('polygon import rolled back', problem_code=code,
+                           removed_image_count=len(self.meta['image_cache']),
+                           duration_ms=round((time.monotonic() - start) * 1000, 1))
             # Remove imported images
             for image_url in self.meta['image_cache'].values():
                 default_storage.delete(os.path.join(settings.MARTOR_UPLOAD_MEDIA_DIR, os.path.basename(image_url)))
@@ -342,6 +368,8 @@ class PolygonImporter:
             raise
         finally:
             self.meta['tmp_dir'].cleanup()
+        logger.info('polygon import finished', problem_code=code,
+                    duration_ms=round((time.monotonic() - start) * 1000, 1))
 
     def log(self, *args, **kwargs):
         if self.interactive:
@@ -657,6 +685,8 @@ class PolygonImporter:
                     )
                     data = json.loads(django_uploader(image))
                     image_cache[sha1] = data['link']
+                    logger.debug('polygon statement image uploaded', problem_code=self.meta['code'],
+                                 image_path=image_path)
 
                 return image_cache[sha1]
 
@@ -837,7 +867,7 @@ class PolygonImporter:
     @transaction.atomic
     def update_or_create_problem(self):
         self.log('Creating/Updating problem in database.')
-        problem, _ = Problem.objects.update_or_create(code=self.meta['code'], defaults={
+        problem, created = Problem.objects.update_or_create(code=self.meta['code'], defaults={
             'code': self.meta['code'],
             'name': self.meta['name'],
             'time_limit': self.meta['time_limit'],
@@ -950,6 +980,10 @@ class PolygonImporter:
         if not self.meta['partial'] and last_case is not None:
             last_case.points = 1
             last_case.save()
+
+        logger.info('polygon problem saved', problem_code=problem.code, problem_id=problem.id, is_new=created,
+                    translation_count=len(self.meta['translations']), case_order_count=order,
+                    grader=self.meta['grader'], checker=self.meta['checker'])
 
         self.log('Generating init.yml')
         ProblemDataCompiler.generate(

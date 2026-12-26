@@ -1,5 +1,6 @@
 from enum import IntEnum
 
+import structlog
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
@@ -8,6 +9,8 @@ from judge.models.profile import Profile
 from judge.utils.cache_helper import bulk_invalidate_notification_caches
 
 __all__ = ['Notification', 'make_notification']
+
+logger = structlog.get_logger(__name__)
 
 
 class Notification(models.Model):
@@ -53,6 +56,8 @@ def make_notification(recipients, title, body='', url='', popup=False,
     ])
 
     bulk_invalidate_notification_caches(profile_ids)
+    logger.info('notifications created', recipient_count=len(profile_ids), priority=int(priority),
+                popup=popup, broadcast_channel=broadcast_channel)
 
     if event.real:
         payload = {'type': 'notification', 'title': title, 'body': body, 'url': url, 'popup': popup}
