@@ -100,7 +100,7 @@ class Comment(MPTTModel):
                     else:
                         has_access = True
                 except ObjectDoesNotExist:
-                    logger.debug('comment page object missing', comment_id=comment.id, page=comment.page)
+                    pass
                 else:
                     if has_access:
                         output.append(comment)
@@ -127,7 +127,6 @@ class Comment(MPTTModel):
                     try:
                         slug = BlogPost.objects.get(id=self.page[2:]).slug
                     except ObjectDoesNotExist:
-                        logger.debug('comment blog post missing', comment_id=self.id, page=self.page)
                         slug = ''
                     cache.set(key, slug, 3600)
                 link = reverse('blog_post', args=(self.page[2:], slug))
@@ -151,7 +150,6 @@ class Comment(MPTTModel):
                 return _('Editorial for %s') % Problem.objects.values_list('name', flat=True).get(code=page[2:])
             return '<unknown>'
         except ObjectDoesNotExist:
-            logger.debug('comment page object missing', page=page)
             return '<deleted>'
 
     @cached_property
@@ -171,7 +169,6 @@ class Comment(MPTTModel):
             else:
                 return True
         except ObjectDoesNotExist:
-            logger.debug('comment page object missing', comment_id=self.id, page=self.page)
             return False
 
     def get_absolute_url(self):

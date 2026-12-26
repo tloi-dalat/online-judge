@@ -30,7 +30,6 @@ class MailgunActivationView(View):
 
             if signature != hmac.new(key=utf8bytes(settings.MAILGUN_ACCESS_KEY),
                                      msg=utf8bytes('%s%s' % (timestamp, token)), digestmod=hashlib.sha256).hexdigest():
-                logger.warning('mailgun request rejected', reason='invalid_signature', timestamp=timestamp)
                 raise PermissionDenied()
             _, sender = parseaddr(params.get('from'))
             if not sender:
@@ -44,20 +43,20 @@ class MailgunActivationView(View):
             try:
                 registration = RegistrationProfile.objects.get(user=user)
             except RegistrationProfile.DoesNotExist:
-                logger.warning('mailgun activation rejected', reason='no_registration_profile', user_id=user.id)
+                logger.warning('mailgun activation rejected', reason='no_registration_profile', target_user_id=user.id)
                 return HttpResponse(status=406)
             if registration.activated:
-                logger.warning('mailgun activation rejected', reason='already_activated', user_id=user.id)
+                logger.warning('mailgun activation rejected', reason='already_activated', target_user_id=user.id)
                 return HttpResponse(status=406)
 
             key = registration.activation_key
             if key in params.get('body-plain', '') or key in params.get('body-html', ''):
                 if RegistrationProfile.objects.activate_user(key, get_current_site(request)):
-                    logger.info('mailgun activation succeeded', user_id=user.id, username=user.username)
+                    logger.info('mailgun activation succeeded', target_user_id=user.id)
                     return HttpResponse('Activated', status=200)
-                logger.error('mailgun activation failed', user_id=user.id)
+                logger.error('mailgun activation failed', target_user_id=user.id)
             else:
-                logger.warning('mailgun activation rejected', reason='activation_key_not_found', user_id=user.id)
+                logger.warning('mailgun activation rejected', reason='activation_key_not_found', target_user_id=user.id)
             return HttpResponse(status=406)
 
     @method_decorator(csrf_exempt)

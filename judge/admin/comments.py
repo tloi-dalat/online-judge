@@ -43,7 +43,7 @@ class CommentAdmin(VersionAdmin):
     @admin.display(description=_('Hide comments'))
     def hide_comment(self, request, queryset):
         count = queryset.update(hidden=True)
-        logger.info('comments hidden via admin', comment_count=count, user_id=request.user.id)
+        logger.info('comments hidden via admin', comment_count=count)
         queryset.author.calculate_contribution_points()
         self.message_user(request, ngettext('%d comment successfully hidden.',
                                             '%d comments successfully hidden.',
@@ -52,7 +52,7 @@ class CommentAdmin(VersionAdmin):
     @admin.display(description=_('Unhide comments'))
     def unhide_comment(self, request, queryset):
         count = queryset.update(hidden=False)
-        logger.info('comments unhidden via admin', comment_count=count, user_id=request.user.id)
+        logger.info('comments unhidden via admin', comment_count=count)
         queryset.author.calculate_contribution_points()
         self.message_user(request, ngettext('%d comment successfully unhidden.',
                                             '%d comments successfully unhidden.',
@@ -69,8 +69,5 @@ class CommentAdmin(VersionAdmin):
     def save_model(self, request, obj, form, change):
         obj.revisions = F('revisions') + 1
         super().save_model(request, obj, form, change)
-        hidden_descendant_count = 0
         if obj.hidden:
-            hidden_descendant_count = obj.get_descendants().update(hidden=obj.hidden)
-        logger.info('comment saved via admin', comment_id=obj.id, user_id=request.user.id, is_change=change,
-                    hidden=obj.hidden, hidden_descendant_count=hidden_descendant_count)
+            obj.get_descendants().update(hidden=obj.hidden)

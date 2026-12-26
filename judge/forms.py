@@ -575,19 +575,10 @@ class CustomAuthenticationForm(TurnstileMixin, AuthenticationForm, SocialAuthMix
         try:
             user = User.objects.get(username=username)
         except User.DoesNotExist:
-            logger.debug('login user not found')
             user = None
-        try:
-            if user is not None:
-                self.confirm_login_allowed(user)
-            return super(CustomAuthenticationForm, self).clean()
-        except ValidationError as e:
-            if user is None:
-                logger.warning('login rejected', reason=e.code, user_known=False)
-            else:
-                logger.warning('login rejected', reason=e.code, user_known=True, user_id=user.id,
-                               username=user.username)
-            raise
+        if user is not None:
+            self.confirm_login_allowed(user)
+        return super(CustomAuthenticationForm, self).clean()
 
     def confirm_login_allowed(self, user):
         if user.profile.is_banned:
@@ -597,6 +588,7 @@ class CustomAuthenticationForm(TurnstileMixin, AuthenticationForm, SocialAuthMix
                     contest__is_organization_private=False,
                     is_disqualified=True,
                 ).select_related('contest').order_by('contest__end_time')
+            logger.warning('login rejected', reason='banned', user_id=user.id)
             raise forms.ValidationError(
                 _('This account has been banned. Reason: %s') % user.profile.ban_reason,
                 code='banned',
@@ -635,12 +627,11 @@ class TOTPForm(Form):
         try:
             validator = two_factor_validators_by_length[len(totp_or_scratch_code)]
         except KeyError:
-            logger.warning('two factor code rejected', user_id=self.profile.user_id, reason='invalid_length')
+            logger.warning('two factor code rejected', reason='invalid_length')
             raise ValidationError(_('Invalid code length.'))
         validator['regex_validator'](totp_or_scratch_code)
         if validator['verify'](totp_or_scratch_code, self.profile):
-            reason = 'invalid_totp' if len(totp_or_scratch_code) == TOTP_CODE_LENGTH else 'invalid_scratch'
-            logger.warning('two factor code rejected', user_id=self.profile.user_id, reason=reason)
+            logger.warning('two factor code rejected', reason='invalid_code')
             raise ValidationError(validator['err'])
 
 
@@ -654,7 +645,7 @@ class TOTPEnableForm(TOTPForm):
         code = self.cleaned_data.get('totp_or_scratch_code')
         totp_validate['regex_validator'](code)
         if not pyotp.TOTP(self.totp_key).verify(code, valid_window=settings.DMOJ_TOTP_TOLERANCE_HALF_MINUTES):
-            logger.warning('totp enable code rejected', user_id=self.profile.user_id)
+            logger.warning('totp enable code rejected')
             raise ValidationError(totp_validate['err'])
 
 
@@ -670,21 +661,18 @@ class TwoFactorLoginForm(TOTPForm):
         totp_or_scratch_code = self.cleaned_data.get('totp_or_scratch_code')
         if self.profile.is_webauthn_enabled and self.cleaned_data.get('webauthn_response'):
             if len(self.cleaned_data['webauthn_response']) > 65536:
-                logger.warning('two factor login rejected', user_id=self.profile.user_id, method='webauthn',
-                               reason='response_too_large')
+                logger.warning('two factor login rejected', method='webauthn', reason='response_too_large')
                 raise ValidationError(_('Invalid WebAuthn response.'))
 
             if not self.webauthn_challenge:
-                logger.warning('two factor login rejected', user_id=self.profile.user_id, method='webauthn',
-                               reason='no_challenge')
+                logger.warning('two factor login rejected', method='webauthn', reason='no_challenge')
                 raise ValidationError(_('No WebAuthn challenge issued.'))
 
             response = json.loads(self.cleaned_data['webauthn_response'])
             try:
                 credential = self.profile.webauthn_credentials.get(cred_id=response.get('id', ''))
             except WebAuthnCredential.DoesNotExist:
-                logger.warning('two factor login rejected', user_id=self.profile.user_id, method='webauthn',
-                               reason='unknown_credential')
+                logger.warning('two factor login rejected', method='webauthn', reason='unknown_credential')
                 raise ValidationError(_('Invalid WebAuthn credential ID.'))
 
             user = credential.webauthn_user
@@ -701,36 +689,31 @@ class TwoFactorLoginForm(TOTPForm):
             try:
                 sign_count = assertion.verify()
             except Exception as e:
-                logger.warning('two factor login rejected', user_id=self.profile.user_id, method='webauthn',
-                               reason='assertion_failed', exc_info=True)
+                logger.warning('two factor login rejected', method='webauthn', reason='assertion_failed', exc_info=True)
                 raise ValidationError(str(e))
 
             credential.counter = sign_count
             credential.save(update_fields=['counter'])
-            logger.info('two factor login succeeded', user_id=self.profile.user_id, method='webauthn',
-                        credential_id=credential.id)
+            logger.info('two factor login succeeded', method='webauthn', credential_id=credential.id)
         elif totp_or_scratch_code:
             if self.profile.is_totp_enabled and self.profile.check_totp_code(totp_or_scratch_code):
-                logger.info('two factor login succeeded', user_id=self.profile.user_id, method='totp')
+                logger.info('two factor login succeeded', method='totp')
                 return
             elif self.profile.scratch_codes and totp_or_scratch_code in json.loads(self.profile.scratch_codes):
                 scratch_codes = json.loads(self.profile.scratch_codes)
                 scratch_codes.remove(totp_or_scratch_code)
                 self.profile.scratch_codes = json.dumps(scratch_codes)
                 self.profile.save(update_fields=['scratch_codes'])
-                logger.info('two factor login succeeded', user_id=self.profile.user_id, method='scratch_code',
-                            scratch_codes_left=len(scratch_codes))
+                logger.info('two factor login succeeded', method='scratch_code', scratch_codes_left=len(scratch_codes))
                 return
             elif self.profile.is_totp_enabled:
-                logger.warning('two factor login rejected', user_id=self.profile.user_id, method='totp',
-                               reason='invalid_code')
+                logger.warning('two factor login rejected', method='totp', reason='invalid_code')
                 raise ValidationError(_('Invalid two-factor authentication token or scratch code.'))
             else:
-                logger.warning('two factor login rejected', user_id=self.profile.user_id, method='scratch_code',
-                               reason='invalid_code')
+                logger.warning('two factor login rejected', method='scratch_code', reason='invalid_code')
                 raise ValidationError(_('Invalid scratch code.'))
         else:
-            logger.warning('two factor login rejected', user_id=self.profile.user_id, reason='no_credentials')
+            logger.warning('two factor login rejected', reason='no_credentials')
             raise ValidationError(_('Must specify either totp_token or webauthn_response.'))
 
 

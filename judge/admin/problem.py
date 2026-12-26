@@ -201,14 +201,14 @@ class ProblemAdmin(AdminFastPaginationMixin, NoBatchDeleteMixin, VersionAdmin):
     def _rescore(self, request, problem_id):
         from judge.tasks import rescore_problem
         transaction.on_commit(rescore_problem.s(problem_id).delay)
-        logger.debug('problem rescore queued', problem_id=problem_id, user_id=request.user.id)
+        logger.debug('problem rescore queued', problem_id=problem_id)
 
     @admin.display(description=_('Mark problems as public and set publish date to now'))
     def make_public_and_update_publish_date(self, request, queryset):
         count = queryset.update(is_public=True, date=timezone.now())
         for problem_id in queryset.values_list('id', flat=True):
             self._rescore(request, problem_id)
-        logger.info('problems marked public', user_id=request.user.id, problem_count=count)
+        logger.info('problems marked public', problem_count=count)
 
         self.message_user(request, ngettext('%d problem successfully marked as public.',
                                             '%d problems successfully marked as public.',
@@ -219,7 +219,7 @@ class ProblemAdmin(AdminFastPaginationMixin, NoBatchDeleteMixin, VersionAdmin):
         count = queryset.update(is_public=False)
         for problem_id in queryset.values_list('id', flat=True):
             self._rescore(request, problem_id)
-        logger.info('problems marked private', user_id=request.user.id, problem_count=count)
+        logger.info('problems marked private', problem_count=count)
         self.message_user(request, ngettext('%d problem successfully marked as private.',
                                             '%d problems successfully marked as private.',
                                             count) % count)
@@ -250,8 +250,6 @@ class ProblemAdmin(AdminFastPaginationMixin, NoBatchDeleteMixin, VersionAdmin):
 
     def save_model(self, request, obj, form, change):
         super(ProblemAdmin, self).save_model(request, obj, form, change)
-        logger.info('problem saved via admin', problem_id=obj.id, problem_code=obj.code, user_id=request.user.id,
-                    is_new=not change, changed_fields=form.changed_data)
         if (
             form.changed_data and
             any(f in form.changed_data for f in ('is_public', 'is_organization_private', 'partial'))

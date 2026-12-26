@@ -1,5 +1,4 @@
 import bisect
-import time
 from datetime import datetime, timedelta
 from io import BytesIO
 from typing import Dict
@@ -27,8 +26,6 @@ logger = structlog.get_logger(__name__)
 
 def get_webhook_config(event_name):
     webhook = settings.DISCORD_WEBHOOK.get(event_name, None)
-    if webhook is None:
-        logger.debug('webhook not configured', event_type=event_name)
     # for backward compatibility, we support both string and dict format for webhook config
     if isinstance(webhook, str):
         return {
@@ -38,25 +35,7 @@ def get_webhook_config(event_name):
     return webhook
 
 
-def execute_webhook(webhook, event_type, object_id=None):
-    start = time.monotonic()
-    try:
-        response = webhook.execute()
-    except Exception:
-        logger.exception('webhook delivery failed', event_type=event_type, object_id=object_id,
-                         duration_ms=round((time.monotonic() - start) * 1000, 1))
-        raise
-    duration_ms = round((time.monotonic() - start) * 1000, 1)
-    if response.status_code >= 400:
-        logger.error('webhook delivery failed', event_type=event_type, object_id=object_id,
-                     status_code=response.status_code, duration_ms=duration_ms)
-    else:
-        logger.info('webhook sent', event_type=event_type, object_id=object_id,
-                    status_code=response.status_code, duration_ms=duration_ms)
-    return response
-
-
-def send_webhook(webhook_config, event_type, title, description, author, color='03b2f8', object_id=None, **kwargs):
+def send_webhook(webhook_config, title, description, author, color='03b2f8', **kwargs):
     webhook = DiscordWebhook(url=webhook_config['url'], thread_id=webhook_config['thread_id'])
 
     embed = DiscordEmbed(
@@ -77,7 +56,9 @@ def send_webhook(webhook_config, event_type, title, description, author, color='
         )
 
     webhook.add_embed(embed)
-    execute_webhook(webhook, event_type, object_id)
+    response = webhook.execute()
+    if response.status_code >= 400:
+        logger.warning('webhook delivery failed', status_code=response.status_code)
 
 
 @shared_task
@@ -98,8 +79,7 @@ def on_new_ticket(ticket_id, content_type_id, object_id, message):
     ticket_url = settings.SITE_FULL_URL + '/ticket/' + str(ticket_id)
     title = f'Title: [{ticket.title}]({ticket_url})'
     message = f'Message: {message}'
-    send_webhook(webhook_config, 'on_new_ticket', f'New ticket on {url}', title + '\n' + message[:100], ticket.user,
-                 object_id=ticket_id)
+    send_webhook(webhook_config, f'New ticket on {url}', title + '\n' + message[:100], ticket.user)
 
 
 @shared_task
@@ -113,8 +93,7 @@ def on_new_ticket_message(message_id, ticket_id, message):
     ticket_url = settings.SITE_FULL_URL + '/ticket/' + str(ticket_id)
     message = f'Message: {message}'
 
-    send_webhook(webhook_config, 'on_new_ticket_message', f'New ticket reply on {ticket_url}', message[:100],
-                 ticket_message.user, object_id=message_id)
+    send_webhook(webhook_config, f'New ticket reply on {ticket_url}', message[:100], ticket_message.user)
 
 
 @shared_task
@@ -125,8 +104,7 @@ def on_new_comment(comment_id):
 
     comment = Comment.objects.get(pk=comment_id)
     url = settings.SITE_FULL_URL + comment.get_absolute_url()
-    send_webhook(webhook_config, 'on_new_comment', f'New comment {url}', comment.body[:200], comment.author,
-                 object_id=comment_id)
+    send_webhook(webhook_config, f'New comment {url}', comment.body[:200], comment.author)
 
 
 @shared_task
@@ -156,7 +134,7 @@ def on_new_problem(problem_code):
 
     description = '\n'.join(f'{opt}: {val}' for opt, val in description)
 
-    send_webhook(webhook_config, event_name, title, description, author, object_id=problem_code)
+    send_webhook(webhook_config, title, description, author)
 
 
 @shared_task
@@ -186,7 +164,7 @@ def on_new_contest(contest_key):
 
     description = '\n'.join(f'{opt}: {val}' for opt, val in description)
 
-    send_webhook(webhook_config, 'on_new_contest', title, description, author, object_id=contest_key)
+    send_webhook(webhook_config, title, description, author)
 
 
 @shared_task
@@ -200,8 +178,7 @@ def on_new_blogpost(blog_id):
 
     description = f'Title: {blog.title}\n'
     description += f'Description: {blog.content[:200]}'
-    send_webhook(webhook_config, 'on_new_blogpost', f'New blog post {url}', description, blog.authors.first(),
-                 object_id=blog_id)
+    send_webhook(webhook_config, f'New blog post {url}', description, blog.authors.first())
 
 
 @shared_task
@@ -212,13 +189,12 @@ def on_long_queue(queue_counts: Dict[int, int]):
 
     # Prevent sending multiple long queue alerts within 5 minutes
     if not cache.add('webhook:on_long_queue', True, timeout=5 * 60):
-        logger.debug('long queue alert throttled', total_queue_count=sum(queue_counts.values()))
         return
 
     description = f'Queue counts: {queue_counts}'
     total_queue_count = sum(queue_counts.values())
     logger.warning('long queue alert', total_queue_count=total_queue_count)
-    send_webhook(webhook_config, 'on_long_queue', f'Long queue alert ({total_queue_count})', description, None,
+    send_webhook(webhook_config, f'Long queue alert ({total_queue_count})', description, None,
                  url=f'{settings.SITE_FULL_URL}/submissions/?status=QU')
 
 
@@ -285,4 +261,4 @@ def queue_time_stats():
     webhook = DiscordWebhook(url=webhook_config['url'], thread_id=webhook_config['thread_id'])
     webhook.add_file(chart_bytes, 'chart.png')
     webhook.add_embed(embed)
-    execute_webhook(webhook, 'queue_time_stats')
+    webhook.execute()

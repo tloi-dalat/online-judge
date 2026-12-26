@@ -42,14 +42,12 @@ class Command(BaseCommand):
         writer = csv.DictWriter(fout, fieldnames=['username', 'fullname', 'password'])
         writer.writeheader()
 
-        created = 0
         for row in reader:
             username = row['username']
             fullname = row['fullname']
             password = generate_password()
 
             add_user(username, fullname, password)
-            created += 1
             logger.info('user created by batch command', username=username)
 
             writer.writerow({
@@ -60,4 +58,3 @@ class Command(BaseCommand):
 
         fin.close()
         fout.close()
-        logger.info('batch user creation finished', created_count=created)

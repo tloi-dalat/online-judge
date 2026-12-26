@@ -33,7 +33,6 @@ class Command(BaseCommand):
         contest = options['contest']
         logger.info('moss run started', contest_key=contest)
         run_start = time.monotonic()
-        moss_call_count = 0
 
         for problem in Contest.objects.get(key=contest).problems.order_by('code'):
             print('========== %s / %s ==========' % (problem.code, problem.name))
@@ -60,19 +59,9 @@ class Command(BaseCommand):
                     users.add(username)
                     moss_call.add_file_from_memory(username, source.encode('utf-8'))
 
-                start = time.monotonic()
-                try:
-                    moss_result = moss_call.process()
-                except Exception:
-                    logger.exception('moss check failed', contest_key=contest, problem_code=problem.code,
-                                     language=dmoj_lang, user_count=len(users),
-                                     duration_ms=round((time.monotonic() - start) * 1000, 1))
-                    raise
-                moss_call_count += 1
+                print('(%d): %s' % (subs.count(), moss_call.process()))
                 logger.info('moss check completed', contest_key=contest, problem_code=problem.code,
-                            language=dmoj_lang, submission_count=subs.count(), user_count=len(users),
-                            duration_ms=round((time.monotonic() - start) * 1000, 1))
-                print('(%d): %s' % (subs.count(), moss_result))
+                            language=dmoj_lang, user_count=len(users))
 
-        logger.info('moss run finished', contest_key=contest, moss_call_count=moss_call_count,
+        logger.info('moss run finished', contest_key=contest,
                     duration_ms=round((time.monotonic() - run_start) * 1000, 1))

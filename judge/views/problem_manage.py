@@ -27,7 +27,7 @@ class ManageProblemSubmissionMixin(ProblemMixin):
         problem = super().get_object(queryset)
         user = self.request.user
         if not problem.is_subs_manageable_by(user):
-            logger.warning('problem submission management denied', problem_code=problem.code, user_id=user.id)
+            logger.warning('problem submission management denied', problem_code=problem.code)
             raise Http404()
         return problem
 
@@ -43,8 +43,6 @@ class ManageProblemSubmissionActionMixin(ManageProblemSubmissionMixin):
         try:
             self.object = self.get_object()
         except Http404:
-            logger.warning('problem submission action rejected', problem_code=kwargs.get('problem'),
-                           user_id=request.user.id, reason='no_such_problem')
             return self.no_such_problem()
         else:
             return self.perform_action()
@@ -80,8 +78,7 @@ class BaseRejudgeSubmissionsView(PermissionRequiredMixin, ManageProblemSubmissio
                 start = int(self.request.POST.get('start'))
                 end = int(self.request.POST.get('end'))
             except (KeyError, ValueError):
-                logger.warning('problem rejudge request invalid', problem_code=self.object.code,
-                               user_id=self.request.user.id, reason='bad_range')
+                logger.warning('problem rejudge request invalid', problem_code=self.object.code, reason='bad_range')
                 return HttpResponseBadRequest()
             id_range = (start, end)
         else:
@@ -90,8 +87,7 @@ class BaseRejudgeSubmissionsView(PermissionRequiredMixin, ManageProblemSubmissio
         try:
             languages = list(map(int, self.request.POST.getlist('language')))
         except ValueError:
-            logger.warning('problem rejudge request invalid', problem_code=self.object.code,
-                           user_id=self.request.user.id, reason='bad_language')
+            logger.warning('problem rejudge request invalid', problem_code=self.object.code, reason='bad_language')
             return HttpResponseBadRequest()
 
         return self.generate_response(id_range, languages, self.request.POST.getlist('result'))
@@ -104,8 +100,8 @@ class RejudgeSubmissionsView(BaseRejudgeSubmissionsView):
     def generate_response(self, id_range, languages, results):
         status = rejudge_problem_filter.delay(self.object.id, id_range, languages, results,
                                               user_id=self.request.user.id)
-        logger.info('problem rejudge scheduled', problem_code=self.object.code, user_id=self.request.user.id,
-                    task_id=status.id, id_range=id_range, language_ids=languages, results=results)
+        logger.info('problem rejudge scheduled', problem_code=self.object.code, task_id=status.id, id_range=id_range,
+                    language_ids=languages, results=results)
         return redirect_to_task_status(
             status, message=_('Rejudging selected submissions for %s...') % (self.object.name,),
             redirect=reverse('problem_submissions_rejudge_success', args=[self.object.code, status.id]),
@@ -121,8 +117,7 @@ class PreviewRejudgeSubmissionsView(BaseRejudgeSubmissionsView):
 class RescoreAllSubmissionsView(ManageProblemSubmissionActionMixin, BaseDetailView):
     def perform_action(self):
         status = rescore_problem.delay(self.object.id)
-        logger.info('problem rescore scheduled', problem_code=self.object.code, user_id=self.request.user.id,
-                    task_id=status.id)
+        logger.info('problem rescore scheduled', problem_code=self.object.code, task_id=status.id)
         return redirect_to_task_status(
             status, message=_('Rescoring all submissions for %s...') % (self.object.name,),
             redirect=reverse('problem_submissions_rescore_success', args=[self.object.code, status.id]),

@@ -146,19 +146,19 @@ def all_data(request):
     end_date = request.POST.get('end_date')
     utc_offset = request.POST.get('utc_offset')
     if not start_date or not end_date or not utc_offset:
-        logger.warning('stats request rejected', reason='missing_parameters', user_id=request.user.id)
+        logger.warning('stats request rejected', reason='missing_parameters')
         return HttpResponseBadRequest()
 
     start_date = parse_datetime(start_date)
     end_date = parse_datetime(end_date)
     if not start_date or not end_date:
-        logger.warning('stats request rejected', reason='invalid_dates', user_id=request.user.id)
+        logger.warning('stats request rejected', reason='invalid_dates')
         return HttpResponseBadRequest()
 
     try:
         utc_offset = datetime.timedelta(minutes=int(utc_offset))
     except Exception:
-        logger.warning('stats request rejected', reason='invalid_utc_offset', user_id=request.user.id)
+        logger.warning('stats request rejected', reason='invalid_utc_offset')
         return HttpResponseBadRequest()
 
     return JsonResponse({

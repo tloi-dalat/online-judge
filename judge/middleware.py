@@ -35,7 +35,6 @@ class ShortCircuitMiddleware:
         try:
             callback, args, kwargs = resolve(request.path_info, getattr(request, 'urlconf', None))
         except Resolver404:
-            logger.debug('short circuit path not resolved', path=request.path_info)
             callback, args, kwargs = None, None, None
 
         if getattr(callback, 'short_circuit_middleware', False):
@@ -65,15 +64,13 @@ class DMOJLoginMiddleware(object):
             if (has_2fa and not request.session.get('2fa_passed', False) and
                     request.path not in (login_2fa_path, logout_path, webauthn_path) and
                     not request.path.startswith(settings.STATIC_URL)):
-                logger.debug('two factor required redirect', user_id=request.user.id, username=request.user.username)
                 return HttpResponseRedirect(login_2fa_path + '?next=' + quote(request.get_full_path()))
             elif (request.session.get('password_pwned', False) and
                     request.path not in (change_password_path, change_password_done_path,
                                          login_2fa_path, logout_path) and
                     not request.path.startswith(settings.STATIC_URL) and
                     not request.official_contest_mode):
-                logger.info('pwned password change required redirect', user_id=request.user.id,
-                            username=request.user.username)
+                logger.info('pwned password change required redirect', user_id=request.user.id)
                 return HttpResponseRedirect(change_password_path + '?next=' + quote(request.get_full_path()))
         else:
             request.profile = None
@@ -93,8 +90,7 @@ class IPBasedAuthMiddleware:
         if ip == '':
             # Header doesn't exist, logging out
             if request.user.is_authenticated:
-                logger.info('ip auth header missing, logging out', user_id=request.user.id,
-                            username=request.user.username)
+                logger.info('ip auth header missing, logging out', user_id=request.user.id)
                 self.logout(request)
             return
 
@@ -104,8 +100,7 @@ class IPBasedAuthMiddleware:
                 return
 
             # The associated IP address doesn't match the header, logging out
-            logger.info('ip auth address mismatch, logging out', user_id=request.user.id,
-                        username=request.user.username)
+            logger.info('ip auth address mismatch, logging out', user_id=request.user.id)
             self.logout(request)
 
         # Switch to the user associated with the IP address
@@ -114,7 +109,6 @@ class IPBasedAuthMiddleware:
             # User is valid, logging the user in
             request.user = user
             auth.login(request, user)
-            logger.info('ip auth login', user_id=user.id, username=user.username)
 
     def logout(self, request):
         # Logging the user out if the session used IP-based backend
@@ -140,6 +134,21 @@ class DMOJImpersonationMiddleware(object):
             request.no_profile_update = True
             request.profile = request.user.profile
         return self.get_response(request)
+
+
+class LogContextMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.user.is_authenticated:
+            structlog.contextvars.bind_contextvars(user_id=request.user.id, username=request.user.username)
+        if getattr(request, 'impersonator', None):
+            structlog.contextvars.bind_contextvars(impersonator_id=request.impersonator.id)
+        try:
+            return self.get_response(request)
+        finally:
+            structlog.contextvars.clear_contextvars()
 
 
 class ContestMiddleware(object):
@@ -193,9 +202,8 @@ class APIMiddleware(object):
             request._cached_user = request.user
             request.csrf_processing_done = True
             request.session['2fa_passed'] = True
-        except (User.DoesNotExist, HTTPError) as e:
-            reason = 'user_not_found' if isinstance(e, User.DoesNotExist) else 'token_mismatch'
-            logger.warning('api token rejected', user_id=id, reason=reason, path=request.path)
+        except (User.DoesNotExist, HTTPError):
+            logger.warning('api token rejected', user_id=id, path=request.path)
             response = HttpResponse('Invalid token')
             response['WWW-Authenticate'] = 'Bearer realm="API"'
             response.status_code = 401

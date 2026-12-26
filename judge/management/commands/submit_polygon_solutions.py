@@ -29,7 +29,6 @@ class Command(BaseCommand):
 
         package = zipfile.ZipFile(options['package'], 'r')
         if 'problem.xml' not in package.namelist():
-            logger.warning('polygon solutions package missing problem xml', problem_code=problem.code)
             raise CommandError('problem.xml not found')
 
         root = ET.fromstring(package.read('problem.xml'))

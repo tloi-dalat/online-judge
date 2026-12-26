@@ -1,9 +1,9 @@
-import logging.config
 import os
 
 import dmoj_otel
 from celery.signals import setup_logging, worker_process_init
 from django.conf import settings
+from django.utils.log import configure_logging
 
 try:
     import MySQLdb  # noqa: F401, imported for side effect
@@ -18,7 +18,7 @@ from dmoj.celery import app  # noqa: E402, F401, imported for side effect
 
 
 def use_django_logging(**kwargs):
-    logging.config.dictConfig(settings.LOGGING)
+    configure_logging(settings.LOGGING_CONFIG, settings.LOGGING)
 
 
 setup_logging.connect(use_django_logging, weak=False)

@@ -1,5 +1,4 @@
 import os
-import time
 import zipfile
 from io import BytesIO
 
@@ -31,7 +30,7 @@ class ProblemDownloadMixin(ProblemMixin):
         # Check if user has permission to download problem data
         # Only editors (authors, curators) can download
         if not problem.is_editable_by(user):
-            logger.warning('problem download denied', problem_code=problem.code, user_id=user.id)
+            logger.warning('problem download denied', problem_code=problem.code)
             raise Http404()
         return problem
 
@@ -41,7 +40,6 @@ class DownloadProblemFullPackage(LoginRequiredMixin, ProblemDownloadMixin, Singl
 
     def get(self, request, *args, **kwargs):
         problem = self.get_object()
-        start = time.monotonic()
 
         try:
             buffer = BytesIO()
@@ -58,12 +56,11 @@ class DownloadProblemFullPackage(LoginRequiredMixin, ProblemDownloadMixin, Singl
 
             response = HttpResponse(buffer.getvalue(), content_type='application/zip')
             response['Content-Disposition'] = f'attachment; filename="{problem.code}_package.zip"'
-            logger.info('problem package downloaded', problem_code=problem.code, user_id=request.user.id,
-                        size_bytes=buffer.tell(), duration_ms=round((time.monotonic() - start) * 1000, 1))
+            logger.info('problem package downloaded', problem_code=problem.code, size_bytes=buffer.tell())
             return response
 
         except Exception as e:
-            logger.exception('problem package download failed', problem_code=problem.code, user_id=request.user.id)
+            logger.exception('problem package download failed', problem_code=problem.code)
             return JsonResponse({'error': str(e)}, status=500)
 
     def _add_file_to_zip(self, zip_file, data_files, field_name):
@@ -125,18 +122,16 @@ class DownloadArchivedProblemData(LoginRequiredMixin, ProblemDownloadMixin, Sing
     def get(self, request, *args, **kwargs):
         problem = self.get_object()
         if not problem.is_archived:
-            logger.warning('archived problem download rejected', problem_code=problem.code, user_id=request.user.id,
-                           reason='not_archived')
+            logger.warning('archived problem download rejected', problem_code=problem.code, reason='not_archived')
             raise Http404()
 
         try:
             url = archive_service.get_download_url(problem.code)
         except ArchiveServiceError:
-            logger.warning('archived problem download failed', problem_code=problem.code, user_id=request.user.id,
-                           exc_info=True)
+            logger.warning('archived problem download failed', problem_code=problem.code, exc_info=True)
             messages.error(request, _('Could not fetch the archived data of %s. Please try again later.')
                            % problem.code)
             return HttpResponseRedirect(self._back_url(problem))
 
-        logger.info('archived problem download redirected', problem_code=problem.code, user_id=request.user.id)
+        logger.info('archived problem download redirected', problem_code=problem.code)
         return HttpResponseRedirect(url)

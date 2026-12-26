@@ -77,7 +77,7 @@ class SubmissionDetailBase(LoginRequiredMixin, TitleMixin, SubmissionMixin, Deta
         try:
             return super().get(request, *args, **kwargs)
         except SubmissionPermissionDenied as e:
-            logger.info('submission view denied', submission_id=e.submission.id, user_id=request.user.id)
+            logger.info('submission view denied', submission_id=e.submission.id)
             return self.no_permission(e.submission)
 
     def no_permission(self, submission):
@@ -136,8 +136,7 @@ class SubmissionSource(SubmissionDetailBase):
         try:
             return super().get(request, *args, **kwargs)
         except SubmissionSourcePermissionDenied:
-            logger.info('file-only submission source view denied', submission_id=kwargs.get(self.pk_url_kwarg),
-                        user_id=request.user.id)
+            logger.info('file-only submission source view denied', submission_id=kwargs.get(self.pk_url_kwarg))
             return generic_message(request, 'Access denied', 'This source cannot be viewed by normal users.', 404)
 
 
@@ -155,7 +154,7 @@ def SubmissionSourceDiff(request):
 
     if not first_sub.can_see_detail(request.user) or not second_sub.can_see_detail(request.user):
         logger.info('submission source diff denied', first_submission_id=first_sub.id,
-                    second_submission_id=second_sub.id, user_id=request.user.id)
+                    second_submission_id=second_sub.id)
         raise PermissionDenied()
 
     title = _('Comparing submission %(first)s with %(second)s') % {
@@ -308,8 +307,7 @@ class SubmissionStatus(SubmissionDetailBase):
         try:
             lang_limit = submission.problem.language_limits.get(language=submission.language)
         except ObjectDoesNotExist:
-            logger.debug('no language limit override', submission_id=submission.id,
-                         problem_code=submission.problem.code, language=submission.language.key)
+            pass
         else:
             context['time_limit'] = lang_limit.time_limit
         return context
@@ -331,8 +329,7 @@ class SubmissionSourceRaw(SubmissionSource):
             submission = self.get_object()
             return HttpResponse(submission.source.source, content_type='text/plain')
         except PermissionDenied:
-            logger.info('raw submission source denied', submission_id=kwargs.get(self.pk_url_kwarg),
-                        user_id=request.user.id)
+            logger.info('raw submission source denied', submission_id=kwargs.get(self.pk_url_kwarg))
             return HttpResponseNotFound()
 
 
@@ -357,13 +354,11 @@ class SubmissionSourceDownload(SubmissionDetailBase):
             file_path = default_storage.path(os.path.join(settings.SUBMISSION_FILE_UPLOAD_MEDIA_DIR, problem_code,
                                                           str(user_id), os.path.basename(url_path)))
             add_file_response(request, response, url_path, file_path)
-            logger.info('submission file downloaded', submission_id=id, problem_code=problem_code,
-                        user_id=request.user.id)
+            logger.info('submission file downloaded', submission_id=id, problem_code=problem_code)
 
             return response
         except PermissionDenied:
-            logger.info('submission file download denied', submission_id=kwargs.get(self.pk_url_kwarg),
-                        user_id=request.user.id)
+            logger.info('submission file download denied', submission_id=kwargs.get(self.pk_url_kwarg))
             return HttpResponseNotFound()
 
 
@@ -372,10 +367,9 @@ def abort_submission(request, submission):
     submission = get_object_or_404(Submission, id=int(submission))
     if (not request.user.has_perm('judge.abort_any_submission') and
        (submission.rejudged_date is not None or request.profile != submission.user or request.official_contest_mode)):
-        logger.warning('submission abort denied', submission_id=submission.id, user_id=request.user.id)
+        logger.warning('submission abort denied', submission_id=submission.id)
         raise PermissionDenied()
-    logger.info('submission abort requested', submission_id=submission.id, user_id=request.user.id,
-                status=submission.status)
+    logger.info('submission abort requested', submission_id=submission.id, status=submission.status)
     submission.abort()
     return HttpResponseRedirect(reverse('submission_status', args=(submission.id,)))
 
@@ -777,7 +771,6 @@ def single_submission(request):
     try:
         show_problem = int(request.GET.get('show_problem', '1'))
     except ValueError:
-        logger.debug('invalid show_problem parameter', submission_id=request.GET['id'])
         return HttpResponseBadRequest()
 
     authenticated = request.user.is_authenticated

@@ -217,7 +217,7 @@ LOGGING = {
     },
     'loggers': {
         'django.request': {'handlers': ['mail_admins', 'console'], 'level': 'ERROR', 'propagate': False},
-        'judge.bridge': {'handlers': ['console', 'mail_admins'], 'level': _LOG_LEVEL, 'propagate': True},
+        'judge.bridge': {'handlers': ['console', 'mail_admins'], 'level': _LOG_LEVEL, 'propagate': False},
         '': {'handlers': ['console'], 'level': _LOG_LEVEL},
     },
 }

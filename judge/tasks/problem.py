@@ -1,7 +1,6 @@
 import os
 import shutil
 import tempfile
-import time
 import zipfile
 from datetime import timedelta
 
@@ -26,7 +25,6 @@ logger = structlog.get_logger(__name__)
 
 @shared_task
 def problem_garbage_collect():
-    start = time.monotonic()
     problems = Problem.expired_deletion.all()
     end = timezone.now() + settings.VNOJ_PROBLEM_GARBAGE_COLLECTOR_TIME_LIMIT
     deleted = 0
@@ -34,18 +32,14 @@ def problem_garbage_collect():
         if timezone.now() > end:
             logger.warning('problem garbage collection time limit reached', deleted_count=deleted)
             break
-        logger.debug('problem garbage collected', problem_code=problem.code)
         fast_delete_problem(problem)
         deleted += 1
-    logger.info('problem garbage collection finished', deleted_count=deleted,
-                duration_ms=round((time.monotonic() - start) * 1000, 1))
+    logger.info('problem garbage collection finished', deleted_count=deleted)
 
 
 @shared_task
 def update_hot_problems():
-    start = time.monotonic()
     refresh_hot_problems(timedelta(days=1), settings.DMOJ_PROBLEM_HOT_PROBLEM_COUNT)
-    logger.info('hot problems refreshed', duration_ms=round((time.monotonic() - start) * 1000, 1))
 
 
 @shared_task
@@ -55,13 +49,8 @@ def reassemble_problem_data_zip(upload_id, problem_code):
     chunked_upload = ChunkedUpload.objects.get(upload_id=upload_id)
     problem = Problem.objects.get(code=problem_code)
     data = ProblemData.objects.get_or_create(problem=problem)[0]
-    start = time.monotonic()
-    logger.info('problem data zip reassembly started', problem_code=problem_code, upload_id=upload_id,
-                size_bytes=chunked_upload.offset)
 
     if not chunked_upload.filename.lower().endswith('.zip'):
-        logger.warning('problem data upload rejected', problem_code=problem_code, upload_id=upload_id,
-                       reason='not_zip_extension')
         chunked_upload.delete()
         raise ProblemDataError(_('The test data file name must end with .zip.'))
 
@@ -73,8 +62,6 @@ def reassemble_problem_data_zip(upload_id, problem_code):
         with problem_data_storage.open(saved_name, 'rb') as f:
             zipfile.ZipFile(f).namelist()
     except zipfile.BadZipfile:
-        logger.warning('problem data upload rejected', problem_code=problem_code, upload_id=upload_id,
-                       reason='bad_zip', exc_info=True)
         problem_data_storage.delete(saved_name)
         chunked_upload.delete()
         raise ProblemDataError(_('The uploaded file is not a valid zip archive.'))
@@ -87,7 +74,7 @@ def reassemble_problem_data_zip(upload_id, problem_code):
 
     chunked_upload.delete()
     logger.info('problem data zip reassembled', problem_code=problem_code, upload_id=upload_id,
-                zip_name=saved_name, duration_ms=round((time.monotonic() - start) * 1000, 1))
+                zip_name=saved_name)
     return {'zipfile': saved_name}
 
 
@@ -99,9 +86,6 @@ def import_polygon_package(upload_id, code, profile_id, do_update, config):
 
     chunked_upload = ChunkedUpload.objects.get(upload_id=upload_id)
     profile = Profile.objects.get(id=profile_id)
-    start = time.monotonic()
-    logger.info('polygon package import started', problem_code=code, upload_id=upload_id, profile_id=profile_id,
-                do_update=do_update, size_bytes=chunked_upload.offset)
     try:
         importer = PolygonImporter(
             package=chunked_upload.file.path,
@@ -113,14 +97,8 @@ def import_polygon_package(upload_id, code, profile_id, do_update, config):
             config=config,
         )
         importer.run()
-    except Exception:
-        logger.exception('polygon package import failed', problem_code=code, upload_id=upload_id,
-                         duration_ms=round((time.monotonic() - start) * 1000, 1))
-        raise
     finally:
         chunked_upload.delete()
-    logger.info('polygon package import finished', problem_code=code, upload_id=upload_id,
-                duration_ms=round((time.monotonic() - start) * 1000, 1))
 
 
 def _build_auto_language_config(package_path, base_config):
@@ -129,7 +107,6 @@ def _build_auto_language_config(package_path, base_config):
     site_codes = {code for code, _ in settings.LANGUAGES}
     with zipfile.ZipFile(package_path, 'r') as package:
         if 'problem.xml' not in package.namelist():
-            logger.warning('polygon package missing problem xml', package_path=package_path)
             raise ProblemDataError(_('problem.xml not found in the downloaded package.'))
         root = ET.fromstring(package.read('problem.xml'))
 
@@ -146,7 +123,6 @@ def _build_auto_language_config(package_path, base_config):
             if site_language is None and language in site_codes:
                 site_language = language
             if site_language is None:
-                logger.warning('polygon language not mappable', polygon_language=language)
                 raise ProblemDataError(
                     _('Cannot automatically map Polygon language "%s" to a site language. '
                       'Please upload the package manually to choose mappings.') % language,
@@ -157,8 +133,6 @@ def _build_auto_language_config(package_path, base_config):
                 config['polygon_to_site_language_map'][language] = site_language
 
         if config['main_statement_language'] is None:
-            logger.warning('polygon package has no main language statement', polygon_languages=languages,
-                           site_language=settings.LANGUAGE_CODE)
             raise ProblemDataError(
                 _('None of the package statements map to the main site language (%s).') % settings.LANGUAGE_CODE,
             )
@@ -174,9 +148,6 @@ def import_polygon_package_from_api(problem_id, code, profile_id, do_update, con
     from judge.utils.polygon_api import PolygonApiError, PolygonClient
 
     profile = Profile.objects.get(id=profile_id)
-    start = time.monotonic()
-    logger.info('polygon api import started', problem_code=code, polygon_problem_id=problem_id,
-                profile_id=profile_id, do_update=do_update)
 
     try:
         client = PolygonClient(
@@ -185,7 +156,6 @@ def import_polygon_package_from_api(problem_id, code, profile_id, do_update, con
             settings.VNOJ_POLYGON_API_SECRET,
         )
     except PolygonApiError as e:
-        logger.exception('polygon api client setup failed', problem_code=code, polygon_problem_id=problem_id)
         raise ProblemDataError(str(e))
 
     tmp_dir = tempfile.mkdtemp(prefix='polygon-')
@@ -195,8 +165,6 @@ def import_polygon_package_from_api(problem_id, code, profile_id, do_update, con
             package_id = client.latest_ready_package_id(problem_id)
             client.download_package(problem_id, package_id, package_path)
         except PolygonApiError as e:
-            logger.warning('polygon package fetch failed', problem_code=code, polygon_problem_id=problem_id,
-                           error=str(e))
             raise ProblemDataError(str(e))
 
         config = _build_auto_language_config(package_path, config)
@@ -211,14 +179,8 @@ def import_polygon_package_from_api(problem_id, code, profile_id, do_update, con
             config=config,
         )
         importer.run()
-    except Exception:
-        logger.exception('polygon api import failed', problem_code=code, polygon_problem_id=problem_id,
-                         duration_ms=round((time.monotonic() - start) * 1000, 1))
-        raise
     finally:
         shutil.rmtree(tmp_dir, ignore_errors=True)
-    logger.info('polygon api import finished', problem_code=code, polygon_problem_id=problem_id,
-                package_id=package_id, duration_ms=round((time.monotonic() - start) * 1000, 1))
 
 
 @shared_task
@@ -242,4 +204,4 @@ def delete_expired_chunked_uploads():
             try:
                 os.rmdir(root)
             except OSError:
-                logger.debug('chunked upload directory not removed', path=root, exc_info=True)
+                pass

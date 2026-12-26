@@ -176,7 +176,6 @@ class Judge(models.Model):
 
     def disconnect(self, force=False):
         disconnect_judge(self, force=force)
-        logger.info('judge disconnect requested', judge_id=self.id, judge_name=self.name, force=force)
 
     disconnect.alters_data = True
 
@@ -184,8 +183,6 @@ class Judge(models.Model):
         self.is_disabled = not self.is_disabled
         update_disable_judge(self)
         self.save(update_fields=['is_disabled'])
-        logger.info('judge disabled state changed', judge_id=self.id, judge_name=self.name,
-                    is_disabled=self.is_disabled)
 
     toggle_disabled.alters_data = True
 

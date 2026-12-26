@@ -1,6 +1,5 @@
 import hashlib
 import re
-import time
 
 import requests
 import structlog
@@ -60,7 +59,6 @@ class MathoidMathParser(object):
     def query_mathoid(self, formula, hash):
         self.cache.create(hash)
 
-        start = time.monotonic()
         try:
             response = requests.post(self.mathoid_url, data={
                 'q': reescape.sub(lambda m: '\\' + m.group(0), formula).encode('utf-8'),
@@ -69,31 +67,22 @@ class MathoidMathParser(object):
             response.raise_for_status()
             data = response.json()
         except requests.ConnectionError:
-            logger.exception('mathoid connection failed', formula_hash=hash,
-                             duration_ms=round((time.monotonic() - start) * 1000, 1))
+            logger.exception('mathoid connection failed', formula_hash=hash)
             return
         except requests.HTTPError as e:
-            logger.error('mathoid render failed', formula_hash=hash, status_code=e.response.status_code,
-                         duration_ms=round((time.monotonic() - start) * 1000, 1))
+            logger.error('mathoid render failed', formula_hash=hash, status_code=e.response.status_code)
             return
         except Exception:
-            logger.exception('mathoid request failed', formula_hash=hash,
-                             duration_ms=round((time.monotonic() - start) * 1000, 1))
+            logger.exception('mathoid request failed', formula_hash=hash)
             return
-        duration_ms = round((time.monotonic() - start) * 1000, 1)
 
         if not data['success']:
-            logger.error('mathoid render unsuccessful', formula_hash=hash, status_code=response.status_code,
-                         duration_ms=duration_ms)
+            logger.error('mathoid render unsuccessful', formula_hash=hash, status_code=response.status_code)
             return
 
         if any(i not in data for i in ('mml', 'svg', 'mathoidStyle')):
-            logger.error('mathoid response incomplete', formula_hash=hash, response_keys=sorted(data.keys()),
-                         duration_ms=duration_ms)
+            logger.error('mathoid response incomplete', formula_hash=hash, response_keys=sorted(data.keys()))
             return
-
-        logger.debug('mathoid render succeeded', formula_hash=hash, status_code=response.status_code,
-                     duration_ms=duration_ms)
 
         css = data['mathoidStyle']
         mml = data['mml']
@@ -131,10 +120,8 @@ class MathoidMathParser(object):
         hash = hashlib.sha1(utf8bytes(formula)).hexdigest()
         formula = utf8text(formula)
         if self.cache.has_file(hash, 'css'):
-            logger.debug('mathoid cache hit', formula_hash=hash)
             result = self.query_cache(hash)
         else:
-            logger.debug('mathoid cache miss', formula_hash=hash)
             result = self.query_mathoid(formula, hash)
 
         if not result:

@@ -52,14 +52,11 @@ class Command(BaseCommand):
 
         usage.consumed_credit = credit_problem + credit_contest
         usage.save()
-        logger.debug('organization monthly credit backfilled', organization_id=org.id,
-                     month_start=month_start.isoformat(), consumed_credit=usage.consumed_credit, usage_created=created)
 
     def handle(self, *args, **options):
         start = datetime.datetime(2023, 6, 1, tzinfo=datetime.timezone.utc)
         logger.info('monthly credit backfill started', first_month=start.isoformat())
         run_start = time.monotonic()
-        month_count = 0
         while True:
             print('Processing', start, 'at time', timezone.now())
             next_month = start + dateutil.relativedelta.relativedelta(months=+1)
@@ -68,8 +65,6 @@ class Command(BaseCommand):
 
             for org in Organization.objects.all():
                 self.backfill_credit(org, start, next_month)
-            month_count += 1
 
             start = next_month
-        logger.info('monthly credit backfill finished', month_count=month_count,
-                    duration_ms=round((time.monotonic() - run_start) * 1000, 1))
+        logger.info('monthly credit backfill finished', duration_ms=round((time.monotonic() - run_start) * 1000, 1))

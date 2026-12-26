@@ -1,7 +1,6 @@
 import json
 import os
 import re
-import time
 from datetime import timedelta
 from operator import itemgetter
 from random import randrange
@@ -55,8 +54,6 @@ def get_contest_problem(problem, profile):
     try:
         return problem.contests.get(contest_id=profile.current_contest.contest_id)
     except ObjectDoesNotExist:
-        logger.debug('problem not in current contest', problem_code=problem.code,
-                     contest_id=profile.current_contest.contest_id)
         return None
 
 
@@ -114,20 +111,17 @@ class ProblemMixin(object):
         try:
             return super(ProblemMixin, self).get(request, *args, **kwargs)
         except ContestEditorialBlocked:
-            logger.info('editorial blocked by contest', problem_code=self.kwargs.get(self.slug_url_kwarg),
-                        user_id=request.user.id)
+            logger.info('editorial blocked by contest', problem_code=self.kwargs.get(self.slug_url_kwarg))
             return self.editorial_blocked()
         except Http404:
-            logger.info('problem not found or not accessible', problem_code=self.kwargs.get(self.slug_url_kwarg),
-                        user_id=request.user.id)
+            logger.info('problem not found or not accessible', problem_code=self.kwargs.get(self.slug_url_kwarg))
             return self.no_such_problem()
 
     def dispatch(self, request, *args, **kwargs):
         try:
             return super().dispatch(request, *args, **kwargs)
         except ProblemDeleted as e:
-            logger.info('deleted problem requested', problem_code=self.kwargs.get(self.slug_url_kwarg),
-                        user_id=request.user.id)
+            logger.info('deleted problem requested', problem_code=self.kwargs.get(self.slug_url_kwarg))
             return render(request, 'problem/deleted.html', {'title': e.problem_name})
 
 
@@ -190,12 +184,10 @@ class ProblemSolution(SolvedProblemMixin, ProblemMixin, TitleMixin, CommentedDet
             self.object = self.get_object()
             get_accessible_solution(self.object, request)
         except ContestEditorialBlocked:
-            logger.info('editorial comment blocked by contest', problem_code=self.kwargs.get(self.slug_url_kwarg),
-                        user_id=request.user.id)
+            logger.info('editorial comment blocked by contest', problem_code=self.kwargs.get(self.slug_url_kwarg))
             return self.editorial_blocked()
         except Http404:
-            logger.info('editorial not found or not accessible', problem_code=self.kwargs.get(self.slug_url_kwarg),
-                        user_id=request.user.id)
+            logger.info('editorial not found or not accessible', problem_code=self.kwargs.get(self.slug_url_kwarg))
             return self.no_such_problem()
         return super(ProblemSolution, self).post(request, *args, **kwargs)
 
@@ -271,8 +263,6 @@ class ProblemRaw(ProblemMixin, TitleMixin, TemplateResponseMixin, SingleObjectMi
         try:
             trans = self.object.translations.get(language=self.request.LANGUAGE_CODE)
         except ProblemTranslation.DoesNotExist:
-            logger.debug('no problem translation', problem_code=self.object.code,
-                         language_code=self.request.LANGUAGE_CODE)
             trans = None
 
         context['problem_name'] = self.object.name if trans is None else trans.name
@@ -383,7 +373,6 @@ class ProblemSubmitMixin:
         try:
             has_test_data = self.object.data_files.has_yml()
         except ObjectDoesNotExist:
-            logger.debug('problem has no data files', problem_code=self.object.code)
             has_test_data = self.object.is_manually_managed
 
         return {
@@ -399,7 +388,7 @@ class ProblemSubmitMixin:
 
     def handle_submission_post(self, request):
         form = self.get_submit_form()
-        log = logger.bind(user_id=request.user.id, username=request.user.username, problem_code=self.object.code)
+        log = logger.bind(problem_code=self.object.code)
 
         if not form.is_valid():
             log.info('submission rejected', reason='invalid_form', error_fields=sorted(form.errors.keys()))
@@ -427,8 +416,7 @@ class ProblemSubmitMixin:
 
         # Must check for zero and not None. None means infinite submissions remaining.
         if self.remaining_submission_count == 0:
-            log.warning('submission rejected', reason='contest_submission_limit',
-                        contest_participation_id=request.profile.current_contest.id)
+            log.warning('submission rejected', reason='contest_submission_limit')
             return generic_message(request, _('Too many submissions'),
                                    _('You have exceeded the submission limit for this problem.')), None
 
@@ -493,12 +481,7 @@ class ProblemSubmitMixin:
             source = SubmissionSource(submission=new_submission, source=form.cleaned_data['source'] + source_url)
             source.save()
 
-        log.info('submission created', submission_id=new_submission.id, profile_id=request.profile.id,
-                 language=new_submission.language.key,
-                 contest_participation_id=request.profile.current_contest.id if contest_problem is not None else None,
-                 contest_key=new_submission.contest_object.key if contest_problem is not None else None,
-                 judge_name=form.cleaned_data['judge'] or None, has_file=bool(submission_file),
-                 resubmit_of=getattr(getattr(self, 'old_submission', None), 'id', None))
+        log.info('submission created', submission_id=new_submission.id, language=new_submission.language.key)
 
         # Save a query.
         new_submission.source = source
@@ -511,7 +494,6 @@ class ProblemSubmitMixin:
             # the logger can handle it.
             user_submit_ip_logger.info(
                 'user submitted in official contest mode',
-                username=request.user.username,
                 ip=ip,
                 problem_code=new_submission.problem.code,
                 submission_id=new_submission.id,
@@ -572,7 +554,7 @@ class ProblemDetail(ProblemMixin, ProblemClarificationsMixin, SolvedProblemMixin
         try:
             editorial = Solution.objects.get(problem=self.object)
         except ObjectDoesNotExist:
-            logger.debug('problem has no editorial', problem_code=self.object.code)
+            pass
         else:
             context['editorial'] = editorial
             context['editorial_blocked'] = editorial.is_accessible_by(user) and is_editorial_blocked_by_contest(
@@ -580,8 +562,6 @@ class ProblemDetail(ProblemMixin, ProblemClarificationsMixin, SolvedProblemMixin
         try:
             translation = self.object.translations.get(language=self.request.LANGUAGE_CODE)
         except ProblemTranslation.DoesNotExist:
-            logger.debug('no problem translation', problem_code=self.object.code,
-                         language_code=self.request.LANGUAGE_CODE)
             context['title'] = self.object.name
             context['language'] = settings.LANGUAGE_CODE
             context['description'] = self.object.description
@@ -647,7 +627,6 @@ class LatexError(Exception):
 
 
 class ProblemPdfView(ProblemMixin, SingleObjectMixin, View):
-    logger = structlog.get_logger('judge.problem.pdf')
     languages = set(map(itemgetter(0), settings.LANGUAGES))
 
     def get(self, request, *args, **kwargs):
@@ -662,18 +641,14 @@ class ProblemPdfView(ProblemMixin, SingleObjectMixin, View):
         pdf_basename = '%s.%s.pdf' % (problem.code, language)
 
         def render_problem_pdf():
-            self.logger.info('rendering problem pdf', language_code=language, problem_code=problem.code)
-            start = time.monotonic()
-
             with translation.override(language):
                 try:
                     trans = problem.translations.get(language=language)
                 except ProblemTranslation.DoesNotExist:
-                    self.logger.debug('no problem translation', problem_code=problem.code, language_code=language)
                     trans = None
 
                 problem_name = trans.name if trans else problem.name
-                pdf = render_pdf(
+                return render_pdf(
                     html=get_template('problem/raw.html').render({
                         'problem': problem,
                         'problem_name': problem_name,
@@ -682,9 +657,6 @@ class ProblemPdfView(ProblemMixin, SingleObjectMixin, View):
                     }).replace('"//', '"https://').replace("'//", "'https://"),
                     title=problem_name,
                 )
-                self.logger.info('rendered problem pdf', language_code=language, problem_code=problem.code,
-                                 duration_ms=round((time.monotonic() - start) * 1000, 1))
-                return pdf
 
         response = HttpResponse()
         response['Content-Type'] = 'application/pdf'
@@ -883,7 +855,7 @@ class ProblemList(QueryStringSortMixin, TitleMixin, SolvedProblemMixin, Infinite
             try:
                 self.selected_types = list(map(int, request.GET.getlist('type')))
             except ValueError:
-                logger.debug('invalid problem type filter ignored')
+                pass
 
         self.point_start = safe_float_or_none(request.GET.get('point_start'))
         self.point_end = safe_float_or_none(request.GET.get('point_end'))
@@ -894,7 +866,7 @@ class ProblemList(QueryStringSortMixin, TitleMixin, SolvedProblemMixin, Infinite
         try:
             return super(ProblemList, self).get(request, *args, **kwargs)
         except ProgrammingError as e:
-            logger.warning('problem list search syntax error', user_id=request.user.id, exc_info=True)
+            logger.warning('problem list search syntax error', exc_info=True)
             return generic_message(request, 'FTS syntax error', e.args[1], status=400)
 
     def post(self, request, *args, **kwargs):
@@ -973,8 +945,6 @@ class ProblemSubmit(LoginRequiredMixin, ProblemMixin, TitleMixin, ProblemSubmitM
             # Is this really necessary? This entire post() method could be removed if we don't log this.
             user_logger.info(
                 'naughty user wants to submit without permission',
-                username=request.user.username,
-                user_id=request.user.id,
                 problem_code=kwargs.get(self.slug_url_kwarg),
             )
             return HttpResponseForbidden(
@@ -989,12 +959,10 @@ class ProblemSubmit(LoginRequiredMixin, ProblemMixin, TitleMixin, ProblemSubmitM
                 id=submission_id,
             )
             if self.old_submission.language.file_only:
-                logger.info('resubmit rejected, file-only language', submission_id=self.old_submission.id,
-                            user_id=request.user.id)
+                logger.info('resubmit rejected, file-only language', submission_id=self.old_submission.id)
                 raise Http404()
             if not request.user.has_perm('judge.resubmit_other') and self.old_submission.user != request.profile:
-                logger.warning('resubmit denied, not owner', submission_id=self.old_submission.id,
-                               user_id=request.user.id)
+                logger.warning('resubmit denied, not owner', submission_id=self.old_submission.id)
                 raise PermissionDenied()
         else:
             self.old_submission = None
@@ -1033,14 +1001,13 @@ class ProblemClone(ProblemMixin, PermissionRequiredMixin, TitleMixin, SingleObje
             revisions.set_user(self.request.user)
             revisions.set_comment(_('Cloned problem from %s') % old_code)
 
-        logger.info('problem cloned', source_problem_code=old_code, problem_code=problem.code, problem_id=problem.id,
-                    user_id=self.request.user.id)
+        logger.info('problem cloned', source_problem_code=old_code, problem_code=problem.code)
         return HttpResponseRedirect(reverse('problem_edit', args=(problem.code,)))
 
     def dispatch(self, request, *args, **kwargs):
         self.object = self.get_object()
         if not self.object.is_editable_by(request.user):
-            logger.warning('problem clone denied', problem_code=self.object.code, user_id=request.user.id)
+            logger.warning('problem clone denied', problem_code=self.object.code)
             raise PermissionDenied()
         return super().dispatch(request, *args, **kwargs)
 
@@ -1079,8 +1046,7 @@ class ProblemCreate(PermissionRequiredMixin, TitleMixin, CreateView):
             revisions.set_comment(_('Created on site'))
             revisions.set_user(self.request.user)
 
-        logger.info('problem created', problem_code=problem.code, problem_id=problem.id,
-                    user_id=self.request.user.id)
+        logger.info('problem created', problem_code=problem.code)
         return HttpResponseRedirect(self.get_success_url())
 
     def get_initial(self):
@@ -1092,12 +1058,10 @@ class ProblemCreate(PermissionRequiredMixin, TitleMixin, CreateView):
         try:
             initial['group'] = ProblemGroup.objects.get(name='Uncategorized').pk
         except ProblemGroup.DoesNotExist:
-            logger.debug('default problem group missing, using first group')
             initial['group'] = ProblemGroup.objects.order_by('id').first().pk
         try:
             initial['types'] = ProblemType.objects.get(name='uncategorized').pk
         except ProblemType.DoesNotExist:
-            logger.debug('default problem type missing, using first type')
             initial['types'] = ProblemType.objects.order_by('id').first().pk
         return initial
 
@@ -1144,8 +1108,7 @@ class ProblemImportPolygon(PermissionRequiredMixin, TitleMixin, FormView):
                     problem_id, code, request.profile.id, do_update, config,
                 )
                 logger.info('polygon import queued', import_method='api', problem_code=code,
-                            polygon_problem_id=problem_id, do_update=do_update, user_id=request.user.id,
-                            task_id=result.id)
+                            polygon_problem_id=problem_id, do_update=do_update, task_id=result.id)
                 return redirect_to_task_status(
                     result, message=_('Importing problem %s...') % code,
                     redirect=reverse('problem_detail', args=[code]),
@@ -1155,8 +1118,7 @@ class ProblemImportPolygon(PermissionRequiredMixin, TitleMixin, FormView):
                 upload_id=form.cleaned_data['upload_id'], user=request.user, status=COMPLETE,
             ).first()
             if upload is None:
-                logger.warning('polygon import rejected, no completed upload', problem_code=code,
-                               user_id=request.user.id)
+                logger.warning('polygon import rejected, no completed upload', problem_code=code)
                 field = 'problem_id' if request.POST.get('import_method') == 'polygon' else 'package'
                 form.add_error(field, _('Please upload a package or enter a problem ID.'))
                 return self.render_to_response(self.get_context_data(form=form))
@@ -1181,7 +1143,7 @@ class ProblemImportPolygon(PermissionRequiredMixin, TitleMixin, FormView):
 
             result = import_polygon_package.delay(upload.upload_id, code, request.profile.id, do_update, config)
             logger.info('polygon import queued', import_method='package', problem_code=code, do_update=do_update,
-                        user_id=request.user.id, task_id=result.id)
+                        task_id=result.id)
             return redirect_to_task_status(
                 result, message=_('Importing problem %s...') % code,
                 redirect=reverse('problem_detail', args=[code]),
@@ -1277,8 +1239,7 @@ class ProblemEdit(ProblemMixin, TitleMixin, UpdateView):
                 revisions.set_comment(_('Edited from site'))
                 revisions.set_user(self.request.user)
 
-            logger.info('problem edited', problem_code=problem.code, problem_id=problem.id,
-                        user_id=request.user.id)
+            logger.info('problem edited', problem_code=problem.code)
             return HttpResponseRedirect(reverse('problem_detail', args=[self.object.code]))
 
         return self.render_to_response(self.get_context_data(object=self.object))
@@ -1287,8 +1248,7 @@ class ProblemEdit(ProblemMixin, TitleMixin, UpdateView):
         try:
             return super(ProblemEdit, self).dispatch(request, *args, **kwargs)
         except PermissionDenied:
-            logger.warning('problem edit denied', problem_code=kwargs.get(self.slug_url_kwarg),
-                           user_id=request.user.id)
+            logger.warning('problem edit denied', problem_code=kwargs.get(self.slug_url_kwarg))
             return generic_message(request, _("Can't edit problem"),
                                    _('You are not allowed to edit this problem.'), status=403)
 
@@ -1313,8 +1273,7 @@ class ProblemEditTypeGroup(PermissionRequiredMixin, ProblemMixin, TitleMixin, Up
                 revisions.set_comment(_('Edited types/group from site'))
                 revisions.set_user(self.request.user)
 
-            logger.info('problem types and group edited', problem_code=problem.code, problem_id=problem.id,
-                        user_id=request.user.id)
+            logger.info('problem types and group edited', problem_code=problem.code)
             return HttpResponseRedirect(reverse('problem_detail', args=[self.object.code]))
 
         return self.render_to_response(self.get_context_data(object=self.object))
@@ -1346,8 +1305,6 @@ class ProblemDelete(ProblemMixin, TitleMixin, DetailView):
             self.object.mark_as_deleted()
             revisions.set_user(self.request.user)
             revisions.set_comment(_('Marked as deleted'))
-            logger.info('problem marked as deleted', problem_code=self.object.code, problem_id=self.object.id,
-                        user_id=request.user.id)
             next_url = request.POST.get('next', reverse('problem_list'))
             return HttpResponseRedirect(next_url)
 
@@ -1355,7 +1312,6 @@ class ProblemDelete(ProblemMixin, TitleMixin, DetailView):
         try:
             return super().dispatch(request, *args, **kwargs)
         except PermissionDenied:
-            logger.warning('problem delete denied', problem_code=kwargs.get(self.slug_url_kwarg),
-                           user_id=request.user.id)
+            logger.warning('problem delete denied', problem_code=kwargs.get(self.slug_url_kwarg))
             return generic_message(request, _("Can't delete problem"),
                                    _('You are not allowed to delete this problem.'), status=403)

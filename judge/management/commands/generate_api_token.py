@@ -1,10 +1,7 @@
-import structlog
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
 
 from judge.models import Profile
-
-logger = structlog.get_logger(__name__)
 
 
 class Command(BaseCommand):
@@ -20,5 +17,4 @@ class Command(BaseCommand):
         try:
             print(Profile.objects.get(user__username=options['name']).generate_api_token())
         except Profile.DoesNotExist:
-            logger.warning('api token generation failed user not found', username=options['name'])
             raise User.DoesNotExist('User %s does not exist' % options['name'])

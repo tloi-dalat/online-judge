@@ -1,6 +1,5 @@
 import hashlib
 import hmac
-import time
 from datetime import date, timedelta, timezone as dt_timezone
 
 import structlog
@@ -569,8 +568,7 @@ class Contest(models.Model):
     def is_accessible_by(self, user):
         try:
             self.access_check(user)
-        except (self.Inaccessible, self.PrivateContest) as e:
-            logger.debug('contest access denied', contest_key=self.key, user_id=user.id, reason=type(e).__name__)
+        except (self.Inaccessible, self.PrivateContest):
             return False
         else:
             return True
@@ -658,18 +656,12 @@ class Contest(models.Model):
         return queryset
 
     def rate(self):
-        start = time.monotonic()
-        rated = 0
-        logger.info('contest rating recalculation started', contest_key=self.key)
         with transaction.atomic():
             Rating.objects.filter(contest__end_time__range=(self.end_time, self._now)).delete()
             for contest in Contest.objects.filter(
                 is_rated=True, end_time__range=(self.end_time, self._now),
             ).order_by('end_time'):
                 rate_contest(contest)
-                rated += 1
-        logger.info('contest rating recalculation finished', contest_key=self.key, rated_contest_count=rated,
-                    duration_ms=round((time.monotonic() - start) * 1000, 1))
 
     class Meta:
         permissions = (
@@ -763,19 +755,15 @@ class ContestParticipation(models.Model):
         disqualifications_count = qs.count()
         if disqualifications_count >= settings.VNOJ_MAX_DISQUALIFICATIONS_BEFORE_BANNING and \
                 not self.user.is_banned:
-            logger.warning('user banned for contest cheating', profile_id=self.user_id,
-                           contest_key=self.contest.key, disqualification_count=disqualifications_count)
             self.user.ban_user(settings.VNOJ_CONTEST_CHEATING_BAN_MESSAGE)
         elif disqualifications_count < settings.VNOJ_MAX_DISQUALIFICATIONS_BEFORE_BANNING and \
                 self.user.is_banned and self.user.ban_reason == settings.VNOJ_CONTEST_CHEATING_BAN_MESSAGE:
-            logger.info('user unbanned after contest requalification', profile_id=self.user_id,
-                        contest_key=self.contest.key, disqualification_count=disqualifications_count)
             self.user.unban_user()
     check_ban.alters_data = True
 
     def set_disqualified(self, disqualified):
         logger.info('contest participation disqualification changed', participation_id=self.id,
-                    contest_key=self.contest.key, profile_id=self.user_id, disqualified=disqualified)
+                    contest_key=self.contest.key, target_user_id=self.user.user_id, disqualified=disqualified)
         self.is_disqualified = disqualified
         self.recompute_results()
         if self.contest.is_rated and self.contest.ratings.exists():

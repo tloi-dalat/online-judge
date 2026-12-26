@@ -125,12 +125,10 @@ class MiscConfigEdit(TitleMixin, FormView):
         try:
             context['current_logo'] = MiscConfig.objects.get(key='site_logo').value
         except MiscConfig.DoesNotExist:
-            logger.debug('misc config key missing', config_key='site_logo')
             context['current_logo'] = None
         try:
             context['current_favicon'] = MiscConfig.objects.get(key='site_favicon').value
         except MiscConfig.DoesNotExist:
-            logger.debug('misc config key missing', config_key='site_favicon')
             context['current_favicon'] = None
         return context
 
@@ -149,22 +147,18 @@ class MiscConfigEdit(TitleMixin, FormView):
                 c.key: c.value
                 for c in MiscConfig.objects.filter(key__in=_TEXT_KEYS)
             }
-            changed_keys = []
             for key in _TEXT_KEYS:
                 new_value = form.cleaned_data.get(key, '')
                 if new_value == current.get(key, ''):
                     continue
-                changed_keys.append(key)
                 if new_value:
                     MiscConfig.objects.update_or_create(key=key, defaults={'value': new_value})
                 elif key in current:
                     MiscConfig.objects.filter(key=key).delete()
-        logger.info('site settings updated', user_id=self.request.user.id, changed_keys=changed_keys,
-                    logo_updated=logo is not None, favicon_updated=favicon is not None)
+        logger.info('site settings updated', logo_updated=logo is not None, favicon_updated=favicon is not None)
         return super().form_valid(form)
 
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_superuser:
-            logger.warning('site settings access denied', user_id=request.user.id)
             raise Http404
         return super().dispatch(request, *args, **kwargs)

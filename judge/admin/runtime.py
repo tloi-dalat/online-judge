@@ -37,8 +37,7 @@ class LanguageAdmin(VersionAdmin):
             # If this lang has just been created
             # and it should include in problems
             obj.problem_set.set(Problem.objects.all())
-            logger.info('new language added to all problems', language_id=obj.id, language_key=obj.key,
-                        user_id=request.user.id)
+            logger.info('new language added to all problems', language_id=obj.id, language_key=obj.key)
 
     def get_form(self, request, obj=None, **kwargs):
         form = super(LanguageAdmin, self).get_form(request, obj, **kwargs)
@@ -104,29 +103,25 @@ class JudgeAdmin(VersionAdmin):
     def disconnect_view(self, request, id):
         judge = get_object_or_404(Judge, id=id)
         if not self.has_change_permission(request, judge):
-            logger.warning('judge admin action denied', action='disconnect', judge_id=judge.id, user_id=request.user.id)
             raise PermissionDenied()
-        logger.info('judge admin action', action='disconnect', judge_id=judge.id, user_id=request.user.id)
+        logger.info('judge admin action', action='disconnect', judge_id=judge.id)
         return self.disconnect_judge(id)
 
     @method_decorator(require_POST)
     def terminate_view(self, request, id):
         judge = get_object_or_404(Judge, id=id)
         if not self.has_change_permission(request, judge):
-            logger.warning('judge admin action denied', action='terminate', judge_id=judge.id, user_id=request.user.id)
             raise PermissionDenied()
-        logger.info('judge admin action', action='terminate', judge_id=judge.id, user_id=request.user.id)
+        logger.info('judge admin action', action='terminate', judge_id=judge.id)
         return self.disconnect_judge(id, force=True)
 
     @method_decorator(require_POST)
     def disable_view(self, request, id):
         judge = get_object_or_404(Judge, id=id)
         if not self.has_change_permission(request, judge):
-            logger.warning('judge admin action denied', action='toggle_disabled', judge_id=judge.id,
-                           user_id=request.user.id)
             raise PermissionDenied()
-        logger.info('judge admin action', action='toggle_disabled', judge_id=judge.id, user_id=request.user.id)
         judge.toggle_disabled()
+        logger.info('judge admin action', action='toggle_disabled', judge_id=judge.id, is_disabled=judge.is_disabled)
         return HttpResponseRedirect(reverse('admin:judge_judge_change', args=(judge.id,)))
 
     def get_readonly_fields(self, request, obj=None):

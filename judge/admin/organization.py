@@ -97,18 +97,13 @@ class OrganizationAdmin(VersionAdmin):
             return True
         return obj.is_admin(request.profile)
 
-    def save_model(self, request, obj, form, change):
-        super().save_model(request, obj, form, change)
-        logger.info('admin organization saved', org_id=obj.id, org_slug=obj.slug, is_new=not change,
-                    by_user_id=request.user.id, changed_fields=form.changed_data)
-
     @admin.display(description=_('Recalculate scores'))
     def recalculate_points(self, request, queryset):
         count = 0
         for org in queryset:
             org.calculate_points()
             count += 1
-        logger.info('admin recalculated organization points', by_user_id=request.user.id, count=count)
+        logger.info('admin recalculated organization points', count=count)
         self.message_user(request, ngettext('%d organization has scores recalculated.',
                                             '%d organizations have scores recalculated.',
                                             count) % count)

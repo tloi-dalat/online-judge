@@ -25,7 +25,6 @@ class EventPoster(object):
             self._conn.send(json.dumps({'command': 'auth', 'key': settings.EVENT_DAEMON_KEY}))
             resp = json.loads(self._conn.recv())
             if resp['status'] == 'error':
-                logger.error('event daemon auth failed', error_code=resp['code'])
                 raise EventPostingError(resp['code'])
 
     def post(self, channel, message, tries=0):
@@ -33,7 +32,6 @@ class EventPoster(object):
             self._conn.send(json.dumps({'command': 'post', 'channel': channel, 'message': message}))
             resp = json.loads(self._conn.recv())
             if resp['status'] == 'error':
-                logger.error('event post rejected', channel=channel, error_code=resp['code'])
                 raise EventPostingError(resp['code'])
             else:
                 return resp['id']
@@ -49,7 +47,6 @@ class EventPoster(object):
             self._conn.send('{"command": "last-msg"}')
             resp = json.loads(self._conn.recv())
             if resp['status'] == 'error':
-                logger.error('event last message rejected', error_code=resp['code'])
                 raise EventPostingError(resp['code'])
             else:
                 return resp['id']

@@ -129,8 +129,6 @@ class ProblemData(models.Model):
         super(ProblemData, self).save(*args, **kwargs)
 
     def _update_code(self, original, new):
-        logger.info('problem data code changed', problem_id=self.problem_id, old_problem_code=original,
-                    new_problem_code=new)
         problem_data_storage.rename(original, new)
         if self.zipfile:
             self.zipfile.name = _problem_directory_file(new, self.zipfile.name)

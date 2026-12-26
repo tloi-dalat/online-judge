@@ -97,7 +97,6 @@ class BridgeHandler:
             except OSError as e:
                 if e.errno != errno.EINTR:
                     raise
-                log.debug('bridge connect interrupted, retrying', bridge_id=self.bridge_id)
             else:
                 break
 
@@ -192,7 +191,7 @@ class BridgeHandler:
                 # called as part of cleanup.
                 self.conn.shutdown(socket.SHUT_RDWR)
             except socket.error:
-                log.debug('bridge socket already closed', bridge_id=self.bridge_id, exc_info=True)
+                pass
         self._closed = True
 
     def __del__(self):
@@ -223,13 +222,13 @@ class BridgeHandler:
         if name == 'ping':
             self.ping_packet(packet['when'])
         elif name == 'submission-request':
-            log.info('submission request from bridge', bridge_id=self.bridge_id,
-                     submission_id=packet['submission-id'], problem_code=packet.get('problem-id'),
-                     language=packet.get('language'))
+            log.debug('submission request from bridge', bridge_id=self.bridge_id,
+                      submission_id=packet['submission-id'], problem_code=packet.get('problem-id'),
+                      language=packet.get('language'))
             self.submission_acknowledged_packet(packet['submission-id'])
             self.balancer.queue_submission(self.bridge_id, packet)
         elif name == 'terminate-submission':
-            log.info('terminate request from bridge', bridge_id=self.bridge_id)
+            log.debug('terminate request from bridge', bridge_id=self.bridge_id)
             self.balancer.abort_submission(self.bridge_id)
         elif name == 'disconnect':
             log.info('disconnect request from bridge', bridge_id=self.bridge_id)

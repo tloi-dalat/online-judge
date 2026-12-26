@@ -34,7 +34,6 @@ def task_status(request, task_id):
     try:
         UUID(task_id)
     except ValueError:
-        logger.warning('task status rejected', reason='invalid_task_id')
         raise Http404()
 
     redirect = request.GET.get('redirect')
@@ -61,10 +60,9 @@ def task_status_ajax(request):
 
 def demo_task(request, task, message):
     if not request.user.is_superuser:
-        logger.warning('demo task denied', user_id=request.user.id)
         raise PermissionDenied()
     result = task.delay()
-    logger.info('demo task started', task_name=task.name, task_id=result.id, user_id=request.user.id)
+    logger.info('demo task started', task_name=task.name, task_id=result.id)
     return redirect_to_task_status(result, message=message, redirect=reverse('home'))
 
 

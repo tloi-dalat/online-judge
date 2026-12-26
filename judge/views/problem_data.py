@@ -2,7 +2,6 @@ import json
 import mimetypes
 import os
 import posixpath
-import time
 from itertools import chain
 from zipfile import BadZipfile, ZipFile
 
@@ -157,13 +156,11 @@ class ProblemManagerMixin(LoginRequiredMixin, ProblemMixin, DetailView):
     def get_object(self, queryset=None):
         problem = super(ProblemManagerMixin, self).get_object(queryset)
         if problem.is_manually_managed:
-            logger.warning('problem data access denied', problem_code=problem.code, user_id=self.request.user.id,
-                           reason='manually_managed')
+            logger.warning('problem data access denied', problem_code=problem.code, reason='manually_managed')
             raise Http404()
         if self.request.user.is_superuser or problem.is_editable_by(self.request.user):
             return problem
-        logger.warning('problem data access denied', problem_code=problem.code, user_id=self.request.user.id,
-                       reason='not_editable')
+        logger.warning('problem data access denied', problem_code=problem.code, reason='not_editable')
         raise Http404()
 
 
@@ -214,8 +211,7 @@ class ProblemSubmissionDiff(TitleMixin, ProblemMixin, DetailView):
         try:
             return super(ProblemSubmissionDiff, self).get(request, *args, **kwargs)
         except Submission.DoesNotExist:
-            logger.info('problem submission diff found no submissions', problem_code=kwargs.get('problem'),
-                        user_id=request.user.id)
+            logger.info('problem submission diff found no submissions', problem_code=kwargs.get('problem'))
             return generic_message(self.request, _('No such submissions'), _('Could not find any submissions.'))
 
 
@@ -240,8 +236,7 @@ class ProblemDataView(TitleMixin, ProblemManagerMixin):
         try:
             return super().dispatch(request, *args, **kwargs)
         except ProblemArchived as e:
-            logger.info('problem data edit blocked', problem_code=e.problem.code, user_id=request.user.id,
-                        reason='archived')
+            logger.info('problem data edit blocked', problem_code=e.problem.code, reason='archived')
             return self.archived_response(e.problem)
 
     def archived_response(self, problem):
@@ -295,8 +290,7 @@ class ProblemDataView(TitleMixin, ProblemManagerMixin):
             elif data.zipfile:
                 return problem_data_storage.get_problem_metadata(self.object)['files']
         except Exception as e:  # ZipFile could throw a lot of different errors, using BadZipfile is not enough
-            logger.warning('problem data zip invalid', problem_code=self.object.code, user_id=self.request.user.id,
-                           post=post, exc_info=True)
+            logger.warning('problem data zip invalid', problem_code=self.object.code, post=post, exc_info=True)
             data_form.zip_valid_err = e
             return []
         return []
@@ -330,7 +324,7 @@ class ProblemDataView(TitleMixin, ProblemManagerMixin):
     def check_valid(self, data_form, cases_formset):
         if not data_form.is_valid() or not cases_formset.is_valid():
             logger.warning('problem data validation failed', problem_code=self.object.code,
-                           user_id=self.request.user.id, data_error_fields=sorted(data_form.errors.keys()),
+                           data_error_fields=sorted(data_form.errors.keys()),
                            case_error_count=sum(1 for errors in cases_formset.errors if errors),
                            has_case_non_form_errors=bool(cases_formset.non_form_errors()))
             return False
@@ -338,7 +332,7 @@ class ProblemDataView(TitleMixin, ProblemManagerMixin):
         if number_of_cases > settings.VNOJ_TESTCASE_HARD_LIMIT and \
            not self.request.user.has_perm('judge.create_mass_testcases'):
             logger.warning('problem data validation failed', problem_code=self.object.code,
-                           user_id=self.request.user.id, reason='too_many_testcases', case_count=number_of_cases,
+                           reason='too_many_testcases', case_count=number_of_cases,
                            case_limit=settings.VNOJ_TESTCASE_HARD_LIMIT)
             error = ValidationError(
                 _('Too many testcases, number of testcases must not exceed %s') % settings.VNOJ_TESTCASE_HARD_LIMIT,
@@ -353,7 +347,7 @@ class ProblemDataView(TitleMixin, ProblemManagerMixin):
             org = problem.organization
             if settings.VNOJ_QUOTA_ENFORCEMENT_ENABLED and not org.can_upload_data():
                 logger.warning('problem data validation failed', problem_code=problem.code,
-                               user_id=self.request.user.id, reason='storage_exceeded', organization_id=org.id)
+                               reason='storage_exceeded', organization_id=org.id)
                 error = ValidationError(
                     _('Storage limit exceeded for organization "%(org)s". '
                       'Please delete some test data before uploading more.'),
@@ -367,24 +361,20 @@ class ProblemDataView(TitleMixin, ProblemManagerMixin):
 
     def post(self, request, *args, **kwargs):
         self.object = problem = self.get_object()
-        start = time.monotonic()
         data_form = self.get_data_form(post=True)
         valid_files = self.get_valid_files(data_form, post=True)
         cases_formset = self.get_case_formset(valid_files, post=True)
         if self.check_valid(data_form, cases_formset):
             data = data_form.save()
-            saved_cases = cases_formset.save(commit=False)
-            for case in saved_cases:
+            for case in cases_formset.save(commit=False):
                 case.dataset_id = problem.id
                 case.save()
             for case in cases_formset.deleted_objects:
                 case.delete()
             ProblemDataCompiler.generate(problem, data, problem.cases.order_by('order'), valid_files)
-            logger.info('problem test data updated', problem_code=problem.code, user_id=request.user.id,
-                        file_count=len(valid_files), changed_case_count=len(saved_cases),
+            logger.info('problem test data updated', problem_code=problem.code, file_count=len(valid_files),
                         deleted_case_count=len(cases_formset.deleted_objects),
-                        changed_fields=data_form.changed_data, zip_name=data.zipfile.name or None,
-                        duration_ms=round((time.monotonic() - start) * 1000, 1))
+                        changed_fields=data_form.changed_data, zip_name=data.zipfile.name or None)
             return HttpResponseRedirect(request.get_full_path())
         return self.render_to_response(self.get_context_data(data_form=data_form, cases_formset=cases_formset,
                                                              valid_files=valid_files))
@@ -396,13 +386,12 @@ class ProblemDataView(TitleMixin, ProblemManagerMixin):
 def problem_data_file(request, problem, path):
     object = get_object_or_404(Problem, code=problem)
     if not object.is_editable_by(request.user):
-        logger.warning('problem data file access denied', problem_code=problem, user_id=request.user.id,
-                       reason='not_editable')
+        logger.warning('problem data file access denied', problem_code=problem, reason='not_editable')
         raise Http404()
 
     if not posixpath.normpath(problem + '/' + path).startswith(problem + '/'):
-        logger.warning('problem data file access denied', problem_code=problem, user_id=request.user.id,
-                       reason='path_traversal', path=path)
+        logger.warning('problem data file access denied', problem_code=problem, reason='path_traversal',
+                       path=path)
         raise Http404()
 
     full_path = os.path.join(problem, path)
@@ -432,7 +421,7 @@ def problem_data_file(request, problem, path):
 def problem_init_view(request, problem):
     problem = get_object_or_404(Problem, code=problem)
     if not problem.is_editable_by(request.user):
-        logger.warning('problem init view access denied', problem_code=problem.code, user_id=request.user.id)
+        logger.warning('problem init view access denied', problem_code=problem.code)
         raise Http404()
 
     try:

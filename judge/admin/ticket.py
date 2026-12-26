@@ -1,4 +1,3 @@
-import structlog
 from django.contrib.admin import ModelAdmin, display
 from django.contrib.admin.options import StackedInline
 from django.forms import ModelForm
@@ -7,8 +6,6 @@ from django.utils.translation import gettext_lazy as _
 
 from judge.models import TicketMessage
 from judge.widgets import AdminHeavySelect2MultipleWidget, AdminHeavySelect2Widget, AdminMartorWidget
-
-logger = structlog.get_logger(__name__)
 
 
 class TicketMessageForm(ModelForm):
@@ -51,9 +48,3 @@ class TicketAdmin(ModelAdmin):
     @display(description=_('linked item'))
     def linked_item_display(self, obj):
         return obj.linked_item
-
-    def save_related(self, request, form, formsets, change):
-        super().save_related(request, form, formsets, change)
-        ticket = form.instance
-        logger.info('ticket saved via admin', ticket_id=ticket.id, user_id=request.user.id, is_change=change,
-                    assignee_ids=sorted(ticket.assignees.values_list('id', flat=True)))

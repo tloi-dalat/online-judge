@@ -174,16 +174,14 @@ class SubmissionAdmin(AdminFastPaginationMixin, VersionAdmin):
     @admin.display(description=_('Rejudge the selected submissions'))
     def judge(self, request, queryset):
         if not request.user.has_perm('judge.rejudge_submission') or not request.user.has_perm('judge.edit_own_problem'):
-            logger.warning('admin rejudge denied, missing permission', user_id=request.user.id,
-                           username=request.user.username)
+            logger.warning('admin rejudge denied, missing permission')
             self.message_user(request, gettext('You do not have the permission to rejudge submissions.'),
                               level=messages.ERROR)
             return
         queryset = queryset.order_by('id')
         if not request.user.has_perm('judge.rejudge_submission_lot') and \
                 queryset.count() > settings.DMOJ_SUBMISSIONS_REJUDGE_LIMIT:
-            logger.warning('admin rejudge denied, too many submissions', user_id=request.user.id,
-                           username=request.user.username, limit=settings.DMOJ_SUBMISSIONS_REJUDGE_LIMIT)
+            logger.warning('admin rejudge denied, too many submissions', limit=settings.DMOJ_SUBMISSIONS_REJUDGE_LIMIT)
             self.message_user(request, gettext('You do not have the permission to rejudge THAT many submissions.'),
                               level=messages.ERROR)
             return
@@ -194,8 +192,7 @@ class SubmissionAdmin(AdminFastPaginationMixin, VersionAdmin):
                 Q(problem__in=Problem.objects.filter(Problem.q_organization_admin(request.profile))),
             )
         judged = len(queryset)
-        logger.info('admin rejudge requested', user_id=request.user.id, username=request.user.username,
-                    submission_count=judged)
+        logger.info('admin rejudge requested', submission_count=judged)
         for model in queryset:
             model.judge(rejudge=True, batch_rejudge=True, rejudge_user=request.user)
         self.message_user(request, ngettext('%d submission was successfully scheduled for rejudging.',
@@ -205,15 +202,13 @@ class SubmissionAdmin(AdminFastPaginationMixin, VersionAdmin):
     @admin.display(description=_('Rescore the selected submissions'))
     def recalculate_score(self, request, queryset):
         if not request.user.has_perm('judge.rejudge_submission'):
-            logger.warning('admin rescore denied, missing permission', user_id=request.user.id,
-                           username=request.user.username)
+            logger.warning('admin rescore denied, missing permission')
             self.message_user(request, gettext('You do not have the permission to rejudge submissions.'),
                               level=messages.ERROR)
             return
         submissions = list(queryset.defer(None).select_related(None).select_related('problem')
                            .only('points', 'case_points', 'case_total', 'problem__partial', 'problem__points'))
-        logger.info('admin rescore requested', user_id=request.user.id, username=request.user.username,
-                    submission_count=len(submissions))
+        logger.info('admin rescore requested', submission_count=len(submissions))
         for submission in submissions:
             submission.points = round(submission.case_points / submission.case_total
                                       if submission.case_total else 0, 3) * submission.problem.points
@@ -286,7 +281,6 @@ class SubmissionAdmin(AdminFastPaginationMixin, VersionAdmin):
         if not request.user.has_perm('judge.edit_all_problem') and \
                 not submission.problem.is_editor(request.profile):
             raise PermissionDenied()
-        logger.info('admin rejudge requested', user_id=request.user.id, username=request.user.username,
-                    submission_id=submission.id, problem_code=submission.problem.code)
+        logger.info('admin rejudge requested', submission_id=submission.id)
         submission.judge(rejudge=True, rejudge_user=request.user)
         return HttpResponseRedirect(request.headers.get('referer', '/'))

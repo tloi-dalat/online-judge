@@ -23,8 +23,7 @@ class RankedSubmissions(ProblemSubmissions):
     def access_check(self, request):
         # only show ranked submissions for public problems
         if not self.problem.is_public:
-            logger.info('ranked submissions denied, problem not public', problem_code=self.problem.code,
-                        user_id=request.user.id)
+            logger.info('ranked submissions denied, problem not public', problem_code=self.problem.code)
             raise Http404()
 
         super().access_check(request)

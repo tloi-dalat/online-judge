@@ -1,4 +1,3 @@
-import time
 from collections import defaultdict
 from math import e
 
@@ -136,7 +135,6 @@ def hot_problems(duration, limit):
 
 
 def refresh_hot_problems(duration, limit):
-    start = time.monotonic()
     cache_key = 'hot_problems:%d:%d' % (duration.total_seconds(), limit)
     qs = Problem.get_public_problems() \
                 .filter(submission__date__gt=timezone.now() - duration, points__gt=0)
@@ -144,7 +142,6 @@ def refresh_hot_problems(duration, limit):
 
     if not qs0:
         cache.set(cache_key, [], 30 * 60)
-        logger.info('hot problems refreshed, none found', duration_s=duration.total_seconds(), limit=limit)
         return
     # make this an aggregate
     mx = float(qs0[0])
@@ -173,8 +170,7 @@ def refresh_hot_problems(duration, limit):
     )).order_by('-ordering').defer('description')[:limit]
 
     cache.set(cache_key, qs, 30 * 60)
-    logger.info('hot problems refreshed', duration_s=duration.total_seconds(), limit=limit,
-                refresh_duration_ms=round((time.monotonic() - start) * 1000, 1))
+    logger.info('hot problems refreshed', limit=limit)
 
 
 @transaction.atomic
@@ -183,16 +179,12 @@ def fast_delete_problem(problem: Problem):
     from django.db.models.signals import post_delete
     from judge.signals import contest_submission_delete, submission_delete
 
-    start = time.monotonic()
-    problem_id, problem_code = problem.id, problem.code
-    logger.info('fast deleting problem', problem_id=problem_id, problem_code=problem_code)
     post_delete.disconnect(submission_delete, sender=Submission)
     post_delete.disconnect(contest_submission_delete, sender=ContestSubmission)
     try:
         SubmissionTestCase.objects.filter(submission__problem=problem).delete()
         problem.delete()
-        logger.info('problem fast deleted', problem_id=problem_id, problem_code=problem_code,
-                    duration_ms=round((time.monotonic() - start) * 1000, 1))
+        logger.info('problem fast deleted', problem_code=problem.code)
     finally:
         post_delete.connect(submission_delete, sender=Submission)
         post_delete.connect(contest_submission_delete, sender=ContestSubmission)

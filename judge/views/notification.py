@@ -81,17 +81,14 @@ class NotificationMarkRead(LoginRequiredMixin, View):
         profile = request.profile
         queryset = Notification.objects.filter(recipient=profile)
         if request.POST.get('all') == '1':
-            updated_count = queryset.filter(read=False).update(read=True)
-            logger.debug('notifications marked read', user_id=request.user.id, updated_count=updated_count)
+            queryset.filter(read=False).update(read=True)
         else:
             try:
                 notification_id = int(request.POST.get('id'))
             except (TypeError, ValueError):
-                logger.warning('notification mark read rejected', reason='invalid_id', user_id=request.user.id)
+                logger.warning('notification mark read rejected', reason='invalid_id')
                 return JsonResponse({'error': 'invalid id'}, status=400)
             read = request.POST.get('read', '1') == '1'
-            updated_count = queryset.filter(id=notification_id).update(read=read)
-            logger.debug('notification read state changed', notification_id=notification_id, read=read,
-                         user_id=request.user.id, updated_count=updated_count)
+            queryset.filter(id=notification_id).update(read=read)
         unread_notification_count_cache_factory(profile.id).delete_cache()
         return JsonResponse({'unread_count': profile.unread_notification_count})

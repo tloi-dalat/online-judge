@@ -1,7 +1,10 @@
 import traceback
 
+import structlog
 from django.shortcuts import render
 from django.utils.translation import gettext as _
+
+logger = structlog.get_logger(__name__)
 
 
 def error(request, context, status):
@@ -9,6 +12,7 @@ def error(request, context, status):
 
 
 def error404(request, exception=None):
+    logger.info('page not found', path=request.path)
     return render(request, 'generic-message.html', {
         'title': _('404 error'),
         'message': _('Could not find page "%s"') % request.path,
@@ -16,6 +20,7 @@ def error404(request, exception=None):
 
 
 def error403(request, exception=None):
+    logger.warning('permission denied', path=request.path, reason=str(exception or ''))
     return render(request, 'generic-message.html', {
         'title': _('403 error'),
         'message': _('No permission for "%s"') % request.path,

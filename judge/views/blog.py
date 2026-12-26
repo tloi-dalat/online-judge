@@ -44,30 +44,30 @@ def vote_blog(request, delta):
         return HttpResponseBadRequest()
 
     if request.profile.is_new_user:
-        logger.warning('blog vote rejected', reason='new_user', user_id=request.user.id)
+        logger.info('blog vote rejected', reason='new_user')
         return HttpResponseBadRequest(_('You must solve at least %d problems before you can vote.')
                                       % settings.VNOJ_INTERACT_MIN_PROBLEM_COUNT,
                                       content_type='text/plain')
 
     if request.profile.mute:
-        logger.warning('blog vote rejected', reason='muted', user_id=request.user.id)
+        logger.info('blog vote rejected', reason='muted')
         suffix_msg = '' if request.profile.ban_reason is None else _(' Reason: ') + request.profile.ban_reason
         return HttpResponseBadRequest(_('Your part is silent, little toad.') + suffix_msg, content_type='text/plain')
 
     try:
         blog_id = int(request.POST['id'])
     except ValueError:
-        logger.warning('blog vote rejected', reason='invalid_id', user_id=request.user.id)
+        logger.info('blog vote rejected', reason='invalid_id')
         return HttpResponseBadRequest()
 
     try:
         blog = BlogPost.objects.filter(id=blog_id).get()
     except BlogPost.DoesNotExist:
-        logger.warning('blog vote rejected', reason='not_found', blog_id=blog_id, user_id=request.user.id)
+        logger.info('blog vote rejected', reason='not_found', blog_id=blog_id)
         return HttpResponseNotFound(_('Blog post not found.'), content_type='text/plain')
 
     if blog.authors.filter(id=request.profile.id).exists():
-        logger.warning('blog vote rejected', reason='own_blog', blog_id=blog_id, user_id=request.user.id)
+        logger.info('blog vote rejected', reason='own_blog', blog_id=blog_id)
         return HttpResponseBadRequest(_('You cannot vote your own blog'), content_type='text/plain')
 
     vote = BlogVote()
@@ -84,13 +84,12 @@ def vote_blog(request, delta):
                     vote = BlogVote.objects.get(blog_id=blog_id, voter=request.profile)
                 except BlogVote.DoesNotExist:
                     # We must continue racing in case this is exploited to manipulate votes.
-                    logger.warning('blog vote race retried', blog_id=blog_id, user_id=request.user.id)
                     continue
-                logger.warning('blog vote rejected', reason='duplicate_vote', blog_id=blog_id, user_id=request.user.id)
+                logger.info('blog vote rejected', reason='duplicate_vote', blog_id=blog_id)
                 return HttpResponseBadRequest(_('You cannot vote twice.'), content_type='text/plain')
         else:
             BlogPost.objects.get(id=blog_id).vote(delta)
-            logger.info('blog voted', blog_id=blog_id, user_id=request.user.id, delta=delta)
+            logger.info('blog voted', blog_id=blog_id, delta=delta)
         break
     return HttpResponse('success', content_type='text/plain')
 
@@ -111,7 +110,6 @@ class BlogPostMixin(object):
     def get_object(self, queryset=None):
         post = super(BlogPostMixin, self).get_object(queryset)
         if not post.is_editable_by(self.request.user):
-            logger.warning('blog post edit denied', blog_id=post.id, user_id=self.request.user.id)
             raise PermissionDenied()
         return post
 
@@ -392,8 +390,7 @@ class BlogPostCreate(TitleMixin, CreateView):
             revisions.set_comment(_('Created on site'))
             revisions.set_user(self.request.user)
 
-        logger.info('blog post created', blog_id=post.id, user_id=self.request.user.id,
-                    organization_id=post.organization_id, visible=post.visible)
+        logger.info('blog post created', blog_id=post.id, organization_id=post.organization_id, visible=post.visible)
         on_new_blogpost(post.id)
 
         return HttpResponseRedirect(post.get_absolute_url())
@@ -405,8 +402,7 @@ class BlogPostCreate(TitleMixin, CreateView):
         # Check if user has permission to create blog posts
         if request.official_contest_mode or request.user.profile.problem_count < settings.VNOJ_BLOG_MIN_PROBLEM_COUNT \
                 and not request.user.is_superuser and not hasattr(self, 'organization'):
-            logger.warning('blog post creation denied', user_id=request.user.id,
-                           official_contest_mode=request.official_contest_mode)
+            logger.warning('blog post creation denied', official_contest_mode=request.official_contest_mode)
             return generic_message(request, _('Permission denied'),
                                    _('You cannot create blog post.\n'
                                      'Note: You need to solve at least %d problems to create new blog post.')
@@ -442,13 +438,12 @@ class BlogPostEdit(BlogPostMixin, TitleMixin, UpdateView):
         with revisions.create_revision(atomic=True):
             revisions.set_comment(_('Edited from site'))
             revisions.set_user(self.request.user)
-            response = super(BlogPostEdit, self).form_valid(form)
-            logger.info('blog post edited', blog_id=self.object.id, user_id=self.request.user.id)
-            return response
+            logger.info('blog post edited', blog_id=self.object.id)
+            return super(BlogPostEdit, self).form_valid(form)
 
     def dispatch(self, request, *args, **kwargs):
         if request.official_contest_mode and not request.user.is_superuser:
-            logger.warning('blog post edit denied', reason='official_contest_mode', user_id=request.user.id)
+            logger.warning('blog post edit denied', reason='official_contest_mode')
             return generic_message(request, _('Permission denied'),
                                    _('You cannot edit blog post.'))
         return super().dispatch(request, *args, **kwargs)
@@ -463,11 +458,9 @@ class BlogPostDelete(BlogPostMixin, SingleObjectMixin, View):
 
     def post(self, request, *args, **kwargs):
         if not request.user.has_perm('judge.delete_blogpost'):
-            logger.warning('blog post delete denied', user_id=request.user.id)
             raise PermissionDenied()
 
         post = self.get_object()
-        blog_id = post.id
+        logger.info('blog post deleted', blog_id=post.id)
         post.delete()
-        logger.info('blog post deleted', blog_id=blog_id, user_id=request.user.id)
         return HttpResponseRedirect('/')

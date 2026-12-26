@@ -1,5 +1,6 @@
 import hmac
 import json
+import logging
 import threading
 import time
 from collections import deque, namedtuple
@@ -39,6 +40,7 @@ class SubmissionUnavailable(Exception):
 
 class JudgeHandler(ZlibPacketHandler):
     proxies = proxy_list(settings.BRIDGED_JUDGE_PROXIES or [])
+    log = logger
 
     def __init__(self, request, client_address, server, judges):
         super().__init__(request, client_address, server)
@@ -83,22 +85,21 @@ class JudgeHandler(ZlibPacketHandler):
 
         self._submission_cache_id = None
         self._submission_cache = {}
-        self._dispatched_at = None
+        self.log = logger.bind(client_address=self.client_address)
 
     def on_connect(self):
         self.timeout = 15
-        logger.info('judge connected', client_address=self.client_address)
+        self.log.info('judge connected')
         json_log.info('judge event', **self._make_json_log(action='connect'))
 
     def on_disconnect(self):
         self._stop_ping.set()
         if self._working:
-            logger.error('judge disconnected while handling submission', judge_name=self.name,
-                         submission_id=self._working)
+            self.log.error('judge disconnected while handling submission', submission_id=self._working)
         self.judges.remove(self)
         if self.name is not None:
             self._disconnected()
-        logger.info('judge disconnected', client_address=self.client_address, judge_name=self.name)
+        self.log.info('judge disconnected')
 
         json_log.info('judge event', **self._make_json_log(action='disconnect', info='judge disconnected'))
         if self._working:
@@ -110,19 +111,16 @@ class JudgeHandler(ZlibPacketHandler):
         try:
             judge = Judge.objects.get(name=id)
         except Judge.DoesNotExist:
-            logger.warning('judge authentication failure, unknown judge', judge_name=id,
-                           client_address=self.client_address)
+            self.log.warning('judge authentication failure, unknown judge', judge_name=id)
             return False
 
         if not hmac.compare_digest(judge.auth_key, key):
-            logger.warning('judge authentication failure', judge_name=id, client_address=self.client_address)
+            self.log.warning('judge authentication failure', judge_name=id)
             json_log.warning('judge event', **self._make_json_log(action='auth', judge_name=id,
                                                                   info='judge failed authentication'))
             return False
 
         if judge.is_blocked:
-            logger.warning('judge authentication rejected, judge is blocked', judge_name=id,
-                           client_address=self.client_address)
             json_log.warning('judge event', **self._make_json_log(action='auth', judge_name=id,
                                                                   info='judge authenticated but is blocked'))
             return False
@@ -158,7 +156,7 @@ class JudgeHandler(ZlibPacketHandler):
         try:
             Judge.objects.filter(name=self.name).update(ping=self.latency, load=self.load)
         except Exception as e:
-            logger.warning('failed to update judge ping', judge_name=self.name, exc_info=True)
+            self.log.warning('failed to update judge ping', exc_info=True)
             # What can I do? I don't want to tie this to MySQL.
             if e.__class__.__name__ == 'OperationalError' and e.__module__ == '_mysql_exceptions' and e.args[0] == 2006:
                 db.connection.close()
@@ -167,14 +165,14 @@ class JudgeHandler(ZlibPacketHandler):
         super().send(json.dumps(data, separators=(',', ':')))
 
     def on_handshake(self, packet):
+        self.log = logger.bind(client_address=self.client_address)
         if 'id' not in packet or 'key' not in packet:
-            logger.warning('malformed handshake', client_address=self.client_address)
+            self.log.warning('malformed handshake')
             self.close()
             return
 
         if packet.get('version', 1) == 1:
-            logger.warning('rejected old judge protocol', judge_name=packet.get('id'), protocol_version=1,
-                           client_address=self.client_address)
+            self.log.warning('rejected old judge protocol', judge_name=packet.get('id'), protocol_version=1)
             self.close()
             return
 
@@ -186,10 +184,11 @@ class JudgeHandler(ZlibPacketHandler):
         self.storages = {s['id'] for s in packet.get('storages', [])}
         self.executors = packet['executors']
         self.name = packet['id']
+        self.log = self.log.bind(judge_name=self.name)
 
         self.send({'name': 'handshake-success'})
-        logger.info('judge authenticated', client_address=self.client_address, judge_name=packet['id'],
-                    tier=self.tier, executor_count=len(self.executors), storages=sorted(self.storages))
+        self.log.info('judge authenticated', tier=self.tier, executor_count=len(self.executors),
+                      storages=sorted(self.storages))
         self.judges.register(self)
         threading.Thread(target=self._ping_thread).start()
         self._connected()
@@ -215,7 +214,7 @@ class JudgeHandler(ZlibPacketHandler):
                                            'contest__participation__id',
                                            'language__file_only', 'language__file_size_limit')).get()
         except Submission.DoesNotExist:
-            logger.error('submission vanished', submission_id=submission, judge_name=self.name)
+            self.log.error('submission vanished', submission_id=submission)
             json_log.error('judge event', **self._make_json_log(
                 sub=self._working, action='request',
                 info='submission vanished when fetching info',
@@ -229,7 +228,7 @@ class JudgeHandler(ZlibPacketHandler):
             time, memory = (LanguageLimit.objects.filter(problem__id=pid, language__id=lid)
                             .values_list('time_limit', 'memory_limit').get())
         except LanguageLimit.DoesNotExist:
-            logger.debug('no language limit override', submission_id=submission, problem_id=pid, language_id=lid)
+            pass
 
         return SubmissionData(
             time=time,
@@ -258,7 +257,6 @@ class JudgeHandler(ZlibPacketHandler):
             raise SubmissionUnavailable('submission %s vanished before it could be dispatched' % id)
 
         self._working = id
-        self._dispatched_at = time.monotonic()
         self._no_response_job = threading.Timer(20, self._kill_if_no_response)
         self.send({
             'name': 'submission-request',
@@ -283,12 +281,12 @@ class JudgeHandler(ZlibPacketHandler):
         })
 
     def _kill_if_no_response(self):
-        logger.error('judge failed to acknowledge submission', judge_name=self.name, submission_id=self._working)
+        self.log.error('judge failed to acknowledge submission', submission_id=self._working)
         self.close()
 
     def on_timeout(self):
         if self.name:
-            logger.warning('judge seems dead', judge_name=self.name, submission_id=self._working)
+            self.log.warning('judge seems dead', submission_id=self._working)
 
     def on_submission_processing(self, packet):
         _ensure_connection()
@@ -299,8 +297,7 @@ class JudgeHandler(ZlibPacketHandler):
             self._post_update_submission(id, 'processing')
             json_log.info('judge event', **self._make_json_log(packet, action='processing'))
         else:
-            logger.warning('unknown submission', submission_id=id, judge_name=self.name, packet_name='processing')
-            json_log.error('judge event', **self._make_json_log(packet, action='processing', info='unknown submission'))
+            self._unknown_submission(packet, 'processing')
 
     def on_submission_wrong_acknowledge(self, packet, expected, got):
         json_log.error('judge event', **self._make_json_log(packet, action='processing', info='wrong-acknowledge',
@@ -310,11 +307,11 @@ class JudgeHandler(ZlibPacketHandler):
 
     def on_submission_acknowledged(self, packet):
         if not packet.get('submission-id', None) == self._working:
-            logger.error('wrong acknowledgement', judge_name=self.name,
-                         submission_id=packet.get('submission-id', None), expected_submission_id=self._working)
+            self.log.error('wrong acknowledgement', submission_id=packet.get('submission-id', None),
+                           expected_submission_id=self._working)
             self.on_submission_wrong_acknowledge(packet, self._working, packet.get('submission-id', None))
             self.close()
-        logger.info('submission acknowledged', judge_name=self.name, submission_id=self._working)
+        self.log.info('submission acknowledged', submission_id=self._working)
         if self._no_response_job:
             self._no_response_job.cancel()
             self._no_response_job = None
@@ -341,8 +338,7 @@ class JudgeHandler(ZlibPacketHandler):
                 handler = self.handlers.get(data['name'], self.on_malformed)
                 handler(data)
         except Exception:
-            logger.exception('error in packet handling (judge-side)', judge_name=self.name,
-                             submission_id=self._working or None)
+            self.log.exception('error in packet handling (judge-side)', submission_id=self._working or None)
             self._packet_exception()
             # You can't crash here because you aren't so sure about the judges
             # not being malicious or simply malformed. THIS IS A SERVER!
@@ -352,7 +348,7 @@ class JudgeHandler(ZlibPacketHandler):
 
     def _submission_is_batch(self, id):
         if not Submission.objects.filter(id=id).update(batch=True):
-            logger.warning('unknown submission', submission_id=id, judge_name=self.name, packet_name='batch-begin')
+            self.log.warning('unknown submission', submission_id=id, action='batch-begin')
 
     def update_runtimes(self):
         self.judge.runtimes.set(
@@ -370,16 +366,15 @@ class JudgeHandler(ZlibPacketHandler):
         RuntimeVersion.objects.bulk_create(versions)
 
     def on_executors(self, packet):
-        logger.info('updating judge runtimes', judge_name=self.name)
+        self.log.info('updating judge runtimes')
         self.executors = packet['executors']
         self.update_runtimes()
-        logger.info('updated judge runtimes', judge_name=self.name, executor_count=len(self.executors))
+        self.log.info('updated judge runtimes', executor_count=len(self.executors))
         json_log.info('judge event', **self._make_json_log(action='update-executors',
                                                            executors=list(self.executors.keys())))
 
     def on_grading_begin(self, packet):
-        logger.info('grading begun', judge_name=self.name, submission_id=packet['submission-id'],
-                    pretested=packet.get('pretested'))
+        self.log.info('grading begun', submission_id=packet['submission-id'])
         self.batch_id = None
 
         if Submission.objects.filter(id=packet['submission-id']).update(
@@ -390,24 +385,17 @@ class JudgeHandler(ZlibPacketHandler):
             self._post_update_submission(packet['submission-id'], 'grading-begin')
             json_log.info('judge event', **self._make_json_log(packet, action='grading-begin'))
         else:
-            logger.warning('unknown submission', submission_id=packet['submission-id'], judge_name=self.name,
-                           packet_name='grading-begin')
-            json_log.error('judge event', **self._make_json_log(packet, action='grading-begin',
-                                                                info='unknown submission'))
+            self._unknown_submission(packet, 'grading-begin')
 
     def on_grading_end(self, packet):
-        logger.info('grading ended', judge_name=self.name, submission_id=packet['submission-id'])
-        since_dispatch_ms = self._since_dispatch_ms()
+        self.log.info('grading ended', submission_id=packet['submission-id'])
         self._free_self(packet)
         self.batch_id = None
 
         try:
             submission = Submission.objects.get(id=packet['submission-id'])
         except Submission.DoesNotExist:
-            logger.warning('unknown submission', submission_id=packet['submission-id'], judge_name=self.name,
-                           packet_name='grading-end')
-            json_log.error('judge event', **self._make_json_log(packet, action='grading-end',
-                                                                info='unknown submission'))
+            self._unknown_submission(packet, 'grading-end')
             return
 
         time = 0.0
@@ -457,10 +445,6 @@ class JudgeHandler(ZlibPacketHandler):
         submission.result = status_codes[status]
         submission.save()
 
-        logger.info('submission graded', submission_id=submission.id, judge_name=self.name,
-                    problem_code=problem.code, profile_id=submission.user_id, result=submission.result,
-                    points=sub_points, problem_points=problem.points, case_points=points, case_total=total,
-                    max_time_s=time, max_memory_kb=memory, since_dispatch_ms=since_dispatch_ms)
         json_log.info('judge event', **self._make_json_log(
             packet, action='grading-end', max_time_s=time, max_memory_kb=memory,
             points=sub_points, total=problem.points, result=submission.result,
@@ -486,8 +470,8 @@ class JudgeHandler(ZlibPacketHandler):
         self._post_update_submission(submission.id, 'grading-end', done=True)
 
     def on_compile_error(self, packet):
-        logger.info('submission failed to compile', judge_name=self.name, submission_id=packet['submission-id'],
-                    compile_log_length=len(packet['log'] or ''), since_dispatch_ms=self._since_dispatch_ms())
+        self.log.info('submission failed to compile', submission_id=packet['submission-id'],
+                      compile_log_length=len(packet['log'] or ''))
         self._free_self(packet)
 
         if Submission.objects.filter(id=packet['submission-id']).update(status='CE', result='CE', error=packet['log']):
@@ -496,30 +480,23 @@ class JudgeHandler(ZlibPacketHandler):
             json_log.info('judge event', **self._make_json_log(packet, action='compile-error', finish=True,
                                                                result='CE'))
         else:
-            logger.warning('unknown submission', submission_id=packet['submission-id'], judge_name=self.name,
-                           packet_name='compile-error')
-            json_log.error('judge event', **self._make_json_log(packet, action='compile-error',
-                                                                info='unknown submission', finish=True, result='CE'))
+            self._unknown_submission(packet, 'compile-error', finish=True, result='CE')
 
     def on_compile_message(self, packet):
-        logger.info('submission generated compiler messages', judge_name=self.name,
-                    submission_id=packet['submission-id'], compile_log_length=len(packet['log'] or ''))
+        self.log.info('submission generated compiler messages', submission_id=packet['submission-id'],
+                      compile_log_length=len(packet['log'] or ''))
 
         if Submission.objects.filter(id=packet['submission-id']).update(error=packet['log']):
             event.post('sub_%s' % Submission.get_id_secret(packet['submission-id']), {'type': 'compile-message'})
             json_log.info('judge event', **self._make_json_log(packet, action='compile-message'))
         else:
-            logger.warning('unknown submission', submission_id=packet['submission-id'], judge_name=self.name,
-                           packet_name='compile-message')
-            json_log.error('judge event', **self._make_json_log(packet, action='compile-message',
-                                                                info='unknown submission'))
+            self._unknown_submission(packet, 'compile-message')
 
     def on_internal_error(self, packet):
         try:
             raise ValueError('\n\n' + packet['message'])
         except ValueError:
-            logger.exception('judge internal error', judge_name=self.name, submission_id=packet['submission-id'],
-                             since_dispatch_ms=self._since_dispatch_ms())
+            self.log.exception('judge internal error', submission_id=packet['submission-id'])
         self._free_self(packet)
 
         id = packet['submission-id']
@@ -530,15 +507,11 @@ class JudgeHandler(ZlibPacketHandler):
                                                                error_message=packet['message'], finish=True,
                                                                result='IE'))
         else:
-            logger.warning('unknown submission', submission_id=id, judge_name=self.name, packet_name='internal-error')
-            json_log.error('judge event', **self._make_json_log(packet, action='internal-error',
-                                                                info='unknown submission',
-                                                                error_message=packet['message'], finish=True,
-                                                                result='IE'))
+            self._unknown_submission(packet, 'internal-error', error_message=packet['message'], finish=True,
+                                     result='IE')
 
     def on_submission_terminated(self, packet):
-        logger.info('submission aborted', judge_name=self.name, submission_id=packet['submission-id'],
-                    since_dispatch_ms=self._since_dispatch_ms())
+        self.log.info('submission aborted', submission_id=packet['submission-id'])
         self._free_self(packet)
 
         if Submission.objects.filter(id=packet['submission-id']).update(status='AB', result='AB', points=0):
@@ -546,39 +519,37 @@ class JudgeHandler(ZlibPacketHandler):
             self._post_update_submission(packet['submission-id'], 'aborted', done=True)
             json_log.info('judge event', **self._make_json_log(packet, action='aborted', finish=True, result='AB'))
         else:
-            logger.warning('unknown submission', submission_id=packet['submission-id'], judge_name=self.name,
-                           packet_name='submission-terminated')
-            json_log.error('judge event', **self._make_json_log(packet, action='aborted', info='unknown submission',
-                                                                finish=True, result='AB'))
+            self._unknown_submission(packet, 'aborted', finish=True, result='AB')
 
     def on_batch_begin(self, packet):
-        logger.debug('batch began', judge_name=self.name, submission_id=packet['submission-id'])
+        self.log.debug('batch began', submission_id=packet['submission-id'])
         self.in_batch = True
         if self.batch_id is None:
             self.batch_id = 0
             self._submission_is_batch(packet['submission-id'])
         self.batch_id += 1
 
-        json_log.debug('judge event', **self._make_json_log(packet, action='batch-begin', batch=self.batch_id))
+        if json_log.isEnabledFor(logging.DEBUG):
+            json_log.debug('judge event', **self._make_json_log(packet, action='batch-begin', batch=self.batch_id))
 
     def on_batch_end(self, packet):
         self.in_batch = False
-        logger.debug('batch ended', judge_name=self.name, submission_id=packet['submission-id'])
-        json_log.debug('judge event', **self._make_json_log(packet, action='batch-end', batch=self.batch_id))
+        self.log.debug('batch ended', submission_id=packet['submission-id'])
+        if json_log.isEnabledFor(logging.DEBUG):
+            json_log.debug('judge event', **self._make_json_log(packet, action='batch-end', batch=self.batch_id))
 
     def on_test_case(self, packet, max_feedback=SubmissionTestCase._meta.get_field('feedback').max_length):
-        logger.debug('test cases completed', judge_name=self.name, submission_id=packet['submission-id'],
-                     case_count=len(packet['cases']))
+        self.log.debug('test cases completed', submission_id=packet['submission-id'], case_count=len(packet['cases']))
 
         id = packet['submission-id']
         updates = packet['cases']
         max_position = max(map(itemgetter('position'), updates))
 
         if not Submission.objects.filter(id=id).update(current_testcase=max_position + 1):
-            logger.warning('unknown submission', submission_id=id, judge_name=self.name, packet_name='test-case-status')
-            json_log.error('judge event', **self._make_json_log(packet, action='test-case', info='unknown submission'))
+            self._unknown_submission(packet, 'test-case')
             return
 
+        json_debug = json_log.isEnabledFor(logging.DEBUG)
         bulk_test_case_updates = []
         for result in updates:
             test_case = SubmissionTestCase(submission_id=id, case=result['position'])
@@ -612,14 +583,15 @@ class JudgeHandler(ZlibPacketHandler):
             test_case.output = result['output']
             bulk_test_case_updates.append(test_case)
 
-            json_log.debug('judge event', **self._make_json_log(
-                packet, action='test-case', case=test_case.case, batch=test_case.batch,
-                time_s=test_case.time, memory_kb=test_case.memory,
-                points=test_case.points, total=test_case.total, status=test_case.status,
-                voluntary_context_switches=result.get('voluntary-context-switches', 0),
-                involuntary_context_switches=result.get('involuntary-context-switches', 0),
-                runtime_version=result.get('runtime-version', ''),
-            ))
+            if json_debug:
+                json_log.debug('judge event', **self._make_json_log(
+                    packet, action='test-case', case=test_case.case, batch=test_case.batch,
+                    time_s=test_case.time, memory_kb=test_case.memory,
+                    points=test_case.points, total=test_case.total, status=test_case.status,
+                    voluntary_context_switches=result.get('voluntary-context-switches', 0),
+                    involuntary_context_switches=result.get('involuntary-context-switches', 0),
+                    runtime_version=result.get('runtime-version', ''),
+                ))
 
         SubmissionTestCase.objects.bulk_create(bulk_test_case_updates)
 
@@ -651,9 +623,9 @@ class JudgeHandler(ZlibPacketHandler):
         self.send({'name': 'drain-acknowledged'})
 
     def on_malformed(self, packet):
-        logger.error('malformed packet', judge_name=self.name, submission_id=self._working or None,
-                     packet_name=packet.get('name') if isinstance(packet, dict) else None,
-                     packet_size=len(packet) if isinstance(packet, str) else None)
+        self.log.error('malformed packet', submission_id=self._working or None,
+                       packet_name=packet.get('name') if isinstance(packet, dict) else None,
+                       packet_size=len(packet) if isinstance(packet, str) else None)
         json_log.exception('judge event', **self._make_json_log(sub=self._working, info='malformed json packet'))
 
     def on_ping_response(self, packet):
@@ -675,14 +647,13 @@ class JudgeHandler(ZlibPacketHandler):
                 if self._stop_ping.wait(10):
                     break
         except Exception:
-            logger.exception('ping error', judge_name=self.name)
+            self.log.exception('ping error')
             self.close()
             raise
 
-    def _since_dispatch_ms(self):
-        if self._dispatched_at is None:
-            return None
-        return round((time.monotonic() - self._dispatched_at) * 1000, 1)
+    def _unknown_submission(self, packet, action, **kwargs):
+        self.log.warning('unknown submission', submission_id=packet['submission-id'], action=action)
+        json_log.error('judge event', **self._make_json_log(packet, action=action, info='unknown submission', **kwargs))
 
     def _make_json_log(self, packet=None, sub=None, **kwargs):
         data = {

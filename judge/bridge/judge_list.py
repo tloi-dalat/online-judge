@@ -99,7 +99,6 @@ class JudgeList(object):
                 self.min_tier = min(judge.tier for judge in self.judges
                                     if judge.tier is not None and not judge.is_disabled)
             except ValueError:
-                logger.debug('no eligible judges for minimum tier', judge_count=len(self.judges))
                 self.min_tier = None
 
             if old != self.min_tier:
@@ -159,7 +158,7 @@ class JudgeList(object):
                 try:
                     del self.submission_map[sub]
                 except KeyError:
-                    logger.debug('removed judge had no tracked submission', judge_name=judge.name, submission_id=sub)
+                    pass
             self.judges.discard(judge)
             logger.info('judge removed', judge_name=judge.name, submission_id=sub, judge_count=len(self.judges))
             self._update_min_tier()
@@ -193,7 +192,7 @@ class JudgeList(object):
                 try:
                     node = self.node_map[submission]
                 except KeyError:
-                    logger.info('abort request for unknown submission', submission_id=submission)
+                    pass
                 else:
                     self.queue.remove(node)
                     del self.node_map[submission]
@@ -223,9 +222,6 @@ class JudgeList(object):
             if judge_id:
                 logger.info('specified judge availability', submission_id=id, judge_name=judge_id,
                             available=bool(available))
-            else:
-                logger.info('free judges', submission_id=id, free_judge_count=len(available),
-                            candidate_count=len(candidates))
 
             if len(candidates) > 1 and len(available) == 1 and priority >= REJUDGE_PRIORITY:
                 available = []
@@ -234,7 +230,7 @@ class JudgeList(object):
                 # Schedule the submission on the judge reporting least load.
                 judge = min(available, key=lambda judge: (judge.load, random()))
                 logger.info('dispatched submission', submission_id=id, problem_code=problem, language=language,
-                            judge_name=judge.name, priority=priority)
+                            judge_name=judge.name, priority=priority, free_judge_count=len(available))
                 try:
                     judge.submit(id, problem, language, source)
                 except SubmissionUnavailable:
@@ -252,7 +248,6 @@ class JudgeList(object):
                     priority,
                 )
                 logger.info('queued submission', submission_id=id, problem_code=problem, language=language,
-                            priority=priority, queue_counts=list(self.queue.counts))
+                            priority=priority, free_judge_count=len(available), queue_counts=list(self.queue.counts))
                 if self.queue.is_long_queue():
-                    logger.warning('long judge queue', queue_counts=list(self.queue.counts))
                     on_long_queue.delay(self.queue.counts)

@@ -87,7 +87,7 @@ class JudgeHandler(ZlibPacketHandler):
             self.send({'name': 'disconnect'})
 
     def submit(self, packet):
-        logger.info('sending submission to judge', judge_name=self.name, submission_id=packet['submission-id'])
+        logger.debug('sending submission to judge', judge_name=self.name, submission_id=packet['submission-id'])
         self.current_submission_id = packet['submission-id']
         self._no_response_job = threading.Timer(20, self._kill_if_no_response)
         self.send(packet)
@@ -108,7 +108,7 @@ class JudgeHandler(ZlibPacketHandler):
                          submission_id=packet.get('submission-id', None),
                          expected_submission_id=self.current_submission_id)
             self.close()
-        logger.info('submission acknowledged', judge_name=self.name, submission_id=self.current_submission_id)
+        logger.debug('submission acknowledged', judge_name=self.name, submission_id=self.current_submission_id)
         if self._no_response_job:
             self._no_response_job.cancel()
             self._no_response_job = None

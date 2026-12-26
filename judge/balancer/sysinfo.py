@@ -1,10 +1,6 @@
 import os
 from multiprocessing import cpu_count as _get_cpu_count
 
-import structlog
-
-logger = structlog.get_logger(__name__)
-
 _cpu_count = _get_cpu_count()
 
 
@@ -14,7 +10,6 @@ if hasattr(os, 'getloadavg'):
         try:
             load = os.getloadavg()[0] / _cpu_count
         except OSError:  # as of May 2016, Windows' Linux subsystem throws OSError on getloadavg
-            logger.debug('getloadavg unavailable', exc_info=True)
             load = -1
         return 'load', load
 
@@ -27,7 +22,6 @@ else:
             with open('/proc/loadavg', 'r') as f:
                 load = float(f.read().split()[0]) / _cpu_count
         except FileNotFoundError:
-            logger.debug('loadavg file not found', exc_info=True)
             load = -1
         return 'load', load
 
