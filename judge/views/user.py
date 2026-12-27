@@ -4,12 +4,14 @@ import json
 import os
 from operator import attrgetter, itemgetter
 
+import structlog
 from django.conf import settings
 from django.contrib.auth import logout as auth_logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import Permission, User
-from django.contrib.auth.views import LoginView, PasswordChangeView, PasswordResetView, redirect_to_login
+from django.contrib.auth.views import LoginView, PasswordChangeView, PasswordResetConfirmView, PasswordResetView, \
+    redirect_to_login
 from django.contrib.contenttypes.models import ContentType
 from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured, PermissionDenied, ValidationError
@@ -49,6 +51,8 @@ from judge.utils.views import DiggPaginatorMixin, QueryStringSortMixin, SingleOb
     add_file_response, generic_message
 from judge.views.blog import PostListBase
 from .contests import ContestRanking
+
+logger = structlog.get_logger(__name__)
 
 __all__ = ['UserPage', 'UserAboutPage', 'UserProblemsPage', 'UserCommentPage', 'UserDownloadData', 'UserPrepareData',
            'users', 'edit_profile']
@@ -100,6 +104,7 @@ class UserPage(TitleMixin, UserMixin, DetailView):
         try:
             return super(UserPage, self).dispatch(request, *args, **kwargs)
         except Http404:
+            logger.debug('user page not found', handle=self.kwargs.get(self.slug_url_kwarg, None))
             return generic_message(request, _('No such user'), _('No user handle "%s".') %
                                    self.kwargs.get(self.slug_url_kwarg, None), status=404)
 
@@ -178,6 +183,7 @@ class CustomPasswordChangeView(PasswordChangeView):
 
     def form_valid(self, form):
         self.request.session['password_pwned'] = False
+        logger.info('password changed')
         return super().form_valid(form)
 
 
@@ -240,6 +246,8 @@ class UserBan(UserMixin, TitleMixin, SingleObjectFormView):
     def dispatch(self, request, *args, **kwargs):
         self.object = self.get_object()
         if not self.object.can_be_banned_by(self.request.user):
+            logger.warning('user ban denied', target_user_id=self.object.user.id,
+                           target_username=self.object.user.username)
             raise PermissionDenied()
         return super().dispatch(request, *args, **kwargs)
 
@@ -381,6 +389,8 @@ class UserPerformancePointsAjax(UserProblemsPage):
             if start < 0 or end < 0 or start > end:
                 raise ValueError
         except ValueError:
+            logger.debug('pp breakdown invalid range', start=self.request.GET.get('start'),
+                         end=self.request.GET.get('end'))
             start, end = 0, 100
         hidden_problem_ids = frozenset()
         if not (self.request.user.has_perm('judge.see_private_contest') or
@@ -463,6 +473,7 @@ class UserPrepareData(LoginRequiredMixin, UserDataMixin, TitleMixin, FormView):
         self.request.profile.save()
         status = prepare_user_data.delay(self.request.profile.id, json.dumps(form.cleaned_data))
         cache.set(self.data_cache_key, status.id)
+        logger.info('user data preparation requested', task_id=status.id)
         return HttpResponseRedirect(self.build_task_url(status.id))
 
     def get_context_data(self, **kwargs):
@@ -480,6 +491,8 @@ class UserPrepareData(LoginRequiredMixin, UserDataMixin, TitleMixin, FormView):
 
     def post(self, request, *args, **kwargs):
         if not self.can_prepare_data or self.in_progress_url is not None:
+            logger.warning('user data preparation denied', rate_limited=not self.can_prepare_data,
+                           in_progress=self.in_progress_url is not None)
             raise PermissionDenied()
         return super().post(request, *args, **kwargs)
 
@@ -497,6 +510,7 @@ class UserDownloadData(LoginRequiredMixin, UserDataMixin, View):
             url_path = None
         add_file_response(request, response, url_path, self.data_path)
 
+        logger.info('user data downloaded')
         response['Content-Type'] = 'application/zip'
         response['Content-Disposition'] = 'attachment; filename=%s-data.zip' % self.request.user.username
         return response
@@ -505,6 +519,7 @@ class UserDownloadData(LoginRequiredMixin, UserDataMixin, View):
 @login_required
 def edit_profile(request):
     if request.profile.mute:
+        logger.warning('profile edit denied muted')
         return generic_message(request, _("Can't edit profile"), _('Your part is silent, little toad.'), status=403)
     if request.method == 'POST':
         form = ProfileForm(request.POST, instance=request.profile, user=request.user)
@@ -515,11 +530,13 @@ def edit_profile(request):
                 form.save()
                 revisions.set_user(request.user)
                 revisions.set_comment(_('Updated on site'))
+            logger.info('profile updated', changed_fields=form.changed_data + form_user.changed_data)
 
             if newsletter_id is not None:
                 try:
                     subscription = Subscription.objects.get(user=request.user, newsletter_id=newsletter_id)
                 except Subscription.DoesNotExist:
+                    logger.debug('newsletter subscription not found')
                     if form.cleaned_data['newsletter']:
                         Subscription(user=request.user, newsletter_id=newsletter_id, subscribed=True).save()
                 else:
@@ -533,6 +550,7 @@ def edit_profile(request):
                 request.user.user_permissions.remove(perm)
 
             return HttpResponseRedirect(request.path)
+        logger.info('profile update form invalid', error_fields=list(form.errors) + list(form_user.errors))
     else:
         form = ProfileForm(instance=request.profile, user=request.user)
         form_user = UserForm(instance=request.user)
@@ -540,6 +558,7 @@ def edit_profile(request):
             try:
                 subscription = Subscription.objects.get(user=request.user, newsletter_id=newsletter_id)
             except Subscription.DoesNotExist:
+                logger.debug('newsletter subscription not found')
                 form.fields['newsletter'].initial = False
             else:
                 form.fields['newsletter'].initial = subscription.subscribed
@@ -733,6 +752,7 @@ class CustomPasswordResetView(PasswordResetView):
         key = f'pwreset!{request.META["REMOTE_ADDR"]}'
         cache.add(key, 0, timeout=settings.DMOJ_PASSWORD_RESET_LIMIT_WINDOW)
         if cache.incr(key) > settings.DMOJ_PASSWORD_RESET_LIMIT_COUNT:
+            logger.warning('password reset rate limited')
             return HttpResponse(_('You have sent too many password reset requests. Please try again later.'),
                                 content_type='text/plain', status=429)
 
@@ -741,3 +761,17 @@ class CustomPasswordResetView(PasswordResetView):
         }
 
         return super().post(request, *args, **kwargs)
+
+    def form_valid(self, form):
+        logger.info('password reset requested')
+        return super().form_valid(form)
+
+    def form_invalid(self, form):
+        logger.info('password reset form invalid', error_fields=list(form.errors))
+        return super().form_invalid(form)
+
+
+class CustomPasswordResetConfirmView(PasswordResetConfirmView):
+    def form_valid(self, form):
+        logger.info('password reset completed', target_user_id=form.user.id)
+        return super().form_valid(form)

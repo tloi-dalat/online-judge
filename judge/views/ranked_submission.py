@@ -1,3 +1,4 @@
+import structlog
 from django.db.models import F, Window
 from django.db.models.functions import RowNumber
 from django.http import Http404
@@ -12,6 +13,8 @@ from judge.views.submission import ForceContestMixin, ProblemSubmissions, submis
 
 __all__ = ['RankedSubmissions', 'ContestRankedSubmission']
 
+logger = structlog.get_logger(__name__)
+
 
 class RankedSubmissions(ProblemSubmissions):
     tab = 'best_submissions_list'
@@ -20,6 +23,7 @@ class RankedSubmissions(ProblemSubmissions):
     def access_check(self, request):
         # only show ranked submissions for public problems
         if not self.problem.is_public:
+            logger.info('ranked submissions denied, problem not public', problem_code=self.problem.code)
             raise Http404()
 
         super().access_check(request)

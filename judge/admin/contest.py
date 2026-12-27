@@ -1,4 +1,7 @@
+import time
+
 import django
+import structlog
 from adminsortable2.admin import SortableAdminBase, SortableInlineAdminMixin
 from django.contrib import admin
 from django.core.exceptions import PermissionDenied
@@ -21,6 +24,8 @@ from judge.ratings import rate_contest
 from judge.utils.views import NoBatchDeleteMixin
 from judge.widgets import AdminAceWidget, AdminHeavySelect2MultipleWidget, AdminHeavySelect2Widget, \
     AdminMartorWidget, AdminSelect2MultipleWidget
+
+logger = structlog.get_logger(__name__)
 
 
 class AdminHeavySelect2Widget(AdminHeavySelect2Widget):
@@ -227,8 +232,10 @@ class ContestAdmin(AdminFastPaginationMixin, NoBatchDeleteMixin, SortableAdminBa
         # `is_visible` will not appear in `cleaned_data` if user cannot edit it
         if form.cleaned_data.get('is_visible') and not request.user.has_perm('judge.change_contest_visibility'):
             if not form.cleaned_data['is_private'] and not form.cleaned_data['is_organization_private']:
+                logger.warning('contest admin save denied', contest_key=obj.key, reason='cannot_make_public_visible')
                 raise PermissionDenied
             if not request.user.has_perm('judge.create_private_contest'):
+                logger.warning('contest admin save denied', contest_key=obj.key, reason='cannot_create_private')
                 raise PermissionDenied
 
         super().save_model(request, obj, form, change)
@@ -259,12 +266,14 @@ class ContestAdmin(AdminFastPaginationMixin, NoBatchDeleteMixin, SortableAdminBa
     def _rescore(self, contest_key):
         from judge.tasks import rescore_contest
         transaction.on_commit(rescore_contest.s(contest_key).delay)
+        logger.info('contest rescore queued', contest_key=contest_key)
 
     @admin.display(description=_('Mark contests as visible'))
     def make_visible(self, request, queryset):
         if not request.user.has_perm('judge.change_contest_visibility'):
             queryset = queryset.filter(Q(is_private=True) | Q(is_organization_private=True))
         count = queryset.update(is_visible=True)
+        logger.info('contests marked visible', contest_count=count)
         self.message_user(request, ngettext('%d contest successfully marked as visible.',
                                             '%d contests successfully marked as visible.',
                                             count) % count)
@@ -274,6 +283,7 @@ class ContestAdmin(AdminFastPaginationMixin, NoBatchDeleteMixin, SortableAdminBa
         if not request.user.has_perm('judge.change_contest_visibility'):
             queryset = queryset.filter(Q(is_private=True) | Q(is_organization_private=True))
         count = queryset.update(is_visible=False)
+        logger.info('contests marked hidden', contest_count=count)
         self.message_user(request, ngettext('%d contest successfully marked as hidden.',
                                             '%d contests successfully marked as hidden.',
                                             count) % count)
@@ -298,19 +308,24 @@ class ContestAdmin(AdminFastPaginationMixin, NoBatchDeleteMixin, SortableAdminBa
 
     def invalidate_replay_view(self, request, contest_id):
         if not request.user.has_perm('judge.change_contest'):
+            logger.warning('contest replay invalidation denied', contest_id=contest_id)
             raise PermissionDenied()
         contest = get_object_or_404(Contest, id=contest_id)
         if not contest.ended:
+            logger.warning('contest replay invalidation rejected', contest_key=contest.key, reason='not_ended')
             raise Http404()
         Contest.objects.filter(pk=contest.pk).update(replay_version=F('replay_version') + 1)
+        logger.info('contest replay invalidated', contest_key=contest.key)
         return HttpResponseRedirect(request.headers.get('referer', reverse('admin:judge_contest_changelist')))
 
     def set_locked_after(self, contest, locked_after):
         with transaction.atomic():
             contest.locked_after = locked_after
             contest.save()
-            Submission.objects.filter(contest_object=contest,
-                                      contest__participation__virtual=0).update(locked_after=locked_after)
+            updated = Submission.objects.filter(contest_object=contest,
+                                                contest__participation__virtual=0).update(locked_after=locked_after)
+        logger.info('contest lock changed', contest_key=contest.key, locked=locked_after is not None,
+                    submission_count=updated)
 
     def get_urls(self):
         return [
@@ -327,11 +342,14 @@ class ContestAdmin(AdminFastPaginationMixin, NoBatchDeleteMixin, SortableAdminBa
     def rejudge_view(self, request, contest_id, problem_id):
         contest = get_object_or_404(Contest, id=contest_id)
         if not request.user.is_staff or not self.has_change_permission(request, contest):
+            logger.warning('contest rejudge denied', contest_key=contest.key)
             raise PermissionDenied()
         queryset = ContestSubmission.objects.filter(participation__contest_id=contest_id,
                                                     problem_id=problem_id).select_related('submission')
         for model in queryset:
             model.submission.judge(rejudge=True, rejudge_user=request.user)
+        logger.info('contest problem rejudge scheduled', contest_key=contest.key, contest_problem_id=problem_id,
+                    submission_count=len(queryset))
 
         self.message_user(request, ngettext('%d submission was successfully scheduled for rejudging.',
                                             '%d submissions were successfully scheduled for rejudging.',
@@ -342,11 +360,15 @@ class ContestAdmin(AdminFastPaginationMixin, NoBatchDeleteMixin, SortableAdminBa
     def rescore_view(self, request, contest_id, problem_id):
         contest = get_object_or_404(Contest, id=contest_id)
         if not request.user.is_staff or not self.has_change_permission(request, contest):
+            logger.warning('contest rescore denied', contest_key=contest.key)
             raise PermissionDenied()
+        start = time.monotonic()
         queryset = ContestSubmission.objects.filter(participation__contest_id=contest_id,
                                                     problem_id=problem_id).select_related('submission')
         for model in queryset:
             model.submission.update_contest()
+        logger.info('contest problem rescored', contest_key=contest.key, contest_problem_id=problem_id,
+                    submission_count=len(queryset), duration_ms=round((time.monotonic() - start) * 1000, 1))
 
         self.message_user(request, ngettext('%d submission was successfully rescored.',
                                             '%d submissions were successfully rescored.',
@@ -357,30 +379,43 @@ class ContestAdmin(AdminFastPaginationMixin, NoBatchDeleteMixin, SortableAdminBa
     def resend_view(self, request, contest_id, announcement_id):
         contest = get_object_or_404(Contest, id=contest_id)
         if not request.user.is_staff or not self.has_change_permission(request, contest):
+            logger.warning('contest announcement resend denied', contest_key=contest.key)
             raise PermissionDenied()
         announcement = get_object_or_404(ContestAnnouncement, id=announcement_id)
+        logger.info('contest announcement resend requested', contest_key=contest.key, announcement_id=announcement_id)
         announcement.send()
         return HttpResponseRedirect(reverse('admin:judge_contest_change', args=(contest_id,)))
 
     @method_decorator(require_POST)
     def rate_all_view(self, request):
         if not request.user.has_perm('judge.contest_rating'):
+            logger.warning('contest rate all denied')
             raise PermissionDenied()
+        start = time.monotonic()
+        rated = 0
+        logger.info('contest rate all started')
         with transaction.atomic():
             with connection.cursor() as cursor:
                 cursor.execute('TRUNCATE TABLE `%s`' % Rating._meta.db_table)
             Profile.objects.update(rating=None)
             for contest in Contest.objects.filter(is_rated=True, end_time__lte=timezone.now()).order_by('end_time'):
                 rate_contest(contest)
+                rated += 1
+        logger.info('contest rate all finished', rated_contest_count=rated,
+                    duration_ms=round((time.monotonic() - start) * 1000, 1))
         return HttpResponseRedirect(reverse('admin:judge_contest_changelist'))
 
     @method_decorator(require_POST)
     def rate_view(self, request, id):
         if not request.user.has_perm('judge.contest_rating'):
+            logger.warning('contest rate denied', contest_id=id)
             raise PermissionDenied()
         contest = get_object_or_404(Contest, id=id)
         if not contest.is_rated or not contest.ended:
+            logger.warning('contest rate rejected', contest_key=contest.key, is_rated=contest.is_rated,
+                           ended=contest.ended)
             raise Http404()
+        logger.info('contest rate requested', contest_key=contest.key)
         with transaction.atomic():
             contest.rate()
         return HttpResponseRedirect(request.headers.get('referer', reverse('admin:judge_contest_changelist')))
@@ -427,9 +462,12 @@ class ContestParticipationAdmin(admin.ModelAdmin):
     @admin.display(description=_('Recalculate results'))
     def recalculate_results(self, request, queryset):
         count = 0
+        start = time.monotonic()
         for participation in queryset:
             participation.recompute_results()
             count += 1
+        logger.info('contest participations recalculated', participation_count=count,
+                    duration_ms=round((time.monotonic() - start) * 1000, 1))
         self.message_user(request, ngettext('%d participation recalculated.',
                                             '%d participations recalculated.',
                                             count) % count)

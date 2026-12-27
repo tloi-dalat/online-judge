@@ -1,5 +1,6 @@
 from datetime import timezone as dt_timezone
 
+import structlog
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import F
@@ -10,6 +11,8 @@ from django.utils.functional import cached_property
 from django.views.generic.detail import BaseDetailView
 
 from judge.models import Contest, ContestParticipation, Submission
+
+logger = structlog.get_logger(__name__)
 
 
 class APIKeyRequiredException(Exception):
@@ -59,6 +62,8 @@ class APIMixin:
         exception_type = type(exception)
         if exception_type in caught_exceptions:
             status_code, message = caught_exceptions[exception_type]
+            logger.warning('api request rejected', view_name=type(self).__name__, path=self.request.path,
+                           status_code=status_code, error_type=exception_type.__name__)
             return JsonResponse(
                 self.get_base_response(error={
                     'code': status_code,
@@ -67,6 +72,8 @@ class APIMixin:
                 status=status_code,
             )
         else:
+            logger.exception('api request failed', view_name=type(self).__name__, path=self.request.path,
+                             error_type=exception_type.__name__)
             raise exception
 
     def render_to_response(self, context, **response_kwargs):
@@ -198,7 +205,9 @@ class APIContestSyncSubmissions(APIContestSyncBase):
         )
         if status == 'final':
             submissions = submissions.exclude(status__in=Submission.IN_PROGRESS_GRADING_STATUS)
-        submissions = submissions[:limit]
+        submissions = list(submissions[:limit])
+        logger.debug('api contest submissions synced', contest_key=contest.key, submission_count=len(submissions),
+                     limit=limit, status=status)
 
         return [
             {

@@ -4,6 +4,7 @@ import os
 import re
 import zipfile
 
+import structlog
 from celery import shared_task
 from django.conf import settings
 from django.utils.translation import gettext as _
@@ -15,6 +16,8 @@ from judge.utils.unicode import utf8bytes
 
 __all__ = ('prepare_user_data',)
 rewildcard = re.compile(r'\*+')
+
+logger = structlog.get_logger(__name__)
 
 
 def apply_submission_filter(queryset, options):
@@ -46,6 +49,9 @@ def apply_comment_filter(queryset, options):
 @shared_task(bind=True)
 def prepare_user_data(self, profile_id, options):
     options = json.loads(options)
+    logger.info('user data preparation started', profile_id=profile_id,
+                submission_download=bool(options['submission_download']),
+                comment_download=bool(options['comment_download']))
     with Progress(self, 2, stage=_('Applying filters')) as p:
         # Force an update so that we get a progress bar.
         p.done = 0
@@ -118,4 +124,6 @@ def prepare_user_data(self, profile_id, options):
                 with data_file.open('comments/info.json', 'w') as f:
                     f.write(utf8bytes(json.dumps(comment_info, sort_keys=True, indent=4)))
 
+    logger.info('user data preparation finished', profile_id=profile_id, submission_count=submission_count,
+                comment_count=comment_count)
     return submission_count + comment_count

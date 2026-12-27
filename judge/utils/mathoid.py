@@ -1,8 +1,9 @@
 import hashlib
-import logging
 import re
+import time
 
 import requests
+import structlog
 from django.conf import settings
 from django.core.cache import caches
 from django.utils.html import format_html
@@ -11,7 +12,7 @@ from mistune import escape
 from judge.utils.file_cache import HashFileCache
 from judge.utils.unicode import utf8bytes, utf8text
 
-logger = logging.getLogger('judge.mathoid')
+logger = structlog.get_logger(__name__)
 reescape = re.compile(r'(?<!\\)(?:\\{2})*[$]')
 
 REPLACES = [
@@ -59,6 +60,7 @@ class MathoidMathParser(object):
     def query_mathoid(self, formula, hash):
         self.cache.create(hash)
 
+        start = time.monotonic()
         try:
             response = requests.post(self.mathoid_url, data={
                 'q': reescape.sub(lambda m: '\\' + m.group(0), formula).encode('utf-8'),
@@ -67,22 +69,31 @@ class MathoidMathParser(object):
             response.raise_for_status()
             data = response.json()
         except requests.ConnectionError:
-            logger.exception('Failed to connect to mathoid for: %s', formula)
+            logger.exception('mathoid connection failed', formula_hash=hash,
+                             duration_ms=round((time.monotonic() - start) * 1000, 1))
             return
         except requests.HTTPError as e:
-            logger.error('Mathoid failed to render: %s\n%s', formula, e.response.text)
+            logger.error('mathoid render failed', formula_hash=hash, status_code=e.response.status_code,
+                         duration_ms=round((time.monotonic() - start) * 1000, 1))
             return
         except Exception:
-            logger.exception('Failed to connect to mathoid for: %s', formula)
+            logger.exception('mathoid request failed', formula_hash=hash,
+                             duration_ms=round((time.monotonic() - start) * 1000, 1))
             return
+        duration_ms = round((time.monotonic() - start) * 1000, 1)
 
         if not data['success']:
-            logger.error('Mathoid failure for: %s\n%s', formula, data)
+            logger.error('mathoid render unsuccessful', formula_hash=hash, status_code=response.status_code,
+                         duration_ms=duration_ms)
             return
 
         if any(i not in data for i in ('mml', 'svg', 'mathoidStyle')):
-            logger.error('Mathoid did not return required information (mml, svg, mathoidStyle needed):\n%s', data)
+            logger.error('mathoid response incomplete', formula_hash=hash, response_keys=sorted(data.keys()),
+                         duration_ms=duration_ms)
             return
+
+        logger.debug('mathoid render succeeded', formula_hash=hash, status_code=response.status_code,
+                     duration_ms=duration_ms)
 
         css = data['mathoidStyle']
         mml = data['mml']
@@ -120,8 +131,10 @@ class MathoidMathParser(object):
         hash = hashlib.sha1(utf8bytes(formula)).hexdigest()
         formula = utf8text(formula)
         if self.cache.has_file(hash, 'css'):
+            logger.debug('mathoid cache hit', formula_hash=hash)
             result = self.query_cache(hash)
         else:
+            logger.debug('mathoid cache miss', formula_hash=hash)
             result = self.query_mathoid(formula, hash)
 
         if not result:

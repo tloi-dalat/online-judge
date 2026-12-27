@@ -1,7 +1,10 @@
+import structlog
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from judge.models import Comment, CommentVote, ContestParticipation, Profile, Submission
+
+logger = structlog.get_logger(__name__)
 
 
 class Command(BaseCommand):
@@ -26,6 +29,8 @@ class Command(BaseCommand):
             raise CommandError(f'Cannot move user {options["source"]} because it has contest participations.')
 
         with transaction.atomic():
-            Submission.objects.filter(user=source).update(user=target)
-            Comment.objects.filter(author=source).update(author=target)
-            CommentVote.objects.filter(voter=source).update(voter=target)
+            submission_count = Submission.objects.filter(user=source).update(user=target)
+            comment_count = Comment.objects.filter(author=source).update(author=target)
+            vote_count = CommentVote.objects.filter(voter=source).update(voter=target)
+        logger.info('user content moved', source_profile_id=source.id, target_profile_id=target.id,
+                    submission_count=submission_count, comment_count=comment_count, vote_count=vote_count)

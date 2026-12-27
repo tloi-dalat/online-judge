@@ -1,8 +1,10 @@
 import json
 import os
 import re
+import time
 import zipfile
 
+import structlog
 import yaml
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
@@ -10,6 +12,8 @@ from django.core.files.storage import Storage
 from django.urls import reverse
 
 from judge.utils.storages import ProblemDataS3Storage, ProblemFileSystemStorage, ProblemStorage
+
+logger = structlog.get_logger(__name__)
 
 
 class StorageManager:
@@ -65,12 +69,15 @@ class StorageManager:
                 raise ImproperlyConfigured(f'Unknown storage backend "{backend}" for storage "{name}".')
             backends[name] = storage
 
+        logger.info('problem storage config loaded', default_storage=default_name, storage_names=sorted(backends),
+                    has_metadata_dir=bool(metadata_dir))
         return cls(backends, default_name, metadata_dir)
 
     def get(self, name: str) -> ProblemStorage:
         try:
             return self._backends[name]
         except KeyError:
+            logger.error('problem storage backend not found', storage_name=name)
             raise ImproperlyConfigured(f'Storage backend "{name}" not found in config.')
 
     def default(self) -> ProblemStorage:
@@ -117,6 +124,8 @@ def _read_testcases_data(problem, archive):
         try:
             testcases_data[case.id] = get_testcase_data(archive, case)
         except Exception:
+            logger.warning('problem testcase preview read failed', problem_code=problem.code, case_id=case.id,
+                           exc_info=True)
             return {}
     return testcases_data
 
@@ -129,6 +138,7 @@ class ProblemDataStorage(Storage):
             try:
                 sid = Problem.objects.values_list('storage', flat=True).get(code=code)
             except Exception:
+                logger.debug('problem storage lookup failed, using default', problem_code=code, exc_info=True)
                 sid = ''
         return StorageManager.get_instance().get(sid or StorageManager.get_instance().default_name)
 
@@ -146,12 +156,15 @@ class ProblemDataStorage(Storage):
 
     def _save(self, name, content):
         backend = self._get_backend(name)
-        return backend._save(name, content)
+        saved_name = backend._save(name, content)
+        logger.debug('problem data file saved', file_name=saved_name, size_bytes=getattr(content, 'size', None))
+        return saved_name
 
     def exists(self, name):
         return self._get_backend(name).exists(name)
 
     def delete(self, name):
+        logger.debug('problem data file deleted', file_name=name)
         return self._get_backend(name).delete(name)
 
     def size(self, name):
@@ -165,14 +178,18 @@ class ProblemDataStorage(Storage):
 
     def rename(self, old, new):
         backend = self._get_backend(new)
-        return backend.rename_folder(old, new)
+        result = backend.rename_folder(old, new)
+        logger.info('problem data folder renamed', old_problem_code=old, new_problem_code=new)
+        return result
 
     def delete_problem(self, problem):
         self.invalidate_problem_metadata(problem)
         # must explicitly pass the problem's storage because the problem is
         # no longer in the database at this moment
         backend = self._get_backend(sid=problem.storage)
-        return backend.rm_dir(problem.code)
+        result = backend.rm_dir(problem.code)
+        logger.info('problem data deleted', problem_code=problem.code, storage_name=problem.storage or None)
+        return result
 
     def presigned_url(self, name, **kwargs):
         backend = self._get_backend(name)
@@ -188,16 +205,22 @@ class ProblemDataStorage(Storage):
         try:
             data = problem.data_files
         except ProblemData.DoesNotExist:
+            logger.debug('problem has no data files', problem_code=problem.code)
             return metadata
         if not data.zipfile or not self.exists(data.zipfile.name):
             return metadata
 
+        start = time.monotonic()
         try:
             with zipfile.ZipFile(self.open(data.zipfile.name)) as archive:
                 metadata['files'] = [f for f in archive.namelist() if not f.endswith('/')]
                 metadata['testcases'] = _read_testcases_data(problem, archive)
         except Exception:  # ZipFile could throw a lot of different errors
-            pass
+            logger.warning('problem data zip unreadable', problem_code=problem.code, zip_name=data.zipfile.name,
+                           exc_info=True)
+        logger.debug('problem metadata built', problem_code=problem.code, file_count=len(metadata['files']),
+                     testcase_count=len(metadata['testcases']),
+                     duration_ms=round((time.monotonic() - start) * 1000, 1))
         return metadata
 
     def _pretests_in_test_cases(self, problem):
@@ -205,6 +228,7 @@ class ProblemDataStorage(Storage):
             with self.open(f'{problem.code}/init.yml') as f:
                 return bool((yaml.safe_load(f) or {}).get('pretests_in_test_cases'))
         except Exception:
+            logger.debug('problem init yml not readable', problem_code=problem.code, exc_info=True)
             return False
 
     def _get_metadata_path(self, problem):
@@ -227,7 +251,7 @@ class ProblemDataStorage(Storage):
             metadata['testcases'] = {int(k): v for k, v in metadata['testcases'].items()}
             return metadata
         except (OSError, ValueError, KeyError, AttributeError):
-            pass
+            logger.debug('problem metadata cache miss', problem_code=problem.code)
 
         metadata = self._build_metadata(problem)
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -244,4 +268,4 @@ class ProblemDataStorage(Storage):
         try:
             os.remove(path)
         except FileNotFoundError:
-            pass
+            logger.debug('problem metadata cache already absent', problem_code=problem.code)

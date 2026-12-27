@@ -1,6 +1,8 @@
+import time
 from collections import defaultdict
 from math import e
 
+import structlog
 from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Case, Count, ExpressionWrapper, F, When
@@ -15,6 +17,8 @@ __all__ = [
     'blocked_editorial_problem_ids', 'contest_completed_ids', 'get_result_data', 'is_editorial_blocked_by_contest',
     'user_completed_ids', 'user_editable_ids', 'user_tester_ids',
 ]
+
+logger = structlog.get_logger(__name__)
 
 
 def blocked_editorial_contest_ids(profile):
@@ -132,6 +136,7 @@ def hot_problems(duration, limit):
 
 
 def refresh_hot_problems(duration, limit):
+    start = time.monotonic()
     cache_key = 'hot_problems:%d:%d' % (duration.total_seconds(), limit)
     qs = Problem.get_public_problems() \
                 .filter(submission__date__gt=timezone.now() - duration, points__gt=0)
@@ -139,6 +144,7 @@ def refresh_hot_problems(duration, limit):
 
     if not qs0:
         cache.set(cache_key, [], 30 * 60)
+        logger.info('hot problems refreshed, none found', duration_s=duration.total_seconds(), limit=limit)
         return
     # make this an aggregate
     mx = float(qs0[0])
@@ -167,6 +173,8 @@ def refresh_hot_problems(duration, limit):
     )).order_by('-ordering').defer('description')[:limit]
 
     cache.set(cache_key, qs, 30 * 60)
+    logger.info('hot problems refreshed', duration_s=duration.total_seconds(), limit=limit,
+                refresh_duration_ms=round((time.monotonic() - start) * 1000, 1))
 
 
 @transaction.atomic
@@ -175,11 +183,16 @@ def fast_delete_problem(problem: Problem):
     from django.db.models.signals import post_delete
     from judge.signals import contest_submission_delete, submission_delete
 
+    start = time.monotonic()
+    problem_id, problem_code = problem.id, problem.code
+    logger.info('fast deleting problem', problem_id=problem_id, problem_code=problem_code)
     post_delete.disconnect(submission_delete, sender=Submission)
     post_delete.disconnect(contest_submission_delete, sender=ContestSubmission)
     try:
         SubmissionTestCase.objects.filter(submission__problem=problem).delete()
         problem.delete()
+        logger.info('problem fast deleted', problem_id=problem_id, problem_code=problem_code,
+                    duration_ms=round((time.monotonic() - start) * 1000, 1))
     finally:
         post_delete.connect(submission_delete, sender=Submission)
         post_delete.connect(contest_submission_delete, sender=ContestSubmission)

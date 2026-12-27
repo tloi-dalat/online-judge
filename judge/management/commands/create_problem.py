@@ -1,6 +1,9 @@
+import structlog
 from django.core.management.base import BaseCommand
 
 from judge.models import Problem, ProblemGroup, ProblemType
+
+logger = structlog.get_logger(__name__)
 
 
 class Command(BaseCommand):
@@ -21,3 +24,4 @@ class Command(BaseCommand):
         problem.group = ProblemGroup.objects.get(name=options['group'])
         problem.types = [ProblemType.objects.get(name=options['type'])]
         problem.save()
+        logger.info('problem created', problem_id=problem.id, problem_code=problem.code)

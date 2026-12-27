@@ -1,16 +1,17 @@
 import hashlib
 import json
-import logging
+import time
 from base64 import b64decode
 
 import requests
+import structlog
 from django.conf import settings
 from django.core.cache import caches
 
 from judge.utils.file_cache import HashFileCache
 from judge.utils.unicode import utf8bytes
 
-logger = logging.getLogger('judge.texoid')
+logger = structlog.get_logger(__name__)
 
 TEXOID_ENABLED = hasattr(settings, 'TEXOID_URL')
 
@@ -26,30 +27,41 @@ class TexoidRenderer(object):
     def query_texoid(self, document, hash):
         self.cache.create(hash)
 
+        start = time.monotonic()
         try:
             response = requests.post(settings.TEXOID_URL, data=utf8bytes(document), headers={
                 'Content-Type': 'application/x-tex',
             })
             response.raise_for_status()
         except requests.HTTPError as e:
+            duration_ms = round((time.monotonic() - start) * 1000, 1)
             if e.response.status_code == 400:
-                logger.error('Texoid failed to render: %s\n%s', document, e.response.text)
+                logger.error('texoid render failed', document_hash=hash, status_code=e.response.status_code,
+                             duration_ms=duration_ms)
             else:
-                logger.exception('Failed to connect to texoid for: %s', document)
+                logger.exception('texoid request failed', document_hash=hash, status_code=e.response.status_code,
+                                 duration_ms=duration_ms)
             return
         except Exception:
-            logger.exception('Failed to connect to texoid for: %s', document)
+            logger.exception('texoid connection failed', document_hash=hash,
+                             duration_ms=round((time.monotonic() - start) * 1000, 1))
             return
+        duration_ms = round((time.monotonic() - start) * 1000, 1)
 
         try:
             data = response.json()
         except ValueError:
-            logger.exception('Invalid texoid response for: %s\n%s', document, response.text)
+            logger.exception('texoid response invalid', document_hash=hash, status_code=response.status_code,
+                             duration_ms=duration_ms)
             return
 
         if not data['success']:
-            logger.error('Texoid failure for: %s\n%s', document, data)
+            logger.error('texoid render unsuccessful', document_hash=hash, status_code=response.status_code,
+                         duration_ms=duration_ms)
             return {'error': data['error']}
+
+        logger.debug('texoid render succeeded', document_hash=hash, status_code=response.status_code,
+                     duration_ms=duration_ms)
 
         meta = data['meta']
         self.cache.cache_data(hash, 'meta', utf8bytes(json.dumps(meta)), url=False, gzip=False)
@@ -80,6 +92,8 @@ class TexoidRenderer(object):
         hash = hashlib.sha1(utf8bytes(formula)).hexdigest()
 
         if self.cache.has_file(hash, 'svg'):
+            logger.debug('texoid cache hit', document_hash=hash)
             return self.query_cache(hash)
         else:
+            logger.debug('texoid cache miss', document_hash=hash)
             return self.query_texoid(formula, hash)

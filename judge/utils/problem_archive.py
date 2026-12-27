@@ -1,11 +1,12 @@
-import logging
+import time
 
 import requests
+import structlog
 from django.conf import settings
 
 from judge.models.problem_data import ProblemData
 
-logger = logging.getLogger('judge.problem.archive')
+logger = structlog.get_logger(__name__)
 
 
 class ArchiveServiceError(Exception):
@@ -24,6 +25,7 @@ class ArchiveService:
         if settings.VNOJ_PROBLEM_ARCHIVE_SERVICE_TOKEN:
             headers['Authorization'] = 'Bearer %s' % settings.VNOJ_PROBLEM_ARCHIVE_SERVICE_TOKEN
 
+        start = time.monotonic()
         try:
             response = requests.request(
                 method, base.rstrip('/') + path,
@@ -31,8 +33,11 @@ class ArchiveService:
             )
             response.raise_for_status()
         except requests.RequestException:
-            logger.exception('archive service request failed: %s %s', method, path)
+            logger.exception('archive service request failed', http_method=method, path=path,
+                             duration_ms=round((time.monotonic() - start) * 1000, 1))
             raise ArchiveServiceError('could not reach the archive service')
+        logger.debug('archive service request finished', http_method=method, path=path,
+                     status_code=response.status_code, duration_ms=round((time.monotonic() - start) * 1000, 1))
         return response
 
     def get_download_url(self, problem_code: str) -> str:
@@ -43,16 +48,18 @@ class ArchiveService:
             data = response.json()
             return data.get('url')
         except ValueError:
-            logger.exception('archive service returned an invalid URL for problem %s', problem_code)
+            logger.exception('archive service returned invalid url', problem_code=problem_code)
             raise ArchiveServiceError('archive service returned an invalid URL')
 
     def restore(self, problem_code: str) -> None:
         """Ask the archive service to move `problem_code`'s data back to local storage."""
         self._request('POST', '/restore', params={'problem': problem_code})
+        logger.info('archive restore requested', problem_code=problem_code)
 
     def archive(self, problem_code: str, organization_slug: str) -> None:
         """Ask the archive service to move `problem_code`'s data to cold storage."""
         self._request('POST', '/archive', params={'problem': problem_code, 'organization': organization_slug})
+        logger.info('archive requested', problem_code=problem_code, organization_slug=organization_slug)
 
 
 archive_service = ArchiveService()
@@ -68,6 +75,7 @@ def restore_problem_from_archive(problem) -> bool:
         problem_data = problem.data_files
         has_archived_data = problem_data.archived_size > 0
     except ProblemData.DoesNotExist:
+        logger.debug('problem has no data files to restore', problem_code=problem.code)
         problem_data = None
         has_archived_data = False
 
@@ -75,6 +83,7 @@ def restore_problem_from_archive(problem) -> bool:
         try:
             archive_service.restore(problem.code)
         except ArchiveServiceError:
+            logger.warning('problem restore from archive failed', problem_code=problem.code, exc_info=True)
             return False
 
     problem.archived_at = None
@@ -84,4 +93,5 @@ def restore_problem_from_archive(problem) -> bool:
         problem_data.archived_size = 0
         problem_data.save(update_fields=['archived_size'])
 
+    logger.info('problem restored from archive', problem_code=problem.code, had_archived_data=has_archived_data)
     return True

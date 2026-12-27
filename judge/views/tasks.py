@@ -2,6 +2,7 @@ import json
 from functools import partial
 from uuid import UUID
 
+import structlog
 from celery.result import AsyncResult
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpResponseBadRequest, HttpResponseRedirect, JsonResponse
@@ -12,6 +13,8 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from judge.tasks import failure, progress, success
 from judge.utils.celery import redirect_to_task_status
 from judge.utils.views import short_circuit_middleware
+
+logger = structlog.get_logger(__name__)
 
 
 def get_task_status(task_id):
@@ -31,6 +34,7 @@ def task_status(request, task_id):
     try:
         UUID(task_id)
     except ValueError:
+        logger.warning('task status rejected', reason='invalid_task_id')
         raise Http404()
 
     redirect = request.GET.get('redirect')
@@ -50,14 +54,17 @@ def task_status(request, task_id):
 @short_circuit_middleware
 def task_status_ajax(request):
     if 'id' not in request.GET:
+        logger.warning('task status rejected', reason='missing_task_id')
         return HttpResponseBadRequest('Need to pass GET parameter "id"', content_type='text/plain')
     return JsonResponse(get_task_status(request.GET['id']))
 
 
 def demo_task(request, task, message):
     if not request.user.is_superuser:
+        logger.warning('demo task denied')
         raise PermissionDenied()
     result = task.delay()
+    logger.info('demo task started', task_name=task.name, task_id=result.id)
     return redirect_to_task_status(result, message=message, redirect=reverse('home'))
 
 

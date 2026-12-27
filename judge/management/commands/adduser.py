@@ -1,8 +1,11 @@
+import structlog
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
 
 from judge.models import Language, Profile
+
+logger = structlog.get_logger(__name__)
 
 
 class Command(BaseCommand):
@@ -30,3 +33,5 @@ class Command(BaseCommand):
         profile = Profile(user=usr)
         profile.language = Language.objects.get(key=options['language'])
         profile.save()
+        logger.info('user created by command', user_id=usr.id, username=usr.username,
+                    is_superuser=usr.is_superuser, is_staff=usr.is_staff)

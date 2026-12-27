@@ -34,9 +34,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."""
 
 
 import hashlib
-import logging
 
 import requests
+import structlog
 from django.conf import settings
 from django.contrib.auth.password_validation import CommonPasswordValidator
 from django.core.exceptions import ValidationError
@@ -44,7 +44,7 @@ from django.utils.translation import gettext as _
 
 from judge.utils.unicode import utf8bytes
 
-log = logging.getLogger(__name__)
+log = structlog.get_logger(__name__)
 
 API_ENDPOINT = 'https://api.pwnedpasswords.com/range/{}'
 REQUEST_TIMEOUT = 2.0  # 2 seconds
@@ -67,7 +67,7 @@ def _get_pwned(prefix):
         response.raise_for_status()
     except requests.RequestException:
         # Gracefully handle timeouts and HTTP error response codes.
-        log.warning('Skipped Pwned Passwords check due to error', exc_info=True)
+        log.warning('pwned passwords check skipped', exc_info=True)
         return None
 
     results = {}
@@ -104,8 +104,10 @@ class PwnedPasswordsValidator(object):
             # HIBP API failure. Instead of allowing a potentially compromised
             # password, check Django's list of common passwords generated from
             # the same database.
+            log.info('pwned passwords fallback to common list', user_id=getattr(user, 'id', None))
             CommonPasswordValidator().validate(password, user)
         elif amount:
+            log.info('pwned password rejected', user_id=getattr(user, 'id', None))
             raise ValidationError(_('This password is too common.'))
 
     def get_help_text(self):

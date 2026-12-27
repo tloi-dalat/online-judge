@@ -4,6 +4,7 @@ from functools import cached_property
 from operator import itemgetter
 from random import randrange
 
+import structlog
 from django import forms
 from django.conf import settings
 from django.contrib import messages
@@ -57,6 +58,8 @@ __all__ = ['OrganizationList', 'OrganizationHome', 'OrganizationUsers', 'Organiz
            'OrganizationUserSolvedProblems']
 
 
+logger = structlog.get_logger(__name__)
+
 MAX_BULK_DELETE_PROBLEMS = 200
 SOLVED_PROBLEMS_PAGE_SIZE = 10
 
@@ -84,12 +87,15 @@ class OrganizationMixin(object):
 
             # block the user from viewing other orgs in the subdomain
             if self.is_in_organization_subdomain() and self.organization.pk != self.request.organization.pk:
+                logger.warning('organization access denied other subdomain', org_slug=self.organization.slug,
+                               subdomain_org_slug=self.request.organization.slug)
                 return generic_message(request, _('Cannot view other organizations'),
                                        _('You cannot view other organizations'), status=403)
 
             return super(OrganizationMixin, self).dispatch(request, *args, **kwargs)
         except Http404:
             slug = kwargs.get('slug', None)
+            logger.info('organization view not found', org_slug=slug, view=type(self).__name__)
             if slug:
                 return generic_message(request, _('No such organization'),
                                        _('Could not find an organization with the key "%s".') % slug)
@@ -135,6 +141,7 @@ class PrivateOrganizationMixin(OrganizationMixin):
 
     def dispatch(self, request, *args, **kwargs):
         if not self.can_access_this_view():
+            logger.warning('organization access denied', org_slug=kwargs.get('slug'), view=type(self).__name__)
             return self.generate_error_message(request)
 
         return super(PrivateOrganizationMixin, self).dispatch(request, *args, **kwargs)
@@ -277,13 +284,17 @@ class OrganizationMembershipChange(LoginRequiredMixin, PublicOrganizationMixin, 
 class JoinOrganization(OrganizationMembershipChange):
     def handle(self, request, org, profile):
         if profile.organizations.filter(id=org.id).exists():
+            logger.info('organization join rejected', org_id=org.id, org_slug=org.slug, reason='already_member')
             return generic_message(request, _('Joining organization'), _('You are already in the organization.'))
 
         if not org.is_open:
+            logger.warning('organization join rejected', org_id=org.id, org_slug=org.slug, reason='not_open')
             return generic_message(request, _('Joining organization'), _('This organization is not open.'))
 
         max_orgs = settings.DMOJ_USER_MAX_ORGANIZATION_COUNT
         if profile.organizations.filter(is_open=True).count() >= max_orgs:
+            logger.info('organization join rejected', org_id=org.id, org_slug=org.slug, reason='max_organizations',
+                        max_orgs=max_orgs)
             return generic_message(
                 request, _('Joining organization'),
                 ngettext('You may not be part of more than {count} public organization.',
@@ -293,18 +304,24 @@ class JoinOrganization(OrganizationMembershipChange):
 
         profile.organizations.add(org)
         profile.save()
+        logger.info('organization joined', org_id=org.id, org_slug=org.slug)
 
 
 class LeaveOrganization(OrganizationMembershipChange):
     def handle(self, request, org, profile):
         if request.official_contest_mode:
+            logger.info('organization leave rejected', org_id=org.id, org_slug=org.slug,
+                        reason='official_contest_mode')
             return generic_message(request, _('Leaving organization'),
                                    _('You cannot leave an organization.'))
         if not profile.organizations.filter(id=org.id).exists():
+            logger.info('organization leave rejected', org_id=org.id, org_slug=org.slug, reason='not_member')
             return generic_message(request, _('Leaving organization'), _('You are not in "%s".') % org.short_name)
         if org.is_admin(profile):
+            logger.info('organization leave rejected', org_id=org.id, org_slug=org.slug, reason='is_admin')
             return generic_message(request, _('Leaving organization'), _('You cannot leave an organization you own.'))
         profile.organizations.remove(org)
+        logger.info('organization left', org_id=org.id, org_slug=org.slug)
 
 
 class OrganizationRequestForm(Form):
@@ -319,6 +336,8 @@ class RequestJoinOrganization(LoginRequiredMixin, SingleObjectMixin, FormView):
     def dispatch(self, request, *args, **kwargs):
         self.object = self.get_object()
         if self.object.requests.filter(user=self.request.profile, state='P').exists():
+            logger.info('organization join request rejected', org_id=self.object.id, org_slug=self.object.slug,
+                        reason='already_pending')
             return generic_message(self.request, _("Can't request to join %s") % self.object.name,
                                    _('You already have a pending request to join %s.') % self.object.name)
         return super(RequestJoinOrganization, self).dispatch(request, *args, **kwargs)
@@ -337,6 +356,8 @@ class RequestJoinOrganization(LoginRequiredMixin, SingleObjectMixin, FormView):
         request.reason = form.cleaned_data['reason']
         request.state = 'P'
         request.save()
+        logger.info('organization join requested', org_id=request.organization.id,
+                    org_slug=request.organization.slug, request_id=request.id)
         return HttpResponseRedirect(reverse('request_organization_detail', args=(
             request.organization.slug, request.id,
         )))
@@ -353,6 +374,8 @@ class OrganizationRequestDetail(LoginRequiredMixin, TitleMixin, DetailView):
         profile = self.request.profile
         if object.user_id != profile.id and not (object.organization.is_admin(profile) or
                                                  self.request.user.has_perm('judge.edit_all_organization')):
+            logger.warning('organization request detail denied', request_id=object.id,
+                           org_id=object.organization_id)
             raise PermissionDenied()
         return object
 
@@ -368,6 +391,8 @@ class OrganizationRequestBaseView(LoginRequiredMixin, SingleObjectTemplateRespon
         organization = super(OrganizationRequestBaseView, self).get_object(queryset)
         if not (organization.is_admin(self.request.profile) or
                 self.request.user.has_perm('judge.edit_all_organization')):
+            logger.warning('organization requests management denied', org_id=organization.id,
+                           org_slug=organization.slug)
             raise PermissionDenied()
         return organization
 
@@ -418,6 +443,9 @@ class OrganizationRequestView(OrganizationRequestBaseView):
                                     'Your organization can only receive %d more members.', can_add) % can_add
                     msg2 = ngettext('You cannot approve %d user.',
                                     'You cannot approve %d users.', to_approve) % to_approve
+                    logger.info('organization requests approval rejected', org_id=organization.id,
+                                org_slug=organization.slug, reason='slots_exceeded', to_approve=to_approve,
+                                can_add=can_add)
                     messages.error(request, msg1 + '\n' + msg2)
                     return self.render_to_response(self.get_context_data(object=organization))
 
@@ -426,12 +454,19 @@ class OrganizationRequestView(OrganizationRequestBaseView):
                 if obj.state == 'A':
                     obj.user.organizations.add(obj.organization)
                     approved += 1
+                    logger.info('organization request approved', org_id=organization.id, org_slug=organization.slug,
+                                request_id=obj.id, target_user_id=obj.user.user_id)
                 elif obj.state == 'R':
                     rejected += 1
+                    logger.info('organization request rejected', org_id=organization.id, org_slug=organization.slug,
+                                request_id=obj.id, target_user_id=obj.user.user_id)
+            logger.info('organization requests processed', org_id=organization.id, org_slug=organization.slug,
+                        approved=approved, rejected=rejected, deleted=len(formset.deleted_forms))
             messages.success(request,
                              ngettext('Approved %d user.', 'Approved %d users.', approved) % approved + '\n' +
                              ngettext('Rejected %d user.', 'Rejected %d users.', rejected) % rejected)
             return HttpResponseRedirect(request.get_full_path())
+        logger.info('organization requests formset invalid', org_id=organization.id, org_slug=organization.slug)
         return self.render_to_response(self.get_context_data(object=organization))
 
     put = post
@@ -478,12 +513,15 @@ class CreateOrganization(PermissionRequiredMixin, TitleMixin, CreateView):
             org.free_credit = org.monthly_free_credit_limit
             add_admin_to_group(form)
             # don't need to org.save, the form.save() in `add_admin_to_group` will do it
+            logger.info('organization created', org_id=org.id, org_slug=org.slug,
+                        admin_profile_ids=[admin.id for admin in org.admins.all()])
             return HttpResponseRedirect(self.get_success_url())
 
     def dispatch(self, request, *args, **kwargs):
         if self.has_permission():
             if self.request.user.profile.admin_of.count() >= settings.VNOJ_ORGANIZATION_ADMIN_LIMIT and \
                not self.request.user.has_perm('spam_organization'):
+                logger.warning('organization create denied', reason='admin_limit')
                 return render(request, 'organization/create-limit-error.html', {
                     'admin_of': self.request.user.profile.admin_of.all(),
                     'admin_limit': settings.VNOJ_ORGANIZATION_ADMIN_LIMIT,
@@ -491,6 +529,7 @@ class CreateOrganization(PermissionRequiredMixin, TitleMixin, CreateView):
                 }, status=403)
             return super(CreateOrganization, self).dispatch(request, *args, **kwargs)
         else:
+            logger.warning('organization create denied', reason='no_permission')
             return generic_message(request, _("Can't create organization"),
                                    _('You are not allowed to create new organizations.'), status=403)
 
@@ -506,6 +545,7 @@ class EditOrganization(LoginRequiredMixin, TitleMixin, AdminOrganizationMixin, U
     def get_object(self, queryset=None):
         object = super(EditOrganization, self).get_object()
         if not self.can_edit_organization(object):
+            logger.warning('organization edit denied', org_id=object.id, org_slug=object.slug)
             raise PermissionDenied()
         return object
 
@@ -521,6 +561,8 @@ class EditOrganization(LoginRequiredMixin, TitleMixin, AdminOrganizationMixin, U
             revisions.set_comment(_('Edited from site'))
             revisions.set_user(self.request.user)
             add_admin_to_group(form)
+            logger.info('organization edited', org_id=self.object.id, org_slug=self.object.slug,
+                        changed_fields=form.changed_data)
             return super(EditOrganization, self).form_valid(form)
 
     def get_form_kwargs(self):
@@ -532,11 +574,12 @@ class EditOrganization(LoginRequiredMixin, TitleMixin, AdminOrganizationMixin, U
 class OrganizationQuotaAdd(LoginRequiredMixin, AdminOrganizationMixin, View):
     def post(self, request, *args, **kwargs):
         if not request.user.has_perm('judge.add_organizationquota'):
+            logger.warning('organization quota add denied', org_slug=self.organization.slug)
             raise PermissionDenied()
         form = QuotaGrantForm(request.POST)
         if form.is_valid():
             packages = form.cleaned_data['packages']
-            OrganizationQuota.objects.create(
+            quota = OrganizationQuota.objects.create(
                 organization=self.organization,
                 start_date=form.cleaned_data['start_date'],
                 end_date=form.cleaned_data['end_date'],
@@ -544,10 +587,14 @@ class OrganizationQuotaAdd(LoginRequiredMixin, AdminOrganizationMixin, View):
                 added_storage=packages * settings.VNOJ_QUOTA_PACKAGE_STORAGE,
             )
             status = restore_organization_archived_problems.delay(self.organization.id)
+            logger.info('organization quota added', org_id=self.organization.id, org_slug=self.organization.slug,
+                        quota_id=quota.id, packages=packages, task_id=status.id)
             return redirect_to_task_status(
                 status, message=_('Restoring archived problems for %s...') % self.organization.name,
                 redirect=reverse('edit_organization', args=[self.organization.slug]),
             )
+        logger.info('organization quota form invalid', org_id=self.organization.id, org_slug=self.organization.slug,
+                    error_fields=list(form.errors))
         return HttpResponseRedirect(reverse('edit_organization', args=[self.organization.slug]))
 
 
@@ -556,9 +603,12 @@ class OrganizationQuotaDelete(LoginRequiredMixin, AdminOrganizationMixin, View):
         # We use `add_organizationquota` permission to indicate that this user has all edit permissions.
         # I don't want to make this too complex.
         if not request.user.has_perm('judge.add_organizationquota'):
+            logger.warning('organization quota delete denied', org_slug=self.organization.slug)
             raise PermissionDenied()
         quota_id = kwargs.get('quota_id')
-        OrganizationQuota.objects.filter(id=quota_id, organization=self.organization).delete()
+        deleted, _rows = OrganizationQuota.objects.filter(id=quota_id, organization=self.organization).delete()
+        logger.info('organization quota deleted', org_id=self.organization.id, org_slug=self.organization.slug,
+                    quota_id=quota_id, deleted=deleted)
         return HttpResponseRedirect(reverse('edit_organization', args=[self.organization.slug]))
 
 
@@ -594,9 +644,11 @@ class OrganizationTagCreate(AdminOrganizationMixin, View):
                 tag.save()
         except IntegrityError:
             # Only the unique_together(organization, name) constraint can trip here.
+            logger.info('organization tag create duplicate', org_id=self.organization.id)
             form.add_error('name', _('A tag with this name already exists.'))
             return JsonResponse({'errors': form.errors.get_json_data()}, status=400)
 
+        logger.info('organization tag created', org_id=self.organization.id, tag_id=tag.id)
         return JsonResponse({'id': tag.id, 'name': tag.name})
 
 
@@ -614,9 +666,11 @@ class OrganizationTagUpdate(AdminOrganizationMixin, View):
                 tag = form.save()
         except IntegrityError:
             # Only the unique_together(organization, name) constraint can trip here.
+            logger.info('organization tag update duplicate', org_id=self.organization.id, tag_id=tag.id)
             form.add_error('name', _('A tag with this name already exists.'))
             return JsonResponse({'errors': form.errors.get_json_data()}, status=400)
 
+        logger.info('organization tag updated', org_id=self.organization.id, tag_id=tag.id)
         return JsonResponse({'id': tag.id, 'name': tag.name})
 
 
@@ -625,6 +679,7 @@ class OrganizationTagDelete(AdminOrganizationMixin, View):
         tag = get_object_or_404(self.organization.problem_tags.all(), pk=kwargs.get('pk'))
         tag_id = tag.id
         tag.delete()
+        logger.info('organization tag deleted', org_id=self.organization.id, tag_id=tag_id)
         return JsonResponse({'id': tag_id, 'deleted': True})
 
 
@@ -635,20 +690,28 @@ class KickUserWidgetView(LoginRequiredMixin, AdminOrganizationMixin, SingleObjec
         try:
             user = Profile.objects.get(id=request.POST.get('user', None))
         except Profile.DoesNotExist:
+            logger.warning('organization kick rejected', org_id=organization.id, org_slug=organization.slug,
+                           reason='user_not_found')
             return generic_message(request, _("Can't kick user"),
                                    _('The user you are trying to kick does not exist!'), status=400)
 
         if not organization.members.filter(id=user.id).exists():
+            logger.warning('organization kick rejected', org_id=organization.id, org_slug=organization.slug,
+                           target_user_id=user.user_id, reason='not_member')
             return generic_message(request, _("Can't kick user"),
                                    _('The user you are trying to kick is not in organization: %s') %
                                    organization.name, status=400)
 
         if organization.admins.filter(id=user.id).exists():
+            logger.warning('organization kick rejected', org_id=organization.id, org_slug=organization.slug,
+                           target_user_id=user.user_id, reason='is_admin')
             return generic_message(request, _("Can't kick user"),
                                    _('The user you are trying to kick is an admin of organization: %s.') %
                                    organization.name, status=400)
 
         organization.members.remove(user)
+        logger.info('organization member kicked', org_id=organization.id, org_slug=organization.slug,
+                    target_user_id=user.user_id, target_username=user.user.username)
         return HttpResponseRedirect(organization.get_users_url())
 
 
@@ -819,6 +882,8 @@ class OrganizationUserSolvedProblems(AdminOrganizationMixin, TitleMixin, Templat
         try:
             self.member = self.get_member()
         except Http404:
+            logger.info('organization member not found', org_slug=kwargs.get('slug'),
+                        member_username=kwargs.get('user'))
             return generic_message(
                 request, _('No such member'),
                 _('Could not find a member with the username "%s" in this organization.') % self.kwargs['user'],
@@ -878,6 +943,8 @@ class BulkDeleteOrganizationProblems(LoginRequiredMixin, AdminOrganizationMixin,
             return HttpResponseRedirect(next_url)
 
         if len(problem_ids) > MAX_BULK_DELETE_PROBLEMS:
+            logger.warning('organization bulk delete rejected', org_id=org.id, org_slug=org.slug, reason='too_many',
+                           requested=len(problem_ids))
             messages.error(request, _('Cannot delete more than %d problems at once.') % MAX_BULK_DELETE_PROBLEMS)
             return HttpResponseRedirect(next_url)
 
@@ -909,12 +976,16 @@ class BulkDeleteOrganizationProblems(LoginRequiredMixin, AdminOrganizationMixin,
                 revisions.set_comment(_('Bulk marked as deleted'))
 
             storage_pie_cache_factory(org.id).delete_cache()
+            logger.info('organization problems bulk deleted', org_id=org.id, org_slug=org.slug,
+                        requested=len(problem_ids), deleted=count)
             messages.success(request, ngettext(
                 'Successfully deleted %d problem.',
                 'Successfully deleted %d problems.',
                 count,
             ) % count)
         else:
+            logger.info('organization bulk delete nothing deleted', org_id=org.id, org_slug=org.slug,
+                        requested=len(problem_ids))
             messages.error(request, _('No valid problems could be deleted.'))
 
         return HttpResponseRedirect(next_url)
@@ -997,6 +1068,8 @@ class ProblemCreateOrganization(AdminOrganizationMixin, ProblemCreate):
             revisions.set_user(self.request.user)
 
         on_new_problem.delay(problem.code)
+        logger.info('organization problem created', org_id=self.organization.id, org_slug=self.organization.slug,
+                    problem_id=problem.id, problem_code=problem.code)
         return HttpResponseRedirect(self.get_success_url())
 
 
@@ -1020,6 +1093,8 @@ class BlogPostCreateOrganization(AdminOrganizationMixin, PermissionRequiredMixin
             revisions.set_comment(_('Created on site'))
             revisions.set_user(self.request.user)
 
+        logger.info('organization blog post created', org_id=self.organization.id, org_slug=self.organization.slug,
+                    post_id=post.id)
         return HttpResponseRedirect(post.get_absolute_url())
 
 
@@ -1082,7 +1157,8 @@ class OrganizationStorageDashboard(LoginRequiredMixin, TitleMixin, AdminOrganiza
                 if self.organization.admins.filter(id=author_id).exists():
                     queryset = queryset.filter(Q(authors__id=author_id) | Q(curators__id=author_id))
             except ValueError:
-                pass
+                logger.debug('organization storage invalid author filter', org_slug=self.organization.slug,
+                             author_id=author_id)
 
         # Filter by last submission time (after / before / never)
         if self.request.GET.get('no_submission'):
@@ -1098,7 +1174,8 @@ class OrganizationStorageDashboard(LoginRequiredMixin, TitleMixin, AdminOrganiza
                             dt_val = timezone.make_aware(datetime.datetime.combine(date_val, time_val))
                             queryset = queryset.filter(**{f'last_submission_date{lookup}': dt_val})
                     except ValueError:
-                        pass
+                        logger.debug('organization storage invalid date filter', org_slug=self.organization.slug,
+                                     filter_key=key, filter_value=val)
 
         return queryset.order_by('-data_size', 'id')
 
@@ -1270,8 +1347,12 @@ class RestoreArchivedProblem(LoginRequiredMixin, AdminOrganizationMixin, View):
             return quota_error_response(request, self.organization)
 
         if restore_problem_from_archive(problem):
+            logger.info('organization problem restored', org_id=self.organization.id, org_slug=self.organization.slug,
+                        problem_id=problem.id, problem_code=problem.code)
             messages.success(request, _('%s has been restored from the archive.') % problem.code)
         else:
+            logger.error('organization problem restore failed', org_id=self.organization.id,
+                         org_slug=self.organization.slug, problem_id=problem.id, problem_code=problem.code)
             messages.error(request, _('Could not restore %s from the archive. Please try again later.')
                            % problem.code)
         return HttpResponseRedirect(reverse('organization_archived_problems', args=[self.organization.slug]))

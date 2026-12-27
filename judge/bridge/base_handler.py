@@ -4,11 +4,12 @@ import struct
 import zlib
 from itertools import chain
 
+import structlog
 from netaddr import IPGlob, IPSet
 
 from judge.utils.unicode import utf8text
 
-logger = logging.getLogger('judge.bridge')
+logger = structlog.get_logger(__name__)
 
 size_pack = struct.Struct('!I')
 assert size_pack.size == 4
@@ -43,7 +44,7 @@ class RequestHandlerMeta(type):
         try:
             handler.handle()
         except BaseException:
-            logger.exception('Error in base packet handling')
+            logger.exception('error in base packet handling')
             raise
         finally:
             handler.on_disconnect()
@@ -71,7 +72,8 @@ class ZlibPacketHandler(metaclass=RequestHandlerMeta):
     def read_sized_packet(self, size, initial=None):
         if size > MAX_ALLOWED_PACKET_SIZE:
             logger.log(logging.WARNING if self._got_packet else logging.INFO,
-                       'Disconnecting client due to too-large message size (%d bytes): %s', size, self.client_address)
+                       'disconnecting client due to too-large message', size_bytes=size,
+                       client_address=self.client_address)
             raise Disconnect()
 
         buffer = []
@@ -174,17 +176,18 @@ class ZlibPacketHandler(metaclass=RequestHandlerMeta):
             return
         except zlib.error:
             if self._got_packet:
-                logger.warning('Encountered zlib error during packet handling, disconnecting client: %s',
-                               self.client_address, exc_info=True)
+                logger.warning('zlib error during packet handling, disconnecting client',
+                               client_address=self.client_address, exc_info=True)
             else:
-                logger.info('Potentially wrong protocol (zlib error): %s: %r', self.client_address, self._initial_tag,
-                            exc_info=True)
+                logger.info('potentially wrong protocol (zlib error)', client_address=self.client_address,
+                            initial_tag=repr(self._initial_tag), exc_info=True)
         except socket.timeout:
             if self._got_packet:
-                logger.info('Socket timed out: %s', self.client_address)
+                logger.info('socket timed out', client_address=self.client_address)
                 self.on_timeout()
             else:
-                logger.info('Potentially wrong protocol: %s: %r', self.client_address, self._initial_tag)
+                logger.info('potentially wrong protocol', client_address=self.client_address,
+                            initial_tag=repr(self._initial_tag))
         except socket.error as e:
             # When a gevent socket is shutdown, gevent cancels all waits, causing recv to raise cancel_wait_ex.
             if e.__class__.__name__ == 'cancel_wait_ex':

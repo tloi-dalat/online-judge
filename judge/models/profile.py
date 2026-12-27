@@ -6,6 +6,7 @@ import secrets
 import struct
 
 import pyotp
+import structlog
 import webauthn
 from django.conf import settings
 from django.contrib.auth.models import User
@@ -29,6 +30,8 @@ from judge.utils.cache_helper import unread_notification_count_cache_factory
 from judge.utils.float_compare import float_compare_equal
 from judge.utils.two_factor import webauthn_decode
 from judge.utils.unicode import utf8bytes
+
+logger = structlog.get_logger(__name__)
 
 __all__ = ['Organization', 'OrganizationQuota', 'OrganizationMonthlyUsage', 'Profile', 'OrganizationRequest',
            'WebAuthnCredential']
@@ -150,6 +153,8 @@ class Organization(models.Model):
 
         self.current_consumed_credit += consumed
         self.save(update_fields=['free_credit', 'paid_credit', 'current_consumed_credit'])
+        logger.debug('organization credit consumed', org_id=self.id, org_slug=self.slug, consumed=consumed,
+                     free_credit=self.free_credit, paid_credit=self.paid_credit)
 
     @cached_property
     def _active_quota_agg(self):
@@ -460,6 +465,7 @@ class Profile(models.Model):
         self.api_token = hmac.new(force_bytes(settings.SECRET_KEY), msg=secret, digestmod='sha256').hexdigest()
         self.save(update_fields=['api_token'])
         token = base64.urlsafe_b64encode(struct.pack('>I32s', self.user.id, secret))
+        logger.info('api token generated', user_id=self.user_id, username=self.user.username)
         return token.decode('utf-8')
 
     generate_api_token.alters_data = True
@@ -470,6 +476,7 @@ class Profile(models.Model):
         codes = [generate_scratch_code() for _ in range(settings.DMOJ_SCRATCH_CODES_COUNT)]
         self.scratch_codes = json.dumps(codes)
         self.save(update_fields=['scratch_codes'])
+        logger.info('scratch codes generated', user_id=self.user_id, count=len(codes))
         return codes
 
     generate_scratch_codes.alters_data = True
@@ -515,6 +522,7 @@ class Profile(models.Model):
 
         self.user.is_active = False
         self.user.save(update_fields=['is_active'])
+        logger.info('profile banned', user_id=self.user_id, username=self.user.username, ban_reason=reason)
 
     ban_user.alters_data = True
 
@@ -526,6 +534,7 @@ class Profile(models.Model):
 
         self.user.is_active = True
         self.user.save(update_fields=['is_active'])
+        logger.info('profile unbanned', user_id=self.user_id, username=self.user.username)
 
     unban_user.alters_data = True
 

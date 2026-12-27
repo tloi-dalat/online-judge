@@ -1,6 +1,9 @@
 import json
 
+import structlog
 from django.core.management.base import BaseCommand, CommandError
+
+logger = structlog.get_logger(__name__)
 
 
 def merge_replay(a, b):
@@ -57,6 +60,8 @@ class Command(BaseCommand):
             b = json.load(f)
 
         if a.get('duration') != b.get('duration'):
+            logger.warning('replay durations differ', contest_key=contest.key, contest_duration=a.get('duration'),
+                           ghost_duration=b.get('duration'))
             self.stderr.write(self.style.WARNING(
                 'Warning: durations differ (%s vs %s); ghosts may not line up with the contest.'
                 % (a.get('duration'), b.get('duration')),
@@ -70,6 +75,8 @@ class Command(BaseCommand):
 
         contest.csv_ranking = Contest.HAS_GHOST_PARTICIPATION  # ranking page reads this to show the ghost toggle
         contest.save(update_fields=['csv_ranking', 'replay_version'])
+        logger.info('replay data merged', contest_key=contest.key, ghost_participation_count=len(b['participations']),
+                    ghost_submission_count=len(b['subs']), replay_version=contest.replay_version)
 
         self.stdout.write(self.style.SUCCESS(
             'Merged %d ghost participations into %s.' % (len(b['participations']), filepath),

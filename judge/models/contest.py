@@ -1,7 +1,9 @@
 import hashlib
 import hmac
+import time
 from datetime import date, timedelta, timezone as dt_timezone
 
+import structlog
 from django.conf import settings
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import ValidationError
@@ -25,6 +27,8 @@ from judge.utils.unicode import utf8bytes
 
 __all__ = ['Contest', 'ContestTag', 'ContestAnnouncement', 'ContestParticipation', 'ContestProblem',
            'ContestSubmission', 'Rating']
+
+logger = structlog.get_logger(__name__)
 
 
 class MinValueOrNoneValidator(MinValueValidator):
@@ -565,7 +569,8 @@ class Contest(models.Model):
     def is_accessible_by(self, user):
         try:
             self.access_check(user)
-        except (self.Inaccessible, self.PrivateContest):
+        except (self.Inaccessible, self.PrivateContest) as e:
+            logger.debug('contest access denied', contest_key=self.key, user_id=user.id, reason=type(e).__name__)
             return False
         else:
             return True
@@ -653,12 +658,18 @@ class Contest(models.Model):
         return queryset
 
     def rate(self):
+        start = time.monotonic()
+        rated = 0
+        logger.info('contest rating recalculation started', contest_key=self.key)
         with transaction.atomic():
             Rating.objects.filter(contest__end_time__range=(self.end_time, self._now)).delete()
             for contest in Contest.objects.filter(
                 is_rated=True, end_time__range=(self.end_time, self._now),
             ).order_by('end_time'):
                 rate_contest(contest)
+                rated += 1
+        logger.info('contest rating recalculation finished', contest_key=self.key, rated_contest_count=rated,
+                    duration_ms=round((time.monotonic() - start) * 1000, 1))
 
     class Meta:
         permissions = (
@@ -697,9 +708,12 @@ class ContestAnnouncement(models.Model):
 
     def send(self):
         if not self.contest.push_announcements:
+            logger.info('contest announcement push skipped', announcement_id=self.id, contest_key=self.contest.key,
+                        reason='push_disabled')
             return
         from judge.tasks import send_contest_announcement
         send_contest_announcement.delay(self.id)
+        logger.info('contest announcement push queued', announcement_id=self.id, contest_key=self.contest.key)
 
 
 class ContestParticipation(models.Model):
@@ -756,6 +770,8 @@ class ContestParticipation(models.Model):
     check_ban.alters_data = True
 
     def set_disqualified(self, disqualified):
+        logger.info('contest participation disqualification changed', participation_id=self.id,
+                    contest_key=self.contest.key, target_user_id=self.user.user_id, disqualified=disqualified)
         self.is_disqualified = disqualified
         self.recompute_results()
         if self.contest.is_rated and self.contest.ratings.exists():

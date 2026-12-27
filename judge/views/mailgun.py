@@ -1,8 +1,8 @@
 import hashlib
 import hmac
-import logging
 from email.utils import parseaddr
 
+import structlog
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.sites.shortcuts import get_current_site
@@ -15,7 +15,7 @@ from registration.models import RegistrationProfile
 
 from judge.utils.unicode import utf8bytes
 
-logger = logging.getLogger('judge.mail.activate')
+logger = structlog.get_logger(__name__)
 
 
 class MailgunActivationView(View):
@@ -26,38 +26,38 @@ class MailgunActivationView(View):
             token = params.get('token', '')
             signature = params.get('signature', '')
 
-            logger.debug('Received request: %s', params)
+            logger.debug('mailgun activation request received')
 
             if signature != hmac.new(key=utf8bytes(settings.MAILGUN_ACCESS_KEY),
                                      msg=utf8bytes('%s%s' % (timestamp, token)), digestmod=hashlib.sha256).hexdigest():
-                logger.info('Rejected request: signature: %s, timestamp: %s, token: %s', signature, timestamp, token)
+                logger.warning('mailgun request rejected', reason='invalid_signature', timestamp=timestamp)
                 raise PermissionDenied()
             _, sender = parseaddr(params.get('from'))
             if not sender:
-                logger.info('Rejected invalid sender: %s', params.get('from'))
+                logger.warning('mailgun activation rejected', reason='invalid_sender')
                 return HttpResponse(status=406)
             try:
                 user = User.objects.get(email__iexact=sender)
             except (User.DoesNotExist, User.MultipleObjectsReturned):
-                logger.info('Rejected unknown sender: %s: %s', sender, params.get('from'))
+                logger.warning('mailgun activation rejected', reason='unknown_sender')
                 return HttpResponse(status=406)
             try:
                 registration = RegistrationProfile.objects.get(user=user)
             except RegistrationProfile.DoesNotExist:
-                logger.info('Rejected sender without RegistrationProfile: %s: %s', sender, params.get('from'))
+                logger.warning('mailgun activation rejected', reason='no_registration_profile', target_user_id=user.id)
                 return HttpResponse(status=406)
             if registration.activated:
-                logger.info('Rejected activated sender: %s: %s', sender, params.get('from'))
+                logger.warning('mailgun activation rejected', reason='already_activated', target_user_id=user.id)
                 return HttpResponse(status=406)
 
             key = registration.activation_key
             if key in params.get('body-plain', '') or key in params.get('body-html', ''):
                 if RegistrationProfile.objects.activate_user(key, get_current_site(request)):
-                    logger.info('Activated sender: %s: %s', sender, params.get('from'))
+                    logger.info('mailgun activation succeeded', target_user_id=user.id)
                     return HttpResponse('Activated', status=200)
-                logger.info('Failed to activate sender: %s: %s', sender, params.get('from'))
+                logger.error('mailgun activation failed', target_user_id=user.id)
             else:
-                logger.info('Activation key not found: %s: %s', sender, params.get('from'))
+                logger.warning('mailgun activation rejected', reason='activation_key_not_found', target_user_id=user.id)
             return HttpResponse(status=406)
 
     @method_decorator(csrf_exempt)

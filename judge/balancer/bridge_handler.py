@@ -1,6 +1,5 @@
 import errno
 import json
-import logging
 import socket
 import ssl
 import struct
@@ -9,10 +8,12 @@ import time
 import zlib
 from typing import Optional
 
+import structlog
+
 from judge.balancer import sysinfo
 
 
-log = logging.getLogger(__name__)
+log = structlog.get_logger(__name__)
 
 
 class JudgeAuthenticationFailed(Exception):
@@ -47,7 +48,7 @@ class BridgeHandler:
         self.bridge_id = bridge_id
         self._closed = False
 
-        log.info('Preparing to connect to [%s]:%s as: %s', host, port, id)
+        log.info('preparing to connect to bridge', bridge_id=bridge_id, host=host, port=port, judge_name=id)
         if secure:
             self.ssl_context = ssl.SSLContext(ssl.PROTOCOL_SSLv23)
             self.ssl_context.options |= ssl.OP_NO_SSLv2
@@ -61,10 +62,10 @@ class BridgeHandler:
                 self.ssl_context.load_default_certs()
             else:
                 self.ssl_context.load_verify_locations(cafile=cert_store)
-            log.info('Configured to use TLS.')
+            log.info('bridge tls enabled', bridge_id=bridge_id)
         else:
             self.ssl_context = None
-            log.info('TLS not enabled.')
+            log.info('bridge tls not enabled', bridge_id=bridge_id)
 
         self.secure = secure
         self.no_cert_check = no_cert_check
@@ -88,7 +89,7 @@ class BridgeHandler:
         storages = [{'id': glob_id} for glob_id in self.glob_ids] if self.glob_ids else []
         versions = self.balancer.get_runtime_versions()
 
-        log.info('Opening connection to: [%s]:%s', self.host, self.port)
+        log.info('opening bridge connection', bridge_id=self.bridge_id, host=self.host, port=self.port)
 
         while True:
             try:
@@ -96,6 +97,7 @@ class BridgeHandler:
             except OSError as e:
                 if e.errno != errno.EINTR:
                     raise
+                log.debug('bridge connect interrupted, retrying', bridge_id=self.bridge_id)
             else:
                 break
 
@@ -103,23 +105,25 @@ class BridgeHandler:
         self.conn.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
 
         if self.ssl_context:
-            log.info('Starting TLS on: [%s]:%s', self.host, self.port)
+            log.info('starting tls', bridge_id=self.bridge_id, host=self.host, port=self.port)
             self.conn = self.ssl_context.wrap_socket(self.conn, server_hostname=self.host)
 
-        log.info('Starting handshake with: [%s]:%s', self.host, self.port)
+        log.info('starting handshake', bridge_id=self.bridge_id, host=self.host, port=self.port)
         self.input = self.conn.makefile('rb')
         self.handshake(problems, storages, versions, self.name, self.key)
-        log.info('Judge "%s" online: [%s]:%s', self.name, self.host, self.port)
+        log.info('judge online on bridge', bridge_id=self.bridge_id, judge_name=self.name, host=self.host,
+                 port=self.port)
 
     def _reconnect(self):
         if self.shutdown_requested:
-            log.info('Shutdown requested, not reconnecting.')
+            log.info('shutdown requested, not reconnecting', bridge_id=self.bridge_id)
             return
 
-        log.warning('Attempting reconnection in %.0fs: [%s]:%s', self.fallback, self.host, self.port)
+        log.warning('attempting bridge reconnection', bridge_id=self.bridge_id, delay_s=round(self.fallback),
+                    host=self.host, port=self.port)
 
         if self.conn is not None:
-            log.info('Dropping old connection.')
+            log.info('dropping old bridge connection', bridge_id=self.bridge_id)
             self.conn.close()
         time.sleep(self.fallback)
         self.fallback = min(self.fallback * 1.5, 60)  # Limit fallback to one minute.
@@ -129,10 +133,12 @@ class BridgeHandler:
         try:
             self._connect()
         except JudgeAuthenticationFailed:
-            log.error('Authentication as "%s" failed on: [%s]:%s', self.name, self.host, self.port)
+            log.error('bridge authentication failed', bridge_id=self.bridge_id, judge_name=self.name, host=self.host,
+                      port=self.port)
             self._reconnect()
         except socket.error:
-            log.exception('Connection failed due to socket error: [%s]:%s', self.host, self.port)
+            log.exception('bridge connection failed due to socket error', bridge_id=self.bridge_id, host=self.host,
+                          port=self.port)
             self._reconnect()
 
     def _read_forever(self):
@@ -143,6 +149,7 @@ class BridgeHandler:
                     break
                 self._receive_packet(packet)
         except Exception:
+            log.exception('error reading from bridge', bridge_id=self.bridge_id)
             self.balancer.abort_submission(self.bridge_id)
             self.balancer.reset_bridge(self.bridge_id)
             self._reconnect()
@@ -154,15 +161,18 @@ class BridgeHandler:
         try:
             data = self.input.read(BridgeHandler.SIZE_PACK.size)
         except socket.error:
+            log.warning('socket error reading from bridge', bridge_id=self.bridge_id, exc_info=True)
             self._reconnect()
             return self._read_single()
         if not data:
+            log.warning('bridge connection closed', bridge_id=self.bridge_id)
             self._reconnect()
             return self._read_single()
         size = BridgeHandler.SIZE_PACK.unpack(data)[0]
         try:
             packet = zlib.decompress(self.input.read(size))
         except zlib.error:
+            log.warning('zlib error reading from bridge', bridge_id=self.bridge_id, exc_info=True)
             self._reconnect()
             return self._read_single()
         else:
@@ -182,7 +192,7 @@ class BridgeHandler:
                 # called as part of cleanup.
                 self.conn.shutdown(socket.SHUT_RDWR)
             except socket.error:
-                pass
+                log.debug('bridge socket already closed', bridge_id=self.bridge_id, exc_info=True)
         self._closed = True
 
     def __del__(self):
@@ -202,6 +212,8 @@ class BridgeHandler:
                 assert self.conn is not None
                 self.conn.sendall(BridgeHandler.SIZE_PACK.pack(len(raw)) + raw)
             except Exception:  # connection reset by peer
+                log.warning('failed to send packet to bridge', bridge_id=self.bridge_id, packet_name=packet.get('name'),
+                            exc_info=True)
                 self.balancer.abort_submission(self.bridge_id)
                 self.balancer.reset_bridge(self.bridge_id)
                 self._reconnect()
@@ -211,15 +223,20 @@ class BridgeHandler:
         if name == 'ping':
             self.ping_packet(packet['when'])
         elif name == 'submission-request':
+            log.info('submission request from bridge', bridge_id=self.bridge_id,
+                     submission_id=packet['submission-id'], problem_code=packet.get('problem-id'),
+                     language=packet.get('language'))
             self.submission_acknowledged_packet(packet['submission-id'])
             self.balancer.queue_submission(self.bridge_id, packet)
         elif name == 'terminate-submission':
+            log.info('terminate request from bridge', bridge_id=self.bridge_id)
             self.balancer.abort_submission(self.bridge_id)
         elif name == 'disconnect':
+            log.info('disconnect request from bridge', bridge_id=self.bridge_id)
             self.balancer.abort_submission(self.bridge_id)
             self._close()
         else:
-            log.error('Unknown packet %s, payload %s', name, packet)
+            log.error('unknown packet from bridge', bridge_id=self.bridge_id, packet_name=name)
 
     def handshake(self, problems: list, storages: list, runtimes, id: str, key: str):
         self.send_packet({
@@ -231,18 +248,19 @@ class BridgeHandler:
             'key': key,
             'version': self.judge_version,
         })
-        log.info('Awaiting handshake response: [%s]:%s', self.host, self.port)
+        log.info('awaiting handshake response', bridge_id=self.bridge_id, host=self.host, port=self.port)
         try:
             data = self.input.read(BridgeHandler.SIZE_PACK.size)
             size = BridgeHandler.SIZE_PACK.unpack(data)[0]
             packet = zlib.decompress(self.input.read(size)).decode('utf-8', 'strict')
             resp = json.loads(packet)
         except Exception:
-            log.exception('Cannot understand handshake response: [%s]:%s', self.host, self.port)
+            log.exception('cannot understand handshake response', bridge_id=self.bridge_id, host=self.host,
+                          port=self.port)
             raise JudgeAuthenticationFailed()
         else:
             if resp['name'] != 'handshake-success':
-                log.error('Handshake failed.')
+                log.error('handshake failed', bridge_id=self.bridge_id, response_name=resp['name'])
                 raise JudgeAuthenticationFailed()
 
     def ping_packet(self, when: float):

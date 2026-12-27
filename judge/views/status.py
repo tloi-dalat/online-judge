@@ -1,6 +1,7 @@
 from collections import defaultdict
 from functools import partial
 
+import structlog
 from django.http import HttpResponseBadRequest
 from django.shortcuts import render
 from django.utils.translation import gettext as _
@@ -9,6 +10,8 @@ from packaging import version
 from judge.models import Judge, Language, RuntimeVersion
 
 __all__ = ['status_all', 'status_table']
+
+logger = structlog.get_logger(__name__)
 
 
 def get_judges(request):
@@ -30,6 +33,7 @@ def status_all(request):
 
 def status_oj(request):
     if not request.user.is_superuser:
+        logger.warning('system status denied, not superuser')
         return HttpResponseBadRequest(_('You must be admin to view this content.'), content_type='text/plain')
 
     return render(request, 'status/oj-status.html', {

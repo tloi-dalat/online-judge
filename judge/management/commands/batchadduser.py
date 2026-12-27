@@ -1,11 +1,14 @@
 import csv
 import secrets
 
+import structlog
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
 
 from judge.models import Language, Profile
+
+logger = structlog.get_logger(__name__)
 
 ALPHABET = 'abcdefghkqtxyz' + 'abcdefghkqtxyz'.upper() + '23456789'
 
@@ -39,12 +42,15 @@ class Command(BaseCommand):
         writer = csv.DictWriter(fout, fieldnames=['username', 'fullname', 'password'])
         writer.writeheader()
 
+        created = 0
         for row in reader:
             username = row['username']
             fullname = row['fullname']
             password = generate_password()
 
             add_user(username, fullname, password)
+            created += 1
+            logger.info('user created by batch command', username=username)
 
             writer.writerow({
                 'username': username,
@@ -54,3 +60,4 @@ class Command(BaseCommand):
 
         fin.close()
         fout.close()
+        logger.info('batch user creation finished', created_count=created)

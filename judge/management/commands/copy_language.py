@@ -1,6 +1,9 @@
+import structlog
 from django.core.management.base import BaseCommand, CommandError
 
 from judge.models import Language, LanguageLimit
+
+logger = structlog.get_logger(__name__)
 
 
 class Command(BaseCommand):
@@ -22,6 +25,9 @@ class Command(BaseCommand):
             raise CommandError('Invalid target language: %s' % options['target'])
 
         target.problem_set.set(source.problem_set.all())
-        LanguageLimit.objects.bulk_create(LanguageLimit(problem=ll.problem, language=target, time_limit=ll.time_limit,
-                                                        memory_limit=ll.memory_limit)
-                                          for ll in LanguageLimit.objects.filter(language=source))
+        limits = LanguageLimit.objects.bulk_create(LanguageLimit(problem=ll.problem, language=target,
+                                                                 time_limit=ll.time_limit,
+                                                                 memory_limit=ll.memory_limit)
+                                                   for ll in LanguageLimit.objects.filter(language=source))
+        logger.info('language problems copied', source_language=source.key, target_language=target.key,
+                    problem_count=target.problem_set.count(), language_limit_count=len(limits))

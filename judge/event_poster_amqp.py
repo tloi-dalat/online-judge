@@ -3,10 +3,13 @@ import threading
 from time import time
 
 import pika
+import structlog
 from django.conf import settings
 from pika.exceptions import AMQPError
 
 __all__ = ['EventPoster', 'post', 'last']
+
+logger = structlog.get_logger(__name__)
 
 
 class EventPoster(object):
@@ -27,6 +30,7 @@ class EventPoster(object):
         except AMQPError:
             if tries > 10:
                 raise
+            logger.warning('event post failed, reconnecting', channel=channel, tries=tries, exc_info=True)
             self._connect()
             return self.post(channel, message, tries + 1)
 
@@ -44,6 +48,7 @@ def post(channel, message):
     try:
         return _get_poster().post(channel, message)
     except AMQPError:
+        logger.exception('event post failed', channel=channel)
         try:
             del _local.poster
         except AttributeError:

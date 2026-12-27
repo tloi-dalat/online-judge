@@ -1,12 +1,12 @@
 import json
-import logging
 import struct
 
+import structlog
 from django import db
 
 from judge.bridge.base_handler import Disconnect, ZlibPacketHandler
 
-logger = logging.getLogger('judge.bridge')
+logger = structlog.get_logger(__name__)
 size_pack = struct.Struct('!I')
 
 
@@ -30,7 +30,7 @@ class DjangoHandler(ZlibPacketHandler):
         try:
             result = self.handlers.get(packet.get('name', None), self.on_malformed)(packet)
         except Exception:
-            logger.exception('Error in packet handling (Django-facing)')
+            logger.exception('error in packet handling (django-facing)', packet_name=packet.get('name', None))
             result = {'name': 'bad-request'}
         self.send(result)
         raise Disconnect()
@@ -45,25 +45,31 @@ class DjangoHandler(ZlibPacketHandler):
         priority = data['priority']
         banned_judges = data['banned-judges']
         if not self.judges.check_priority(priority):
+            logger.warning('submission request rejected, invalid priority', submission_id=id, priority=priority)
             return {'name': 'bad-request'}
+        logger.info('submission request received', submission_id=id, problem_code=problem, language=language,
+                    judge_name=judge_id, priority=priority, banned_judges=banned_judges)
         self.judges.judge(id, problem, storage, language, source, judge_id, priority, banned_judges)
         return {'name': 'submission-received', 'submission-id': id}
 
     def on_termination(self, data):
+        logger.info('submission termination requested', submission_id=data['submission-id'])
         return {'name': 'submission-received', 'judge-aborted': self.judges.abort(data['submission-id'])}
 
     def on_disconnect_request(self, data):
         judge_id = data['judge-id']
         force = data['force']
+        logger.info('judge disconnect requested', judge_name=judge_id, force=force)
         self.judges.disconnect(judge_id, force=force)
 
     def on_disable_judge(self, data):
         judge_id = data['judge-id']
         is_disabled = data['is-disabled']
+        logger.info('judge disable state change requested', judge_name=judge_id, is_disabled=is_disabled)
         self.judges.update_disable_judge(judge_id, is_disabled)
 
     def on_malformed(self, packet):
-        logger.error('Malformed packet: %s', packet)
+        logger.error('malformed packet', packet_name=packet.get('name', None))
 
     def on_cleanup(self):
         db.connection.close()

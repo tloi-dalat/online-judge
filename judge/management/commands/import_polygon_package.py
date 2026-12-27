@@ -1,3 +1,4 @@
+import structlog
 from django.contrib.sites.models import Site
 from django.core.management.base import BaseCommand, CommandError
 from django.urls import reverse
@@ -5,6 +6,8 @@ from django.utils import translation
 
 from judge.models import Profile
 from judge.utils.codeforces_polygon import ImportPolygonError, PolygonImporter
+
+logger = structlog.get_logger(__name__)
 
 
 class Command(BaseCommand):
@@ -27,6 +30,7 @@ class Command(BaseCommand):
             try:
                 profile = Profile.objects.get(user__username=username)
             except Profile.DoesNotExist:
+                logger.warning('polygon import author not found', username=username)
                 raise CommandError(f'user {username} does not exist')
 
             problem_authors.append(profile)
@@ -37,6 +41,7 @@ class Command(BaseCommand):
             try:
                 profile = Profile.objects.get(user__username=username)
             except Profile.DoesNotExist:
+                logger.warning('polygon import curator not found', username=username)
                 raise CommandError(f'user {username} does not exist')
 
             problem_curators.append(profile)
@@ -52,6 +57,7 @@ class Command(BaseCommand):
             )
             importer.run()
         except ImportPolygonError as e:
+            logger.exception('polygon package import command failed', problem_code=options['code'])
             raise CommandError(e)
 
         problem_url = 'https://' + Site.objects.first().domain + reverse('problem_detail', args=[options['code']])

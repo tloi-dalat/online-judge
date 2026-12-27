@@ -1,6 +1,7 @@
 from collections import OrderedDict, defaultdict
 from operator import attrgetter
 
+import structlog
 from django.conf import settings
 from django.core.cache import cache
 from django.db import models
@@ -13,6 +14,8 @@ from django.utils.translation import gettext_lazy as _
 from judge.judgeapi import disconnect_judge, update_disable_judge
 
 __all__ = ['Language', 'RuntimeVersion', 'Judge']
+
+logger = structlog.get_logger(__name__)
 
 
 class Language(models.Model):
@@ -113,6 +116,8 @@ class Language(models.Model):
         try:
             return Language.objects.get(key=settings.DEFAULT_USER_LANGUAGE)
         except Language.DoesNotExist:
+            logger.warning('default language not found, falling back to python 3',
+                           language_key=settings.DEFAULT_USER_LANGUAGE)
             return cls.get_python3()
 
     @classmethod
@@ -171,6 +176,7 @@ class Judge(models.Model):
 
     def disconnect(self, force=False):
         disconnect_judge(self, force=force)
+        logger.info('judge disconnect requested', judge_id=self.id, judge_name=self.name, force=force)
 
     disconnect.alters_data = True
 
@@ -178,6 +184,8 @@ class Judge(models.Model):
         self.is_disabled = not self.is_disabled
         update_disable_judge(self)
         self.save(update_fields=['is_disabled'])
+        logger.info('judge disabled state changed', judge_id=self.id, judge_name=self.name,
+                    is_disabled=self.is_disabled)
 
     toggle_disabled.alters_data = True
 

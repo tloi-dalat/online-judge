@@ -1,20 +1,22 @@
-import logging
 import signal
 import threading
 
+import structlog
+
 from judge.balancer.balancer import JudgeBalancer
 
-logger = logging.getLogger('judge.balancer')
+logger = structlog.get_logger(__name__)
 
 
 def balancer_daemon(config):
     balancer = JudgeBalancer(config)
     balancer.run()
+    logger.info('balancer started', bridge_count=len(balancer.bridges))
 
     stop = threading.Event()
 
     def signal_handler(signum, _):
-        logger.info('Exiting due to %s', signal.Signals(signum).name)
+        logger.info('balancer exiting', signal_name=signal.Signals(signum).name)
         stop.set()
 
     signal.signal(signal.SIGINT, signal_handler)

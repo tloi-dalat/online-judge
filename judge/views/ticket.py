@@ -1,5 +1,6 @@
 import json
 
+import structlog
 from django import forms
 from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -26,6 +27,8 @@ from judge.utils.tickets import filter_visible_tickets, own_ticket_filter
 from judge.utils.views import SingleObjectFormView, TitleMixin, paginate_query_context
 from judge.views.problem import ProblemMixin
 from judge.widgets import MartorWidget
+
+logger = structlog.get_logger(__name__)
 
 ticket_widget = MartorWidget(attrs={'data-markdownfy-url': reverse_lazy('ticket_preview')})
 
@@ -75,6 +78,8 @@ class TicketCreationMixin:
         message = TicketMessage(ticket=ticket, user=ticket.user, body=form.cleaned_data['body'])
         message.save()
         ticket.assignees.set(assignees)
+        logger.info('ticket created', ticket_id=ticket.id, linked_type=type(linked_item).__name__,
+                    linked_id=linked_item.pk, message_id=message.id, assignee_count=len(assignees))
         if event.real:
             event.post('tickets', {
                 'type': 'new-ticket', 'id': ticket.id,
@@ -132,6 +137,7 @@ class NewProblemTicketView(LoginRequiredMixin, ProblemMixin, TitleMixin, TicketC
 
     def form_valid(self, form):
         if not self.object.is_accessible_by(self.request.user):
+            logger.warning('ticket creation denied', problem_code=self.object.code)
             raise Http404()
         ticket = self.save_new_ticket(form, self.object)
         return HttpResponseRedirect(reverse('ticket', args=[ticket.id]))
@@ -156,6 +162,7 @@ class TicketMixin(LoginRequiredMixin):
         linked = ticket.linked_item
         if isinstance(linked, Problem) and linked.is_editable_by(self.request.user):
             return ticket
+        logger.warning('ticket access denied', ticket_id=ticket.id)
         raise PermissionDenied()
 
 
@@ -169,6 +176,7 @@ class TicketView(TitleMixin, TicketMixin, SingleObjectFormView):
                                 body=form.cleaned_data['body'],
                                 ticket=self.object)
         message.save()
+        logger.info('ticket message created', ticket_id=self.object.id, message_id=message.id)
         if event.real:
             event.post('tickets', {
                 'type': 'ticket-message', 'id': self.object.id,
@@ -219,6 +227,7 @@ class TicketStatusChangeView(TicketMixin, SingleObjectMixin, View):
             action_msg = TicketMessage(ticket=ticket, user=request.profile, body='',
                                        action=TicketMessage.OPEN if self.open else TicketMessage.CLOSE)
             action_msg.save()
+            logger.info('ticket status changed', ticket_id=ticket.id, is_open=self.open, message_id=action_msg.id)
             if event.real:
                 event.post('tickets', {
                     'type': 'ticket-status', 'id': ticket.id,
@@ -232,11 +241,14 @@ class TicketStatusChangeView(TicketMixin, SingleObjectMixin, View):
 
         if self.contributive is not None and ticket.is_contributive != self.contributive:
             if not request.user.has_perm('change_ticket') and self.request.profile == ticket.user:
+                logger.warning('ticket self vote rejected', ticket_id=ticket.id)
                 return HttpResponseBadRequest(_('You cannot vote your own ticket.'), content_type='text/plain')
             ticket.user.update_contribution_points(settings.VNOJ_CP_TICKET *
                                                    (self.contributive - ticket.is_contributive))
             ticket.is_contributive = self.contributive
             ticket.save()
+            logger.info('ticket contribution changed', ticket_id=ticket.id, is_contributive=self.contributive,
+                        target_user_id=ticket.user.user_id)
         return HttpResponse(status=204)
 
 
@@ -256,12 +268,14 @@ class TicketNotesEditView(TicketMixin, SingleObjectFormView):
         ticket = self.get_object()
         ticket.notes = notes = form.cleaned_data['notes']
         ticket.save()
+        logger.info('ticket notes updated', ticket_id=ticket.id)
         if notes:
             return HttpResponse(linebreaks(notes, autoescape=True))
         else:
             return HttpResponse()
 
     def form_invalid(self, form):
+        logger.warning('ticket notes form invalid', ticket_id=self.kwargs.get('pk'))
         return HttpResponseBadRequest()
 
 
@@ -359,6 +373,7 @@ class TicketListDataAjax(TicketMixin, SingleObjectMixin, View):
         try:
             self.kwargs['pk'] = int(request.GET['id'])
         except (KeyError, ValueError):
+            logger.warning('ticket data request invalid')
             return HttpResponseBadRequest()
         ticket = self.get_object()
         message = ticket.messages.first()
@@ -379,11 +394,13 @@ class TicketMessageDataAjax(TicketMixin, SingleObjectMixin, View):
         try:
             message_id = int(request.GET['message'])
         except (KeyError, ValueError):
+            logger.warning('ticket message data request invalid')
             return HttpResponseBadRequest()
         ticket = self.get_object()
         try:
             message = ticket.messages.get(id=message_id)
         except TicketMessage.DoesNotExist:
+            logger.warning('ticket message not found', ticket_id=ticket.id, message_id=message_id)
             return HttpResponseBadRequest()
         return JsonResponse({
             'message': get_template('ticket/message.html').render({'message': message, 'ticket': ticket}, request),
