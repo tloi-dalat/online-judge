@@ -30,6 +30,7 @@ def add_record_fields(logger, method_name, event_dict):
         'level': record.levelname,
         'logger': record.name,
         'message': event_dict.pop('event'),
+        'source': f'{record.filename}:{record.lineno}',
     }
     fields.update(event_dict)
     return fields
