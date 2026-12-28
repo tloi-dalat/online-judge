@@ -96,7 +96,7 @@ class JudgeBalancer:
     def register_judge(self, judge):
         with self.lock:
             # Disconnect all judges with the same name, see <https://github.com/DMOJ/online-judge/issues/828>
-            self.disconnect(judge, force=True)
+            self.disconnect(judge.name, force=True)
             self.judges.add(judge)
             logger.info('judge registered', judge_name=judge.name, judge_count=len(self.judges))
             self._try_judge()
