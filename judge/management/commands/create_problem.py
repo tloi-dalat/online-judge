@@ -15,6 +15,9 @@ class Command(BaseCommand):
         parser.add_argument('body', help='problem description')
         parser.add_argument('type', help='problem type')
         parser.add_argument('group', help='problem group')
+        parser.add_argument('time_limit', type=float, help='time limit in seconds')
+        parser.add_argument('memory_limit', type=int, help='memory limit in kilobytes')
+        parser.add_argument('points', type=float, help='problem points')
 
     def handle(self, *args, **options):
         problem = Problem()
@@ -22,6 +25,9 @@ class Command(BaseCommand):
         problem.name = options['name']
         problem.description = options['body']
         problem.group = ProblemGroup.objects.get(name=options['group'])
-        problem.types = [ProblemType.objects.get(name=options['type'])]
+        problem.time_limit = options['time_limit']
+        problem.memory_limit = options['memory_limit']
+        problem.points = options['points']
         problem.save()
+        problem.types.set([ProblemType.objects.get(name=options['type'])])
         logger.info('problem created', problem_id=problem.id, problem_code=problem.code)

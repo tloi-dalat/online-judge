@@ -393,7 +393,7 @@ class BlogPostCreate(TitleMixin, CreateView):
             revisions.set_user(self.request.user)
 
         logger.info('blog post created', blog_id=post.id, organization_id=post.organization_id, visible=post.visible)
-        on_new_blogpost(post.id)
+        on_new_blogpost.delay(post.id)
 
         return HttpResponseRedirect(post.get_absolute_url())
 

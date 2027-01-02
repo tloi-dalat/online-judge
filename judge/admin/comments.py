@@ -7,7 +7,7 @@ from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _, ngettext
 from reversion.admin import VersionAdmin
 
-from judge.models import Comment
+from judge.models import Comment, Profile
 from judge.widgets import AdminHeavySelect2Widget, AdminMartorWidget
 
 logger = structlog.get_logger(__name__)
@@ -44,7 +44,8 @@ class CommentAdmin(VersionAdmin):
     def hide_comment(self, request, queryset):
         count = queryset.update(hidden=True)
         logger.info('comments hidden via admin', comment_count=count)
-        queryset.author.calculate_contribution_points()
+        for author in Profile.objects.filter(comment__in=queryset).distinct():
+            author.calculate_contribution_points()
         self.message_user(request, ngettext('%d comment successfully hidden.',
                                             '%d comments successfully hidden.',
                                             count) % count)
@@ -53,7 +54,8 @@ class CommentAdmin(VersionAdmin):
     def unhide_comment(self, request, queryset):
         count = queryset.update(hidden=False)
         logger.info('comments unhidden via admin', comment_count=count)
-        queryset.author.calculate_contribution_points()
+        for author in Profile.objects.filter(comment__in=queryset).distinct():
+            author.calculate_contribution_points()
         self.message_user(request, ngettext('%d comment successfully unhidden.',
                                             '%d comments successfully unhidden.',
                                             count) % count)

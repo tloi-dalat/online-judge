@@ -132,7 +132,7 @@ class JudgeList(object):
         logger.info('registering judge', judge_name=judge.name, tier=judge.tier)
         with self.lock:
             # Disconnect all judges with the same name, see <https://github.com/DMOJ/online-judge/issues/828>
-            self.disconnect(judge, force=True)
+            self.disconnect(judge.name, force=True)
             self.judges.add(judge)
             self._update_min_tier()
             self._handle_free_judge(judge)
